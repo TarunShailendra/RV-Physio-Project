@@ -180,6 +180,32 @@ void main() {
     expect(backend.requestsTo('POST', '/rest/v1/profiles'), isEmpty);
   });
 
+  testWidgets('an unreadable height is refused rather than saved as null', (
+    tester,
+  ) async {
+    // double.tryParse turned anything unreadable into null, and null went
+    // into the row, so a typo silently erased the stored height.
+    serve(storedRow(heightCm: 160));
+    await pumpSetup(tester);
+
+    await tester.enterText(field('Height (cm) — optional'), '16O');
+    await tapContinue(tester);
+
+    expect(find.text('Enter a number, for example 62.5'), findsOneWidget);
+    expect(backend.requestsTo('POST', '/rest/v1/profiles'), isEmpty);
+  });
+
+  testWidgets('a decimal weight is saved as typed', (tester) async {
+    serve(storedRow(heightCm: 160));
+    await pumpSetup(tester);
+
+    await tester.enterText(field('Weight (kg) — optional'), '62.5');
+    await tapContinue(tester);
+
+    expect(lastUpsert()['weight_kg'], 62.5);
+    expect(lastUpsert()['height_cm'], 160);
+  });
+
   testWidgets('a full saved form still saves', (tester) async {
     serve(storedRow());
     await pumpSetup(tester);

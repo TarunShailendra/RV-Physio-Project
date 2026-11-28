@@ -1232,4 +1232,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get durationOutOfRange => 'Enter a number of months from 0 to 1200';
+
+  @override
+  String get enterValidNumber => 'Enter a number, for example 62.5';
+
+  @override
+  String get heightOutOfRange => 'Enter a height from 50 to 250 cm';
+
+  @override
+  String get weightOutOfRange => 'Enter a weight from 20 to 300 kg';
 }

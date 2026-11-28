@@ -1225,4 +1225,14 @@ class AppLocalizationsKn extends AppLocalizations {
   @override
   String get durationOutOfRange =>
       '0 ರಿಂದ 1200 ರವರೆಗಿನ ತಿಂಗಳುಗಳ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ';
+
+  @override
+  String get enterValidNumber => 'ಒಂದು ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ, ಉದಾಹರಣೆಗೆ 62.5';
+
+  @override
+  String get heightOutOfRange =>
+      '50 ರಿಂದ 250 ಸೆಂ.ಮೀ. ವರೆಗಿನ ಎತ್ತರವನ್ನು ನಮೂದಿಸಿ';
+
+  @override
+  String get weightOutOfRange => '20 ರಿಂದ 300 ಕೆ.ಜಿ. ವರೆಗಿನ ತೂಕವನ್ನು ನಮೂದಿಸಿ';
 }

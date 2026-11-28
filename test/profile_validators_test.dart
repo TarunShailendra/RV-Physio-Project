@@ -58,4 +58,34 @@ void main() {
       expect(validateSymptomDuration('ten', l10n), l10n.enterValidDuration);
     });
   });
+  group('height and weight', () {
+    test('decimals_are_accepted_and_text_or_nan_is_refused', () {
+      expect(validateWeightKg('62.5', l10n), isNull);
+      expect(parseMeasurement('62.5'), 62.5);
+      expect(parseMeasurement(' 62,5 '), 62.5, reason: 'a decimal comma');
+      expect(validateHeightCm('165', l10n), isNull);
+
+      for (final value in ['abc', 'NaN', 'Infinity', '-60', '1e2', '6 2']) {
+        expect(
+          validateWeightKg(value, l10n),
+          l10n.enterValidNumber,
+          reason: value,
+        );
+        expect(parseMeasurement(value), isNull, reason: value);
+      }
+    });
+
+    test('both are optional', () {
+      expect(validateHeightCm('', l10n), isNull);
+      expect(validateWeightKg(null, l10n), isNull);
+      expect(parseMeasurement('  '), isNull);
+    });
+
+    test('implausible values are refused', () {
+      expect(validateHeightCm('5', l10n), l10n.heightOutOfRange);
+      expect(validateHeightCm('1650', l10n), l10n.heightOutOfRange);
+      expect(validateWeightKg('0', l10n), l10n.weightOutOfRange);
+      expect(validateWeightKg('650', l10n), l10n.weightOutOfRange);
+    });
+  });
 }

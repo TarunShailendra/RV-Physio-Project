@@ -2347,6 +2347,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a number of months from 0 to 1200'**
   String get durationOutOfRange;
+
+  /// No description provided for @enterValidNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number, for example 62.5'**
+  String get enterValidNumber;
+
+  /// No description provided for @heightOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a height from 50 to 250 cm'**
+  String get heightOutOfRange;
+
+  /// No description provided for @weightOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a weight from 20 to 300 kg'**
+  String get weightOutOfRange;
 }
 
 class _AppLocalizationsDelegate

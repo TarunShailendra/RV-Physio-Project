@@ -373,22 +373,30 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                         Expanded(
                           child: TextFormField(
                             controller: _heightController,
-                            keyboardType: TextInputType.number,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                             decoration: InputDecoration(
                               labelText: l10n.heightCmOptional,
                               border: const OutlineInputBorder(),
+                              errorMaxLines: 3,
                             ),
+                            validator: (value) => validateHeightCm(value, l10n),
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: TextFormField(
                             controller: _weightController,
-                            keyboardType: TextInputType.number,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                             decoration: InputDecoration(
                               labelText: l10n.weightKgOptional,
                               border: const OutlineInputBorder(),
+                              errorMaxLines: 3,
                             ),
+                            validator: (value) => validateWeightKg(value, l10n),
                           ),
                         ),
                       ],
@@ -502,8 +510,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
               _deliveryType != 'Vaginal delivery'
           ? _childbirthPainLevel.round()
           : null,
-      heightCm: double.tryParse(_heightController.text.trim()),
-      weightKg: double.tryParse(_weightController.text.trim()),
+      // The validators have refused anything unreadable by now, so null here
+      // only ever means the patient left the field blank.
+      heightCm: parseMeasurement(_heightController.text),
+      weightKg: parseMeasurement(_weightController.text),
       hasDiabetes: _hasDiabetes,
       hasHypertension: _hasHypertension,
       gender: _gender,
