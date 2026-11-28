@@ -1248,4 +1248,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get assessmentLoadFailed =>
       'We could not load your questionnaire results. Check your connection and try again.';
+
+  @override
+  String get ipaqWalkingExamples =>
+      'Examples: walking for transport, work, or recreation.';
+
+  @override
+  String get ipaqModerateExamples =>
+      'Examples: brisk cycling, cleaning, gardening, or swimming.';
+
+  @override
+  String get ipaqVigorousExamples =>
+      'Examples: running, aerobics, heavy lifting, or fast cycling.';
+
+  @override
+  String iqolItemScore(int value) {
+    return 'Score: $value / 5';
+  }
 }

@@ -315,6 +315,7 @@ class _QuestionPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final unanswered = value == 0;
 
     return ListView(
@@ -363,7 +364,7 @@ class _QuestionPage extends StatelessWidget {
               if (_currentLabel.isNotEmpty) ...[
                 const SizedBox(height: 4),
                 Text(
-                  'Score: $value / 5',
+                  l10n.iqolItemScore(value),
                   style: const TextStyle(color: Colors.white70, fontSize: 12),
                 ),
               ],
@@ -423,11 +424,11 @@ class _QuestionPage extends StatelessWidget {
           ),
         ),
         if (showError && unanswered)
-          const Padding(
-            padding: EdgeInsets.only(top: 12),
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
             child: Text(
-              'Please answer all questions',
-              style: TextStyle(color: Colors.redAccent, fontSize: 12),
+              l10n.completeAllQuestions,
+              style: const TextStyle(color: Colors.redAccent, fontSize: 12),
             ),
           ),
       ],
@@ -579,11 +580,11 @@ class _AboutPage extends StatelessWidget {
           onChanged: (v) => notifier.updateBackground(freqCode: v),
         ),
         if (showError && !_answered)
-          const Padding(
-            padding: EdgeInsets.only(top: 12),
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
             child: Text(
-              'Please answer all questions',
-              style: TextStyle(color: Colors.redAccent, fontSize: 12),
+              l10n.completeAllQuestions,
+              style: const TextStyle(color: Colors.redAccent, fontSize: 12),
             ),
           ),
       ],

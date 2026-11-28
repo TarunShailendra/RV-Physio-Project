@@ -510,5 +510,17 @@
   "heightOutOfRange": "Enter a height from 50 to 250 cm",
   "weightOutOfRange": "Enter a weight from 20 to 300 kg",
   "profileLoadFailed": "We could not load your profile.",
-  "assessmentLoadFailed": "We could not load your questionnaire results. Check your connection and try again."
+  "assessmentLoadFailed": "We could not load your questionnaire results. Check your connection and try again.",
+  "ipaqWalkingExamples": "Examples: walking for transport, work, or recreation.",
+  "ipaqModerateExamples": "Examples: brisk cycling, cleaning, gardening, or swimming.",
+  "ipaqVigorousExamples": "Examples: running, aerobics, heavy lifting, or fast cycling.",
+  "iqolItemScore": "Score: {value} / 5",
+  "@iqolItemScore": {
+    "description": "The answer to one I-QOL item, on its 1 to 5 scale",
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  }
 }

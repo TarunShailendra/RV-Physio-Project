@@ -2377,6 +2377,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'We could not load your questionnaire results. Check your connection and try again.'**
   String get assessmentLoadFailed;
+
+  /// No description provided for @ipaqWalkingExamples.
+  ///
+  /// In en, this message translates to:
+  /// **'Examples: walking for transport, work, or recreation.'**
+  String get ipaqWalkingExamples;
+
+  /// No description provided for @ipaqModerateExamples.
+  ///
+  /// In en, this message translates to:
+  /// **'Examples: brisk cycling, cleaning, gardening, or swimming.'**
+  String get ipaqModerateExamples;
+
+  /// No description provided for @ipaqVigorousExamples.
+  ///
+  /// In en, this message translates to:
+  /// **'Examples: running, aerobics, heavy lifting, or fast cycling.'**
+  String get ipaqVigorousExamples;
+
+  /// The answer to one I-QOL item, on its 1 to 5 scale
+  ///
+  /// In en, this message translates to:
+  /// **'Score: {value} / 5'**
+  String iqolItemScore(int value);
 }
 
 class _AppLocalizationsDelegate

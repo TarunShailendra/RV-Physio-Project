@@ -614,7 +614,8 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
   Widget _buildSlotSummary(BladderDiaryEntry entry, String? marker) {
     final l10n = AppLocalizations.of(context)!;
     final parts = <String>[];
-    if (marker != null) parts.add(marker);
+    // The stored marker is a code ('BED' / 'WOKE'); show its label.
+    if (marker != null) parts.add(marker == 'BED' ? l10n.bed : l10n.woke);
     if (entry.fluidAmount.isNotEmpty || entry.fluidType.isNotEmpty) {
       parts.add('💧 ${entry.fluidAmount} ${entry.fluidType}'.trim());
     }

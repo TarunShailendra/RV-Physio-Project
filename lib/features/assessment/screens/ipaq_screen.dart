@@ -76,8 +76,7 @@ class _IpaqScreenState extends State<IpaqScreen> {
     final steps = [
       _SittingStep(notifier: notifier, showError: _triedToAdvance),
       _ActivityStep(
-        label:
-            '${l10n.ipaq_q2}\nExamples: walking for transport, work, or recreation.',
+        label: '${l10n.ipaq_q2}\n${l10n.ipaqWalkingExamples}',
         days: notifier.model.walkDays,
         hours: notifier.model.walkHours,
         mins: notifier.model.walkMins,
@@ -86,8 +85,7 @@ class _IpaqScreenState extends State<IpaqScreen> {
         onChanged: notifier.updateWalking,
       ),
       _ActivityStep(
-        label:
-            '${l10n.ipaq_q3}\nExamples: brisk cycling, cleaning, gardening, or swimming.',
+        label: '${l10n.ipaq_q3}\n${l10n.ipaqModerateExamples}',
         days: notifier.model.moderateDays,
         hours: notifier.model.moderateHours,
         mins: notifier.model.moderateMins,
@@ -96,8 +94,7 @@ class _IpaqScreenState extends State<IpaqScreen> {
         onChanged: notifier.updateModerate,
       ),
       _ActivityStep(
-        label:
-            '${l10n.ipaq_q4}\nExamples: running, aerobics, heavy lifting, or fast cycling.',
+        label: '${l10n.ipaq_q4}\n${l10n.ipaqVigorousExamples}',
         days: notifier.model.vigorousDays,
         hours: notifier.model.vigorousHours,
         mins: notifier.model.vigorousMins,
@@ -265,11 +262,11 @@ class _SittingStep extends StatelessWidget {
           onChanged: (value) => notifier.updateSitting(mins: value),
         ),
         if (showError && !_answered)
-          const Padding(
-            padding: EdgeInsets.only(top: 12),
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
             child: Text(
-              'Please answer all questions',
-              style: TextStyle(color: Colors.redAccent, fontSize: 12),
+              l10n.completeAllQuestions,
+              style: const TextStyle(color: Colors.redAccent, fontSize: 12),
             ),
           ),
       ],
@@ -339,11 +336,11 @@ class _ActivityStep extends StatelessWidget {
           ),
         ],
         if (showError && !answered)
-          const Padding(
-            padding: EdgeInsets.only(top: 12),
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
             child: Text(
-              'Please answer all questions',
-              style: TextStyle(color: Colors.redAccent, fontSize: 12),
+              l10n.completeAllQuestions,
+              style: const TextStyle(color: Colors.redAccent, fontSize: 12),
             ),
           ),
       ],
