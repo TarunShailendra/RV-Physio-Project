@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -59,8 +60,15 @@ void main() {
 
   /// Serves a signed-in patient whose profile is [row]. [saveStatus] is what
   /// the upsert answers.
-  void serve(Map<String, dynamic> row, {int saveStatus = 201}) {
-    backend.handler = (request) {
+  ///
+  /// [holdScreenLoad] keeps the screen's own profile read (the full select)
+  /// unanswered until it completes.
+  void serve(
+    Map<String, dynamic> row, {
+    int saveStatus = 201,
+    Future<void>? holdScreenLoad,
+  }) {
+    backend.handler = (request) async {
       if (isPasswordSignIn(request)) {
         return jsonResponse(request, 200, sessionJson(userId, email));
       }
@@ -68,6 +76,10 @@ void main() {
         return jsonResponse(request, 204, null);
       }
       if (isProfilesSelect(request)) {
+        if (holdScreenLoad != null &&
+            request.url.query.contains('occupation')) {
+          await holdScreenLoad;
+        }
         return jsonResponse(request, 200, [row]);
       }
       if (isProfilesUpsert(request)) {
@@ -92,7 +104,9 @@ void main() {
 
   late AuthNotifier auth;
 
-  Future<void> pumpSetup(WidgetTester tester) async {
+  /// [waitForLoad] false stops at the first frames, for a load that is held
+  /// open: its spinner never lets pumpAndSettle finish.
+  Future<void> pumpSetup(WidgetTester tester, {bool waitForLoad = true}) async {
     // Tall enough for the whole form, so nothing needs scrolling into view
     // (a focused field scrolls itself back, away from the button).
     tester.view.physicalSize = const Size(800, 3000);
@@ -128,6 +142,10 @@ void main() {
         ),
       ),
     );
+    if (!waitForLoad) {
+      await tester.pump();
+      return;
+    }
     await tester.runAsync(settle);
     await tester.pumpAndSettle();
   }
@@ -266,6 +284,43 @@ void main() {
       lastUpsert()['profile_completed_at'] as String,
     );
     expect(stamped.isAfter(before), isTrue);
+  });
+
+  testWidgets('first_time_setup_offers_sign_out_instead_of_a_dead_back', (
+    tester,
+  ) async {
+    // Back went to /login, which the guard bounces straight back here for a
+    // signed-in patient with no profile, so it did nothing and there was no
+    // other way out.
+    serve(storedRow(city: ''));
+    await pumpSetup(tester);
+
+    expect(find.byIcon(Icons.arrow_back), findsNothing);
+    await tester.tap(find.byTooltip('Log Out'));
+    await tester.runAsync(settle);
+    await tester.pumpAndSettle();
+
+    expect(auth.currentUser, isNull);
+    expect(find.text('at /login'), findsOneWidget);
+  });
+
+  testWidgets('back in edit mode returns to the profile even before load', (
+    tester,
+  ) async {
+    // Edit mode was only known once the profile had loaded, so an early tap
+    // went to /login as if this were first-time setup.
+    final screenLoad = Completer<void>();
+    serve(storedRow(), holdScreenLoad: screenLoad.future);
+    await pumpSetup(tester, waitForLoad: false);
+    expect(find.text('Teacher'), findsNothing, reason: 'not loaded yet');
+
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+
+    expect(find.text('at /profile'), findsOneWidget);
+    expect(auth.currentUser, isNotNull);
+    screenLoad.complete();
+    await tester.runAsync(settle);
   });
 
   testWidgets('a full saved form still saves', (tester) async {

@@ -45,6 +45,11 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   @override
   void initState() {
     super.initState();
+    // Known before the profile loads, so the app bar is right from the first
+    // frame. Waiting for the load meant an early tap on back took an editing
+    // patient to /login as if this were first-time setup.
+    _isEditing =
+        context.read<AuthNotifier>().currentUser?.isProfileComplete ?? false;
     // Without this the form opens blank and saveProfile upserts the full
     // column set, so editing one field nulled out everything else.
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadExisting());
@@ -62,7 +67,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       // creates a stub holding only name, phone and email. Treat it as an
       // edit only once the form has actually been completed, otherwise a new
       // patient is sent to their profile instead of on to the assessment.
-      _isEditing = p.city.trim().isNotEmpty;
+      _isEditing = _isEditing || p.city.trim().isNotEmpty;
       final storedName = (p.fullName ?? '').trim();
       final storedEmail = (p.email ?? '').trim();
       _fullNameController.text = storedName.isEmpty || storedName == storedEmail
@@ -141,10 +146,20 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go(_isEditing ? '/profile' : '/login'),
-        ),
+        // Editing goes back to the profile. First-time setup has nowhere to
+        // go back to: /login bounces a signed-in patient straight here, so
+        // back did nothing. Signing out is the way out instead.
+        leading: _isEditing
+            ? IconButton(
+                icon: const Icon(Icons.arrow_back),
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                onPressed: () => context.go('/profile'),
+              )
+            : IconButton(
+                icon: const Icon(Icons.logout),
+                tooltip: l10n.logOut,
+                onPressed: _signOut,
+              ),
         title: Text(l10n.profileSetup),
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
@@ -459,6 +474,11 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _signOut() async {
+    await context.read<AuthNotifier>().signOut();
+    if (mounted) context.go('/login');
   }
 
   Future<void> _handleSubmit() async {
