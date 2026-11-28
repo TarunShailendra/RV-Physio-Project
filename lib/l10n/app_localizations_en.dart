@@ -1191,4 +1191,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get returnToStart => 'Return to start';
+
+  @override
+  String get exerciseSaveFailed =>
+      'This exercise could not be saved. Please check your connection and try again.';
+
+  @override
+  String get exerciseProgressLoadFailed =>
+      'Could not load your exercise progress. Please check your connection and try again.';
+
+  @override
+  String daysOfTotal(int done, int total) {
+    return '$done/$total days';
+  }
+
+  @override
+  String setOfTotal(int current, int total) {
+    return 'Set $current / $total';
+  }
 }

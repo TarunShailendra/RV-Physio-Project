@@ -235,7 +235,9 @@ void main() {
     expect(notifier.currentSession!.exerciseKey, 'pelvic_bridging');
   });
 
-  testWidgets('reopening the same item keeps a running timer', (tester) async {
+  testWidgets('reopening the same item keeps the timer where it was', (
+    tester,
+  ) async {
     createDemoVideoPlayer = () => FakeDemoVideoPlayer();
     final notifier = await openSheet(tester, 3);
     await scrollToStart(tester);
@@ -250,7 +252,8 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pump();
 
-    expect(notifier.isTimerRunning, isTrue);
+    // Dismissing the sheet paused the timer; reopening must not reset it.
+    expect(notifier.isTimerRunning, isFalse);
     expect(notifier.phase, phase);
     expect(notifier.currentRep, 1);
     notifier.pauseTimer();

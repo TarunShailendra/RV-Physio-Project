@@ -43,10 +43,12 @@ Future<void> showExerciseDetail(
         scrollController: scrollController,
       ),
     ),
-  );
+    // The countdown is only on this sheet. Left running behind it, it went on
+    // counting reps the patient could no longer see.
+  ).whenComplete(notifier.pauseTimer);
 }
 
-class _ExerciseDetail extends StatelessWidget {
+class _ExerciseDetail extends StatefulWidget {
   const _ExerciseDetail({
     required this.session,
     required this.dayIndex,
@@ -58,6 +60,57 @@ class _ExerciseDetail extends StatelessWidget {
   final int dayIndex;
   final int sessionIndex;
   final ScrollController scrollController;
+
+  @override
+  State<_ExerciseDetail> createState() => _ExerciseDetailState();
+}
+
+class _ExerciseDetailState extends State<_ExerciseDetail> {
+  /// True while "Mark as done" is waiting on the save. A second tap used to
+  /// save twice and pop twice.
+  bool _saving = false;
+
+  ExerciseSession get session => widget.session;
+  int get dayIndex => widget.dayIndex;
+  int get sessionIndex => widget.sessionIndex;
+  ScrollController get scrollController => widget.scrollController;
+
+  /// Whether this item is done, as the notifier has it now. The session the
+  /// sheet was opened with is a snapshot and never changes.
+  bool _isDone(ExerciseNotifier notifier) {
+    final days = notifier.currentPlan?.days;
+    if (days == null || dayIndex >= days.length) return session.isCompleted;
+    final sessions = days[dayIndex].sessions;
+    if (sessionIndex >= sessions.length) return session.isCompleted;
+    final live = sessions[sessionIndex];
+    if (live.week != session.week ||
+        live.day != session.day ||
+        live.sessionNumber != session.sessionNumber) {
+      return session.isCompleted;
+    }
+    return live.isCompleted;
+  }
+
+  Future<void> _markDone(ExerciseNotifier notifier) async {
+    if (_saving) return;
+    final l10n = AppLocalizations.of(context)!;
+    final route = ModalRoute.of(context);
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    setState(() => _saving = true);
+
+    final saved = await notifier.completeSession(dayIndex, sessionIndex);
+
+    if (mounted) setState(() => _saving = false);
+    // Close the sheet only if it is still the route on top. The patient may
+    // have dismissed it while the save was out, or the route guard moved
+    // them on; popping regardless took the page beneath the sheet instead.
+    // It closes on a failure too, so the message below is not hidden by it.
+    if (route != null && route.isCurrent) navigator.pop();
+    if (!saved) {
+      messenger?.showSnackBar(SnackBar(content: Text(l10n.exerciseSaveFailed)));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -200,13 +253,9 @@ class _ExerciseDetail extends StatelessWidget {
             foregroundColor: Colors.white,
             minimumSize: const Size.fromHeight(48),
           ),
-          onPressed: session.isCompleted
+          onPressed: _saving || _isDone(notifier)
               ? null
-              : () async {
-                  final navigator = Navigator.of(context);
-                  await notifier.completeSession(dayIndex, sessionIndex);
-                  navigator.pop();
-                },
+              : () => _markDone(notifier),
           child: Text(l10n.markAsDone),
         ),
       ],
@@ -245,6 +294,11 @@ class _Timer extends StatelessWidget {
 
   final ExerciseSession session;
   final ExerciseNotifier notifier;
+
+  /// Whether the notifier's timer is on the item this sheet shows.
+  bool get _isThisItem =>
+      notifier.currentDayIndex == dayIndex &&
+      notifier.currentSessionIndex == sessionIndex;
 
   @override
   Widget build(BuildContext context) {
@@ -289,6 +343,13 @@ class _Timer extends StatelessWidget {
               if (notifier.currentRep > 0 && session.reps != null)
                 Text(
                   '${notifier.currentRep} / ${session.reps}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              // Most items are "reps x sets", and the rep count restarts each
+              // set, so without this the patient could not tell set 1 from 2.
+              if (_isThisItem && notifier.currentSet > 0 && session.sets > 1)
+                Text(
+                  l10n.setOfTotal(notifier.currentSet, session.sets),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
             ],

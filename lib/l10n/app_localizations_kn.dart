@@ -1183,4 +1183,22 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get returnToStart => 'ಆರಂಭಕ್ಕೆ ಹಿಂತಿರುಗಿ';
+
+  @override
+  String get exerciseSaveFailed =>
+      'ಈ ವ್ಯಾಯಾಮವನ್ನು ಉಳಿಸಲಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ನಿಮ್ಮ ಸಂಪರ್ಕವನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+
+  @override
+  String get exerciseProgressLoadFailed =>
+      'ನಿಮ್ಮ ವ್ಯಾಯಾಮದ ಪ್ರಗತಿಯನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ನಿಮ್ಮ ಸಂಪರ್ಕವನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+
+  @override
+  String daysOfTotal(int done, int total) {
+    return '$done/$total ದಿನಗಳು';
+  }
+
+  @override
+  String setOfTotal(int current, int total) {
+    return 'ಸೆಟ್ $current / $total';
+  }
 }

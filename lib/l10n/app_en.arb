@@ -460,5 +460,37 @@
   "returnToStart": "Return to start",
   "@returnToStart": {
     "description": "Phase label while returning to the starting position"
+  },
+  "exerciseSaveFailed": "This exercise could not be saved. Please check your connection and try again.",
+  "@exerciseSaveFailed": {
+    "description": "Shown when marking an exercise as done fails to save"
+  },
+  "exerciseProgressLoadFailed": "Could not load your exercise progress. Please check your connection and try again.",
+  "@exerciseProgressLoadFailed": {
+    "description": "Shown on the exercise screen when saved progress could not be loaded"
+  },
+  "daysOfTotal": "{done}/{total} days",
+  "@daysOfTotal": {
+    "description": "Days completed this week out of the days prescribed, on the dashboard",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "setOfTotal": "Set {current} / {total}",
+  "@setOfTotal": {
+    "description": "The set the patient is on, under the rep counter",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
   }
 }

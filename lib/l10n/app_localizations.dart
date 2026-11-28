@@ -2287,6 +2287,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Return to start'**
   String get returnToStart;
+
+  /// Shown when marking an exercise as done fails to save
+  ///
+  /// In en, this message translates to:
+  /// **'This exercise could not be saved. Please check your connection and try again.'**
+  String get exerciseSaveFailed;
+
+  /// Shown on the exercise screen when saved progress could not be loaded
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your exercise progress. Please check your connection and try again.'**
+  String get exerciseProgressLoadFailed;
+
+  /// Days completed this week out of the days prescribed, on the dashboard
+  ///
+  /// In en, this message translates to:
+  /// **'{done}/{total} days'**
+  String daysOfTotal(int done, int total);
+
+  /// The set the patient is on, under the rep counter
+  ///
+  /// In en, this message translates to:
+  /// **'Set {current} / {total}'**
+  String setOfTotal(int current, int total);
 }
 
 class _AppLocalizationsDelegate
