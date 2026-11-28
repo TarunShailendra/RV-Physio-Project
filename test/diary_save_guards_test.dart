@@ -19,7 +19,9 @@ import 'support/fake_supabase.dart';
 /// - An update that matched no row (the diary was deleted) reported success.
 /// - Retry could run after the screen was gone, and threw.
 /// - "Can't measure" cleared the model but not the field showing it.
-/// - The server copy, arriving late, overwrote what the patient was typing.
+/// - The server copy, arriving late, overwrote what the patient was typing;
+///   then, once that was stopped, typing first dropped the server copy and
+///   submit stored a second, partial diary.
 void main() {
   late FakeSupabaseBackend backend;
 
@@ -292,9 +294,11 @@ void main() {
   });
 
   group('the server copy', () {
-    testWidgets('does not overwrite what the patient has typed since', (
+    testWidgets('the form waits for it, so typing cannot drop it', (
       tester,
     ) async {
+      // Typing before it arrived used to discard the server copy and its id,
+      // and submit then inserted a second, partial diary beside it.
       final gate = Completer<void>();
       onLoad = (request) async {
         await gate.future;
@@ -316,24 +320,46 @@ void main() {
           },
         ]);
       };
+      onUpdate = (request) => jsonResponse(request, 200, [
+        {'id': 'server-diary'},
+      ]);
       await pumpDiary(tester, settle: false);
-      await open6am(tester);
 
-      await tester.enterText(field('Amount (ml / cups)'), '111');
-      await tester.pumpAndSettle();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.text('6am').hitTestable(), findsNothing);
+      expect(find.byType(TextFormField), findsNothing);
+      expect(
+        tester.widget<ElevatedButton>(submitButton()).onPressed,
+        isNull,
+        reason: 'nothing to submit until the stored diary is known',
+      );
 
       gate.complete();
       await tester.pumpAndSettle();
+      await open6am(tester);
+      expect(textFieldOf(tester, 'Amount (ml / cups)').controller!.text, '999');
 
-      expect(textFieldOf(tester, 'Amount (ml / cups)').controller!.text, '111');
-      final draft = await readDraft();
-      expect((draft['data'] as List)[0][0]['fluidAmount'], '111');
+      await tester.enterText(field('Amount (ml / cups)'), '111');
+      await tester.pumpAndSettle();
+      await tester.tap(submitButton());
+      await tester.pumpAndSettle();
+
+      expect(inserts(), isEmpty, reason: 'no second copy of the diary');
+      expect(updates(), hasLength(1));
+      expect(updates().single.url.query, contains('server-diary'));
+    });
+
+    testWidgets('a failed load still opens the form', (tester) async {
+      onLoad = (request) => jsonResponse(request, 500, {'message': 'down'});
+      await pumpDiary(tester);
+
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      await open6am(tester);
+      await tester.enterText(field('Amount (ml / cups)'), '111');
+      await tester.pumpAndSettle();
       expect(
-        draft['diaryId'],
-        isNull,
-        reason:
-            'adopting the server row id would make submit overwrite that '
-            'diary with only what was typed here',
+        tester.widget<ElevatedButton>(submitButton()).onPressed,
+        isNotNull,
       );
     });
 

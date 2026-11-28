@@ -80,13 +80,19 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
   /// Without it each one inserted another copy of the same three days.
   bool _isSubmitting = false;
 
-  /// Whether the patient has changed anything since the screen opened.
+  /// True until the stored diary — the device draft, or failing that the
+  /// server copy — has loaded or failed to.
   ///
-  /// The stored diary is loaded after the first frame, and from the network
-  /// when there is no local draft, so the patient can already be typing when
-  /// it arrives. Applying it then replaced what they had typed. Once they
-  /// have edited, the late copy is not applied.
-  bool _editedSinceOpen = false;
+  /// The form is not shown, and cannot be submitted, meanwhile. The server
+  /// copy can take a while to arrive, and a patient who typed first used to
+  /// lose it: either it replaced what they had typed, or (once that was
+  /// stopped) it was dropped along with its row id, and submit inserted a
+  /// second, partial diary beside it.
+  bool _restoring = true;
+
+  /// How long the server copy may take before the form opens without it. A
+  /// stalled request otherwise left the patient looking at a spinner.
+  static const _serverLoadTimeout = Duration(seconds: 15);
 
   @override
   void initState() {
@@ -112,7 +118,6 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
   /// leaving the screen discarded the lot. shared_preferences was already a
   /// dependency and had no imports anywhere in lib/.
   void _edit(VoidCallback fn) {
-    _editedSinceOpen = true;
     setState(fn);
     unawaited(DiaryDraftStore.save(_draftJson()));
   }
@@ -152,6 +157,16 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
   /// so a form refilled from an earlier diary stored those three days a
   /// second time. It carries the row's id now, and submit updates that row.
   Future<void> _restoreDraft() async {
+    try {
+      await _restore();
+    } catch (e) {
+      debugPrint('bladder diary restore failed: $e');
+    } finally {
+      if (mounted) setState(() => _restoring = false);
+    }
+  }
+
+  Future<void> _restore() async {
     final draft = await DiaryDraftStore.load();
 
     if (draft == null) {
@@ -159,7 +174,7 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
       return;
     }
 
-    if (!mounted || _editedSinceOpen) return;
+    if (!mounted) return;
     setState(() {
       _diaryId = draft['diaryId'] as String?;
       final days = draft['data'] as List<dynamic>? ?? const [];
@@ -204,15 +219,13 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
           .eq('user_id', userId)
           .order('submitted_at', ascending: false)
           .limit(1)
-          .maybeSingle();
+          .maybeSingle()
+          .timeout(_serverLoadTimeout);
 
+      // Nothing can have been typed meanwhile: the form opens once this is
+      // done. See [_restoring].
       final diary = row?['diary'] as Map<String, dynamic>?;
       if (diary == null || !mounted) return;
-
-      // The patient started a diary of their own while this was loading.
-      // Keep theirs, and do not adopt the stored row's id either: submit
-      // would then overwrite that diary with only what was typed here.
-      if (_editedSinceOpen) return;
 
       setState(() {
         _diaryId = row!['id'] as String?;
@@ -984,14 +997,16 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [_buildDayTab(0), _buildDayTab(1), _buildDayTab(2)],
-      ),
+      body: _restoring
+          ? const Center(child: CircularProgressIndicator())
+          : TabBarView(
+              controller: _tabController,
+              children: [_buildDayTab(0), _buildDayTab(1), _buildDayTab(2)],
+            ),
       bottomNavigationBar: Padding(
         padding: const EdgeInsets.all(16),
         child: ElevatedButton(
-          onPressed: _isSubmitting ? null : _submitDiary,
+          onPressed: _isSubmitting || _restoring ? null : _submitDiary,
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFF00897B),
             padding: const EdgeInsets.symmetric(vertical: 16),
