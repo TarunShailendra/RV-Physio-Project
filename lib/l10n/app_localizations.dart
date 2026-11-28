@@ -2323,6 +2323,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'We have sent a confirmation link to {email}. Open it to confirm your account, then log in.'**
   String confirmEmailMessage(String email);
+
+  /// No description provided for @emailNotConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Please confirm your email address first. Open the link we sent you, then log in.'**
+  String get emailNotConfirmed;
+
+  /// No description provided for @weakPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'That password is too easy to guess. Please choose a stronger one.'**
+  String get weakPassword;
+
+  /// No description provided for @tooManyAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Please wait a few minutes and try again.'**
+  String get tooManyAttempts;
 }
 
 class _AppLocalizationsDelegate

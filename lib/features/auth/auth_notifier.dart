@@ -10,7 +10,16 @@ import 'models/user_model.dart';
 /// errorMessage used to carry `e.toString()` straight to a snackbar, which put
 /// Postgres codes and RLS policy names in front of patients and made a network
 /// timeout indistinguishable from a wrong password.
-enum AuthFailure { none, invalidCredentials, network, unknown }
+enum AuthFailure {
+  none,
+  invalidCredentials,
+  emailNotConfirmed,
+  weakPassword,
+  rateLimited,
+  emailAlreadyRegistered,
+  network,
+  unknown,
+}
 
 class AuthNotifier extends ChangeNotifier {
   AuthNotifier({
@@ -56,17 +65,46 @@ class AuthNotifier extends ChangeNotifier {
   /// Kind of the last failure. [errorMessage] is kept for logs.
   AuthFailure failure = AuthFailure.none;
 
-  static AuthFailure _classify(Object error) {
-    if (error is AuthApiException) return AuthFailure.invalidCredentials;
+  /// Sorts an auth error by what the patient can do about it.
+  ///
+  /// Reads gotrue's error code. Every AuthApiException used to count as a
+  /// wrong password, so an unconfirmed address or a rate limit sent the
+  /// patient back to retyping a password that was right.
+  @visibleForTesting
+  static AuthFailure classifyAuthError(Object error) {
+    if (error is AuthWeakPasswordException) return AuthFailure.weakPassword;
     if (error is AuthRetryableFetchException) return AuthFailure.network;
+    if (error is AuthException) {
+      switch (error.code) {
+        case 'invalid_credentials':
+          return AuthFailure.invalidCredentials;
+        case 'email_not_confirmed':
+          return AuthFailure.emailNotConfirmed;
+        case 'weak_password':
+          return AuthFailure.weakPassword;
+        case 'over_email_send_rate_limit':
+        case 'over_request_rate_limit':
+        case 'over_sms_send_rate_limit':
+          return AuthFailure.rateLimited;
+        case 'user_already_exists':
+        case 'email_exists':
+          return AuthFailure.emailAlreadyRegistered;
+      }
+      if (error.statusCode == '429') return AuthFailure.rateLimited;
+    }
     final text = error.toString().toLowerCase();
-    if (text.contains('socket') ||
+    if (error is TimeoutException ||
+        text.contains('socket') ||
         text.contains('failed host lookup') ||
         text.contains('connection') ||
         text.contains('timeout')) {
       return AuthFailure.network;
     }
-    if (error is AuthException) return AuthFailure.invalidCredentials;
+    // A server old enough to send no code answers a wrong password with a
+    // bare 400, which is what this used to assume of every error.
+    if (error is AuthApiException && error.code == null) {
+      return AuthFailure.invalidCredentials;
+    }
     return AuthFailure.unknown;
   }
 
@@ -210,7 +248,7 @@ class AuthNotifier extends ChangeNotifier {
     } catch (e) {
       debugPrint('login failed: $e');
       errorMessage = e.toString();
-      failure = _classify(e);
+      failure = classifyAuthError(e);
     } finally {
       isLoading = false;
       notifyListeners();
@@ -290,20 +328,23 @@ class AuthNotifier extends ChangeNotifier {
         await _loadSignedInData();
       }
     } on AuthException catch (e) {
-      // With enumeration protection off, it comes back as an error instead.
+      // With enumeration protection off, it comes back as an error instead:
+      // by code from current servers, by message from older ones.
       final message = e.message.toLowerCase();
-      if (message.contains('already registered') ||
+      final kind = classifyAuthError(e);
+      if (kind == AuthFailure.emailAlreadyRegistered ||
+          message.contains('already registered') ||
           message.contains('already been registered') ||
           message.contains('user already exists')) {
         emailAlreadyRegistered = true;
       } else {
         errorMessage = e.message;
-        failure = _classify(e);
+        failure = kind;
       }
     } catch (e) {
       debugPrint('signup failed: $e');
       errorMessage = e.toString();
-      failure = _classify(e);
+      failure = classifyAuthError(e);
     } finally {
       isLoading = false;
       notifyListeners();

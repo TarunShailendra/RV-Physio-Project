@@ -1209,4 +1209,16 @@ class AppLocalizationsKn extends AppLocalizations {
   String confirmEmailMessage(String email) {
     return '$email ಗೆ ನಾವು ದೃಢೀಕರಣ ಲಿಂಕ್ ಕಳುಹಿಸಿದ್ದೇವೆ. ನಿಮ್ಮ ಖಾತೆಯನ್ನು ದೃಢೀಕರಿಸಲು ಅದನ್ನು ತೆರೆಯಿರಿ, ನಂತರ ಲಾಗಿನ್ ಮಾಡಿ.';
   }
+
+  @override
+  String get emailNotConfirmed =>
+      'ದಯವಿಟ್ಟು ಮೊದಲು ನಿಮ್ಮ ಇಮೇಲ್ ವಿಳಾಸವನ್ನು ದೃಢೀಕರಿಸಿ. ನಾವು ಕಳುಹಿಸಿದ ಲಿಂಕ್ ಅನ್ನು ತೆರೆಯಿರಿ, ನಂತರ ಲಾಗಿನ್ ಮಾಡಿ.';
+
+  @override
+  String get weakPassword =>
+      'ಆ ಪಾಸ್‌ವರ್ಡ್ ಊಹಿಸಲು ತುಂಬಾ ಸುಲಭ. ದಯವಿಟ್ಟು ಇನ್ನಷ್ಟು ಬಲವಾದ ಪಾಸ್‌ವರ್ಡ್ ಆಯ್ಕೆಮಾಡಿ.';
+
+  @override
+  String get tooManyAttempts =>
+      'ಹಲವು ಬಾರಿ ಪ್ರಯತ್ನಿಸಲಾಗಿದೆ. ದಯವಿಟ್ಟು ಕೆಲವು ನಿಮಿಷ ಕಾಯ್ದು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
 }

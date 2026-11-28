@@ -1217,4 +1217,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String confirmEmailMessage(String email) {
     return 'We have sent a confirmation link to $email. Open it to confirm your account, then log in.';
   }
+
+  @override
+  String get emailNotConfirmed =>
+      'Please confirm your email address first. Open the link we sent you, then log in.';
+
+  @override
+  String get weakPassword =>
+      'That password is too easy to guess. Please choose a stronger one.';
+
+  @override
+  String get tooManyAttempts =>
+      'Too many attempts. Please wait a few minutes and try again.';
 }

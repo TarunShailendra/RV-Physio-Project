@@ -6,6 +6,14 @@ String authFailureMessage(AuthFailure failure, AppLocalizations l10n) {
   switch (failure) {
     case AuthFailure.invalidCredentials:
       return l10n.invalidCredentials;
+    case AuthFailure.emailNotConfirmed:
+      return l10n.emailNotConfirmed;
+    case AuthFailure.weakPassword:
+      return l10n.weakPassword;
+    case AuthFailure.rateLimited:
+      return l10n.tooManyAttempts;
+    case AuthFailure.emailAlreadyRegistered:
+      return l10n.emailAlreadyRegistered;
     case AuthFailure.network:
       return l10n.networkUnavailable;
     case AuthFailure.none:
