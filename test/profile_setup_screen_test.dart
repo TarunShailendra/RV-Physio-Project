@@ -206,6 +206,68 @@ void main() {
     expect(lastUpsert()['height_cm'], 160);
   });
 
+  testWidgets('no_children_clears_the_hidden_childbirth_answers', (
+    tester,
+  ) async {
+    serve(
+      storedRow(
+        hasChildren: true,
+        deliveryType: 'Caesarean section',
+        childrenAges: '4, 7',
+      ),
+    );
+    await pumpSetup(tester);
+
+    // Switching this off hides the delivery and ages fields, but their
+    // values stayed in the form state and were saved anyway.
+    await tester.tap(
+      find.widgetWithText(SwitchListTile, 'Do you have children?'),
+    );
+    await tester.pumpAndSettle();
+    await tapContinue(tester);
+
+    final row = lastUpsert();
+    expect(row['has_children'], isFalse);
+    expect(row.containsKey('delivery_type'), isTrue);
+    expect(row['delivery_type'], isNull);
+    expect(row['children_ages'], isNull);
+    expect(row['childbirth_pain_level'], isNull);
+  });
+
+  testWidgets('editing_keeps_the_original_profile_completed_at', (
+    tester,
+  ) async {
+    serve(storedRow(completedAt: '2026-03-01T10:00:00Z'));
+    await pumpSetup(tester);
+
+    await tester.enterText(field('Occupation'), 'Nurse');
+    await tapContinue(tester);
+
+    final row = lastUpsert();
+    expect(row['occupation'], 'Nurse');
+    expect(
+      DateTime.parse(row['profile_completed_at'] as String),
+      DateTime.utc(2026, 3, 1, 10),
+      reason: 'completion happened once; an edit is not a new completion',
+    );
+  });
+
+  testWidgets('first-time setup stamps profile_completed_at now', (
+    tester,
+  ) async {
+    serve(storedRow(city: ''));
+    await pumpSetup(tester);
+
+    await tester.enterText(field('City'), 'Mysuru');
+    final before = DateTime.now().toUtc().subtract(const Duration(minutes: 1));
+    await tapContinue(tester);
+
+    final stamped = DateTime.parse(
+      lastUpsert()['profile_completed_at'] as String,
+    );
+    expect(stamped.isAfter(before), isTrue);
+  });
+
   testWidgets('a full saved form still saves', (tester) async {
     serve(storedRow());
     await pumpSetup(tester);

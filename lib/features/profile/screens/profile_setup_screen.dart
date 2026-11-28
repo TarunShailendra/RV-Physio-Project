@@ -487,8 +487,22 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       _selectedIncontinenceTypeKey!,
     );
 
+    // Delivery type, ages and pain are only asked of a patient with children.
+    // Switching children off hides them but kept their values, which were
+    // then saved as if answered.
+    final hasChildren = _hasChildren == true;
+    final childrenAges = _childrenAgesController.text.trim();
+
+    final profileNotifier = context.read<ProfileNotifier>();
+    final loaded = profileNotifier.profile;
+
     final profile = ProfileModel(
       userId: currentUser.id,
+      // When setup was first finished. Passing nothing made every edit
+      // restamp it with the current time.
+      profileCompletedAt: loaded?.userId == currentUser.id
+          ? loaded?.profileCompletedAt
+          : null,
       city: _cityController.text.trim(),
       occupation: _occupationController.text.trim(),
       incontinenceType: incontinenceTypeValue,
@@ -500,12 +514,12 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       dateOfBirth: parsedDob,
       maritalStatus: _maritalStatus,
       hasChildren: _hasChildren,
-      deliveryType: _deliveryType,
-      childrenAges: _childrenAgesController.text.trim().isEmpty
-          ? null
-          : _childrenAgesController.text.trim(),
+      deliveryType: hasChildren ? _deliveryType : null,
+      childrenAges: hasChildren && childrenAges.isNotEmpty
+          ? childrenAges
+          : null,
       childbirthPainLevel:
-          _hasChildren == true &&
+          hasChildren &&
               _deliveryType != null &&
               _deliveryType != 'Vaginal delivery'
           ? _childbirthPainLevel.round()
@@ -519,7 +533,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       gender: _gender,
     );
 
-    final profileNotifier = context.read<ProfileNotifier>();
     await profileNotifier.saveProfile(profile);
 
     // Refresh before navigating, so the guard sees the completed profile.

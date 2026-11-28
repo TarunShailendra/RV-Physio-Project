@@ -45,6 +45,15 @@ Map<String, dynamic> buildProfileUpsertRow(
     'gender': p.gender,
   };
 
+  // The childbirth answers belong to a patient with children. Written for
+  // anyone else they are stale answers from before has_children was turned
+  // off, so they are cleared rather than kept.
+  if (p.hasChildren != true) {
+    row['delivery_type'] = null;
+    row['children_ages'] = null;
+    row['childbirth_pain_level'] = null;
+  }
+
   // Signup owns full_name, phone, email and date_of_birth; profile setup only
   // passes them back through. Sending them as null would blank out what
   // signup wrote, which is how patients ended up with no phone number and no
@@ -138,7 +147,11 @@ class ProfileNotifier extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final completedAt = p.profileCompletedAt ?? DateTime.now();
+      // Kept from the first completion when it is known, so an edit does not
+      // move it. Falls back to what was loaded for this patient, then to now.
+      final loaded = profile?.userId == p.userId ? profile : null;
+      final completedAt =
+          p.profileCompletedAt ?? loaded?.profileCompletedAt ?? DateTime.now();
       final row = buildProfileUpsertRow(p, completedAt);
 
       await _supabase.from('profiles').upsert(row, onConflict: 'id');
