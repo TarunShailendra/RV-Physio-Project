@@ -71,8 +71,10 @@ void main() {
       isNot(contains(r'-\$day-\$slot')),
       reason: 'the day and slot must be interpolated, not escaped',
     );
+    // mlOrLeak carries a suffix too (the Can't-measure tick), so match the
+    // day-and-slot prefix rather than the whole key.
     for (final field in ['amountMlCups', 'fluidType', 'mlOrLeak']) {
-      expect(source, contains("fieldKey: '$field-\$day-\$slot'"));
+      expect(source, contains("fieldKey: '$field-\$day-\$slot"));
     }
   });
 }

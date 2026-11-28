@@ -75,6 +75,19 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
   /// of readings: submit twice, or come back to a form still holding them.
   String? _diaryId;
 
+  /// Set while a submit is in flight. The button is disabled and a second
+  /// submit — a double tap, or the snackbar's Retry — returns at once.
+  /// Without it each one inserted another copy of the same three days.
+  bool _isSubmitting = false;
+
+  /// Whether the patient has changed anything since the screen opened.
+  ///
+  /// The stored diary is loaded after the first frame, and from the network
+  /// when there is no local draft, so the patient can already be typing when
+  /// it arrives. Applying it then replaced what they had typed. Once they
+  /// have edited, the late copy is not applied.
+  bool _editedSinceOpen = false;
+
   @override
   void initState() {
     super.initState();
@@ -99,6 +112,7 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
   /// leaving the screen discarded the lot. shared_preferences was already a
   /// dependency and had no imports anywhere in lib/.
   void _edit(VoidCallback fn) {
+    _editedSinceOpen = true;
     setState(fn);
     unawaited(DiaryDraftStore.save(_draftJson()));
   }
@@ -145,7 +159,7 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
       return;
     }
 
-    if (!mounted) return;
+    if (!mounted || _editedSinceOpen) return;
     setState(() {
       _diaryId = draft['diaryId'] as String?;
       final days = draft['data'] as List<dynamic>? ?? const [];
@@ -194,6 +208,11 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
 
       final diary = row?['diary'] as Map<String, dynamic>?;
       if (diary == null || !mounted) return;
+
+      // The patient started a diary of their own while this was loading.
+      // Keep theirs, and do not adopt the stored row's id either: submit
+      // would then overwrite that diary with only what was typed here.
+      if (_editedSinceOpen) return;
 
       setState(() {
         _diaryId = row!['id'] as String?;
@@ -487,7 +506,11 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
                 children: [
                   Expanded(
                     child: _miniField(
-                      fieldKey: 'mlOrLeak-$day-$slot',
+                      // Keyed on the tick as well: ticking clears the volume
+                      // in the entry, and the field reads its value only when
+                      // it is created, so it kept showing the old number —
+                      // and showed it again, unstored, once unticked.
+                      fieldKey: 'mlOrLeak-$day-$slot-${entry.cantMeasure}',
                       label: l10n.mlOrLeak,
                       value: entry.urineOutput,
                       enabled: !entry.cantMeasure,
@@ -784,7 +807,28 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
     return diary;
   }
 
+  /// Inserts the diary as a new row and remembers its id.
+  Future<void> _insertDiary(String userId, Map<String, dynamic> payload) async {
+    // submitted_at is left to the column's `now()` default. It was sent
+    // as DateTime.now().toIso8601String(), which for a local DateTime
+    // carries no offset, so Postgres read the wall-clock reading as UTC
+    // and every diary was stamped a whole timezone into the future —
+    // +05:30 here, and whatever the patient's phone is set to elsewhere.
+    // The server's clock is the one that can be trusted anyway.
+    final row = await Supabase.instance.client
+        .from('bladder_diaries')
+        .insert({'user_id': userId, 'diary': payload})
+        .select('id')
+        .single();
+    _diaryId = row['id'] as String?;
+    debugPrint('Bladder diary saved as $_diaryId');
+  }
+
   Future<void> _submitDiary() async {
+    // Retry lives on a snackbar, which can outlive this screen.
+    if (!mounted || _isSubmitting) return;
+    setState(() => _isSubmitting = true);
+
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
 
@@ -803,25 +847,27 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
       } else if (_diaryId != null) {
         // Already submitted once: edit that diary rather than store a second
         // copy of the same three days.
-        await Supabase.instance.client
+        //
+        // An update that matches no row is not an error to PostgREST, so
+        // this used to report success for a diary that no longer existed —
+        // deleted since, or not visible to this patient — and the entries
+        // were stored nowhere. Asking for the updated ids shows whether
+        // anything was written. If not, there is no diary left to duplicate,
+        // so the entries are saved as a new one rather than lost.
+        final updated = await Supabase.instance.client
             .from('bladder_diaries')
             .update({'diary': payload})
-            .eq('id', _diaryId!);
-        debugPrint('Bladder diary $_diaryId updated');
+            .eq('id', _diaryId!)
+            .select('id');
+        if (updated.isEmpty) {
+          debugPrint('Bladder diary $_diaryId is gone; saving it anew');
+          _diaryId = null;
+          await _insertDiary(userId, payload);
+        } else {
+          debugPrint('Bladder diary $_diaryId updated');
+        }
       } else {
-        // submitted_at is left to the column's `now()` default. It was sent
-        // as DateTime.now().toIso8601String(), which for a local DateTime
-        // carries no offset, so Postgres read the wall-clock reading as UTC
-        // and every diary was stamped a whole timezone into the future —
-        // +05:30 here, and whatever the patient's phone is set to elsewhere.
-        // The server's clock is the one that can be trusted anyway.
-        final row = await Supabase.instance.client
-            .from('bladder_diaries')
-            .insert({'user_id': userId, 'diary': payload})
-            .select('id')
-            .single();
-        _diaryId = row['id'] as String?;
-        debugPrint('Bladder diary saved as $_diaryId');
+        await _insertDiary(userId, payload);
       }
       // The draft is deliberately kept. Clearing it on submit emptied the
       // form the next time the patient opened the diary, which read as three
@@ -834,6 +880,7 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
     }
 
     if (!mounted) return;
+    setState(() => _isSubmitting = false);
 
     if (failure != null) {
       // Say so, and stay put. Three days of entries are still on screen and
@@ -842,6 +889,9 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
         SnackBar(
           content: Text(failure),
           duration: const Duration(seconds: 8),
+          // The snackbar can still be up after the patient has left the
+          // diary; _submitDiary then returns at once rather than reaching
+          // for a context that is no longer in the tree.
           action: SnackBarAction(label: l10n.retry, onPressed: _submitDiary),
         ),
       );
@@ -941,7 +991,7 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
       bottomNavigationBar: Padding(
         padding: const EdgeInsets.all(16),
         child: ElevatedButton(
-          onPressed: _submitDiary,
+          onPressed: _isSubmitting ? null : _submitDiary,
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFF00897B),
             padding: const EdgeInsets.symmetric(vertical: 16),
