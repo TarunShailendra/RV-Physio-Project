@@ -1209,4 +1209,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String setOfTotal(int current, int total) {
     return 'Set $current / $total';
   }
+
+  @override
+  String get confirmEmailTitle => 'Confirm your email';
+
+  @override
+  String confirmEmailMessage(String email) {
+    return 'We have sent a confirmation link to $email. Open it to confirm your account, then log in.';
+  }
 }

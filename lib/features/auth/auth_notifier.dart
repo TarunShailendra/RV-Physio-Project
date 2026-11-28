@@ -48,6 +48,11 @@ class AuthNotifier extends ChangeNotifier {
   /// exception string instead.
   bool emailAlreadyRegistered = false;
 
+  /// The address of an account sign-up created but the server will not issue
+  /// a session for until it is confirmed, or null. The patient is not signed
+  /// in; the login screen pre-fills this for when they come back.
+  String? pendingConfirmationEmail;
+
   /// Kind of the last failure. [errorMessage] is kept for logs.
   AuthFailure failure = AuthFailure.none;
 
@@ -194,6 +199,7 @@ class AuthNotifier extends ChangeNotifier {
       );
       final user = response.user;
       if (user != null) {
+        pendingConfirmationEmail = null;
         currentUser = await _buildUserFromProfile(
           user,
           fallbackEmail: email.trim(),
@@ -222,6 +228,7 @@ class AuthNotifier extends ChangeNotifier {
     isLoading = true;
     errorMessage = null;
     emailAlreadyRegistered = false;
+    pendingConfirmationEmail = null;
     failure = AuthFailure.none;
     notifyListeners();
 
@@ -251,20 +258,24 @@ class AuthNotifier extends ChangeNotifier {
         return;
       }
 
+      if (user != null && response.session == null) {
+        // Email confirmation is on: the account exists but there is no
+        // session until the patient follows the link. They are not signed in,
+        // so nothing is written or loaded — a profile write here has no
+        // auth.uid() and RLS rejects it. The details travel in the auth
+        // metadata and seed the profile on first sign-in instead.
+        pendingConfirmationEmail = email.trim();
+        return;
+      }
+
       if (user != null) {
-        // With email confirmation on there is no session yet, so this write
-        // has no auth.uid() and RLS rejects it. The details are already in the
-        // auth record's metadata, so the row is created on first sign-in
-        // instead of failing here and being reported as a signup error.
-        if (response.session != null) {
-          await _supabase.from('profiles').upsert({
-            'id': user.id,
-            'full_name': fullName.trim(),
-            'phone': phone.trim(),
-            'email': email.trim(),
-            'date_of_birth': _dateOnly(parsedDob),
-          }, onConflict: 'id');
-        }
+        await _supabase.from('profiles').upsert({
+          'id': user.id,
+          'full_name': fullName.trim(),
+          'phone': phone.trim(),
+          'email': email.trim(),
+          'date_of_birth': _dateOnly(parsedDob),
+        }, onConflict: 'id');
 
         currentUser = UserModel(
           id: user.id,

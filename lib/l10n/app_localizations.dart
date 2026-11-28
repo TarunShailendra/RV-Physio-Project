@@ -2311,6 +2311,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Set {current} / {total}'**
   String setOfTotal(int current, int total);
+
+  /// No description provided for @confirmEmailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your email'**
+  String get confirmEmailTitle;
+
+  /// No description provided for @confirmEmailMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'We have sent a confirmation link to {email}. Open it to confirm your account, then log in.'**
+  String confirmEmailMessage(String email);
 }
 
 class _AppLocalizationsDelegate

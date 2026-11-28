@@ -21,6 +21,15 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
 
   @override
+  void initState() {
+    super.initState();
+    // Back from a sign-up that is waiting on email confirmation: the patient
+    // has just typed this address, so they should not have to again.
+    final pending = context.read<AuthNotifier>().pendingConfirmationEmail;
+    if (pending != null) _emailController.text = pending;
+  }
+
+  @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();

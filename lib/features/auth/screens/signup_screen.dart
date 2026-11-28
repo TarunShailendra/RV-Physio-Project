@@ -353,6 +353,27 @@ class _SignupScreenState extends State<SignupScreen> {
         _formKey.currentState!.validate();
         return;
       }
+      final pendingEmail = authNotifier.pendingConfirmationEmail;
+      if (pendingEmail != null) {
+        // The account exists but has no session until the address is
+        // confirmed, so there is nothing to set up yet. Profile setup used to
+        // open here, fail to save, and offer no way out.
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(l10n.confirmEmailTitle),
+            content: Text(l10n.confirmEmailMessage(pendingEmail)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: Text(l10n.ok),
+              ),
+            ],
+          ),
+        );
+        if (mounted) context.go('/login');
+        return;
+      }
       if (authNotifier.currentUser == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

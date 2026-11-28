@@ -1201,4 +1201,12 @@ class AppLocalizationsKn extends AppLocalizations {
   String setOfTotal(int current, int total) {
     return 'ಸೆಟ್ $current / $total';
   }
+
+  @override
+  String get confirmEmailTitle => 'ನಿಮ್ಮ ಇಮೇಲ್ ಅನ್ನು ದೃಢೀಕರಿಸಿ';
+
+  @override
+  String confirmEmailMessage(String email) {
+    return '$email ಗೆ ನಾವು ದೃಢೀಕರಣ ಲಿಂಕ್ ಕಳುಹಿಸಿದ್ದೇವೆ. ನಿಮ್ಮ ಖಾತೆಯನ್ನು ದೃಢೀಕರಿಸಲು ಅದನ್ನು ತೆರೆಯಿರಿ, ನಂತರ ಲಾಗಿನ್ ಮಾಡಿ.';
+  }
 }

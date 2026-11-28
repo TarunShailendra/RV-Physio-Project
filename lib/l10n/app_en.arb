@@ -492,5 +492,14 @@
         "type": "int"
       }
     }
+  },
+  "confirmEmailTitle": "Confirm your email",
+  "confirmEmailMessage": "We have sent a confirmation link to {email}. Open it to confirm your account, then log in.",
+  "@confirmEmailMessage": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
   }
 }
