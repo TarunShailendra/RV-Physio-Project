@@ -1241,4 +1241,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get weightOutOfRange => 'Enter a weight from 20 to 300 kg';
+
+  @override
+  String get profileLoadFailed => 'We could not load your profile.';
 }

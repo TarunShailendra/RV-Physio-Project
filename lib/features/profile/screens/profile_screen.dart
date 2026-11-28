@@ -10,6 +10,7 @@ import '../../assessment/notifiers/assessment_summary_notifier.dart';
 import '../../dashboard/dashboard_notifier.dart';
 import '../profile_labels.dart';
 import '../profile_notifier.dart';
+import '../profile_validators.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -38,7 +39,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final profile = context.watch<ProfileNotifier>().profile;
+    final profileNotifier = context.watch<ProfileNotifier>();
+    final profile = profileNotifier.profile;
+    // Nothing to show rather than nothing filled in: say so and offer a
+    // retry, instead of "Not provided" against every field.
+    final loadFailed = profileNotifier.loadFailed && profile == null;
     final currentUser = context.watch<AuthNotifier>().currentUser;
     final l10n = AppLocalizations.of(context)!;
     final displayEmail = (profile?.email ?? currentUser?.email)?.trim() ?? '';
@@ -150,159 +155,174 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  // Profile details
-                  //
-                  // Every answer the patient gives during setup is shown
-                  // back here. The screen used to render six of them and
-                  // silently drop the rest, so most of what was asked for
-                  // after signing up appeared nowhere in the app.
-                  _SectionTitle(l10n.profileDetails),
-                  _InfoCard(
-                    children: [
-                      _InfoRow(
-                        icon: Icons.cake_outlined,
-                        label: l10n.age,
-                        value: displayAge?.toString() ?? l10n.notProvided,
+                  if (loadFailed) ...[
+                    _LoadFailedCard(
+                      message: l10n.profileLoadFailed,
+                      detail: profileFailureMessage(
+                        profileNotifier.failure,
+                        l10n,
                       ),
-                      _InfoRow(
-                        icon: Icons.person_outline,
-                        label: l10n.gender,
-                        value: _orNotProvided(
-                          profile?.gender == null
-                              ? null
-                              : genderLabel(profile!.gender!, l10n),
-                          l10n,
-                        ),
-                      ),
-                      _InfoRow(
-                        icon: Icons.phone_outlined,
-                        label: l10n.phone,
-                        value: _orNotProvided(profile?.phone, l10n),
-                      ),
-                      _InfoRow(
-                        icon: Icons.email_outlined,
-                        label: l10n.email,
-                        value: _orNotProvided(profile?.email, l10n),
-                      ),
-                      _InfoRow(
-                        icon: Icons.work_outline,
-                        label: l10n.occupation,
-                        value: _orNotProvided(profile?.occupation, l10n),
-                      ),
-                      _InfoRow(
-                        icon: Icons.location_on_outlined,
-                        label: l10n.city,
-                        value: _orNotProvided(profile?.city, l10n),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-
-                  _SectionTitle(l10n.healthInfo),
-                  _InfoCard(
-                    children: [
-                      _InfoRow(
-                        icon: Icons.medical_information_outlined,
-                        label: l10n.incontinenceType,
-                        value: _orNotProvided(
-                          profile?.incontinenceType == null
-                              ? null
-                              : incontinenceLabel(
-                                  profile!.incontinenceType,
-                                  l10n,
-                                ),
-                          l10n,
-                        ),
-                      ),
-                      _InfoRow(
-                        icon: Icons.timer_outlined,
-                        label: l10n.symptomDuration,
-                        value: profile == null
-                            ? l10n.notProvided
-                            : '${profile.symptomDurationMonths} ${l10n.months}',
-                      ),
-                      _InfoRow(
-                        icon: Icons.local_hospital_outlined,
-                        label: l10n.soughtTreatment,
-                        value: _yesNo(profile?.hasSoughtTreatment, l10n),
-                      ),
-                      _InfoRow(
-                        icon: Icons.bloodtype_outlined,
-                        label: l10n.diabetes,
-                        value: _yesNo(profile?.hasDiabetes, l10n),
-                      ),
-                      _InfoRow(
-                        icon: Icons.monitor_heart_outlined,
-                        label: l10n.hypertension,
-                        value: _yesNo(profile?.hasHypertension, l10n),
-                      ),
-                      _InfoRow(
-                        icon: Icons.height_outlined,
-                        label: l10n.heightCm,
-                        value: _orNotProvided(
-                          _formatMeasurement(profile?.heightCm),
-                          l10n,
-                        ),
-                      ),
-                      _InfoRow(
-                        icon: Icons.monitor_weight_outlined,
-                        label: l10n.weightKg,
-                        value: _orNotProvided(
-                          _formatMeasurement(profile?.weightKg),
-                          l10n,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-
-                  _SectionTitle(l10n.personalHistory),
-                  _InfoCard(
-                    children: [
-                      _InfoRow(
-                        icon: Icons.favorite_outline,
-                        label: l10n.maritalStatus,
-                        value: _orNotProvided(
-                          profile?.maritalStatus == null
-                              ? null
-                              : maritalLabel(profile!.maritalStatus!, l10n),
-                          l10n,
-                        ),
-                      ),
-                      _InfoRow(
-                        icon: Icons.child_care_outlined,
-                        label: l10n.children,
-                        value: _yesNo(profile?.hasChildren, l10n),
-                      ),
-                      // The three rows below only mean anything for a patient
-                      // who has children, and setup does not collect them
-                      // otherwise.
-                      if (profile?.hasChildren == true) ...[
+                      retryLabel: l10n.retry,
+                      onRetry: profileNotifier.isLoading
+                          ? null
+                          : () => context.read<ProfileNotifier>().loadProfile(),
+                    ),
+                    const SizedBox(height: 24),
+                  ] else ...[
+                    // Profile details
+                    //
+                    // Every answer the patient gives during setup is shown
+                    // back here. The screen used to render six of them and
+                    // silently drop the rest, so most of what was asked for
+                    // after signing up appeared nowhere in the app.
+                    _SectionTitle(l10n.profileDetails),
+                    _InfoCard(
+                      children: [
                         _InfoRow(
-                          icon: Icons.pregnant_woman_outlined,
-                          label: l10n.deliveryTypeLabel,
+                          icon: Icons.cake_outlined,
+                          label: l10n.age,
+                          value: displayAge?.toString() ?? l10n.notProvided,
+                        ),
+                        _InfoRow(
+                          icon: Icons.person_outline,
+                          label: l10n.gender,
                           value: _orNotProvided(
-                            profile?.deliveryType == null
+                            profile?.gender == null
                                 ? null
-                                : deliveryLabel(profile!.deliveryType!, l10n),
+                                : genderLabel(profile!.gender!, l10n),
                             l10n,
                           ),
                         ),
                         _InfoRow(
-                          icon: Icons.escalator_warning_outlined,
-                          label: l10n.childrenAgesLabel,
-                          value: _orNotProvided(profile?.childrenAges, l10n),
+                          icon: Icons.phone_outlined,
+                          label: l10n.phone,
+                          value: _orNotProvided(profile?.phone, l10n),
                         ),
-                        if (profile?.childbirthPainLevel != null)
-                          _InfoRow(
-                            icon: Icons.healing_outlined,
-                            label: l10n.childbirthPain,
-                            value: '${profile!.childbirthPainLevel} / 10',
-                          ),
+                        _InfoRow(
+                          icon: Icons.email_outlined,
+                          label: l10n.email,
+                          value: _orNotProvided(profile?.email, l10n),
+                        ),
+                        _InfoRow(
+                          icon: Icons.work_outline,
+                          label: l10n.occupation,
+                          value: _orNotProvided(profile?.occupation, l10n),
+                        ),
+                        _InfoRow(
+                          icon: Icons.location_on_outlined,
+                          label: l10n.city,
+                          value: _orNotProvided(profile?.city, l10n),
+                        ),
                       ],
-                    ],
-                  ),
-                  const SizedBox(height: 24),
+                    ),
+                    const SizedBox(height: 16),
+
+                    _SectionTitle(l10n.healthInfo),
+                    _InfoCard(
+                      children: [
+                        _InfoRow(
+                          icon: Icons.medical_information_outlined,
+                          label: l10n.incontinenceType,
+                          value: _orNotProvided(
+                            profile?.incontinenceType == null
+                                ? null
+                                : incontinenceLabel(
+                                    profile!.incontinenceType,
+                                    l10n,
+                                  ),
+                            l10n,
+                          ),
+                        ),
+                        _InfoRow(
+                          icon: Icons.timer_outlined,
+                          label: l10n.symptomDuration,
+                          value: profile == null
+                              ? l10n.notProvided
+                              : '${profile.symptomDurationMonths} ${l10n.months}',
+                        ),
+                        _InfoRow(
+                          icon: Icons.local_hospital_outlined,
+                          label: l10n.soughtTreatment,
+                          value: _yesNo(profile?.hasSoughtTreatment, l10n),
+                        ),
+                        _InfoRow(
+                          icon: Icons.bloodtype_outlined,
+                          label: l10n.diabetes,
+                          value: _yesNo(profile?.hasDiabetes, l10n),
+                        ),
+                        _InfoRow(
+                          icon: Icons.monitor_heart_outlined,
+                          label: l10n.hypertension,
+                          value: _yesNo(profile?.hasHypertension, l10n),
+                        ),
+                        _InfoRow(
+                          icon: Icons.height_outlined,
+                          label: l10n.heightCm,
+                          value: _orNotProvided(
+                            _formatMeasurement(profile?.heightCm),
+                            l10n,
+                          ),
+                        ),
+                        _InfoRow(
+                          icon: Icons.monitor_weight_outlined,
+                          label: l10n.weightKg,
+                          value: _orNotProvided(
+                            _formatMeasurement(profile?.weightKg),
+                            l10n,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+
+                    _SectionTitle(l10n.personalHistory),
+                    _InfoCard(
+                      children: [
+                        _InfoRow(
+                          icon: Icons.favorite_outline,
+                          label: l10n.maritalStatus,
+                          value: _orNotProvided(
+                            profile?.maritalStatus == null
+                                ? null
+                                : maritalLabel(profile!.maritalStatus!, l10n),
+                            l10n,
+                          ),
+                        ),
+                        _InfoRow(
+                          icon: Icons.child_care_outlined,
+                          label: l10n.children,
+                          value: _yesNo(profile?.hasChildren, l10n),
+                        ),
+                        // The three rows below only mean anything for a patient
+                        // who has children, and setup does not collect them
+                        // otherwise.
+                        if (profile?.hasChildren == true) ...[
+                          _InfoRow(
+                            icon: Icons.pregnant_woman_outlined,
+                            label: l10n.deliveryTypeLabel,
+                            value: _orNotProvided(
+                              profile?.deliveryType == null
+                                  ? null
+                                  : deliveryLabel(profile!.deliveryType!, l10n),
+                              l10n,
+                            ),
+                          ),
+                          _InfoRow(
+                            icon: Icons.escalator_warning_outlined,
+                            label: l10n.childrenAgesLabel,
+                            value: _orNotProvided(profile?.childrenAges, l10n),
+                          ),
+                          if (profile?.childbirthPainLevel != null)
+                            _InfoRow(
+                              icon: Icons.healing_outlined,
+                              label: l10n.childbirthPain,
+                              value: '${profile!.childbirthPainLevel} / 10',
+                            ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                  ],
 
                   // Language
                   Text(
@@ -560,21 +580,72 @@ class _InfoRow extends StatelessWidget {
         children: [
           Icon(icon, size: 20, color: const Color(0xFF00897B)),
           const SizedBox(width: 12),
-          Text(
-            label,
-            style: GoogleFonts.poppins(fontSize: 13, color: Colors.grey),
+          // Both sides share the row and wrap within it. The value sat beside
+          // a Spacer with no constraint of its own, so a long answer ran off
+          // the edge of the card.
+          Flexible(
+            child: Text(
+              label,
+              style: GoogleFonts.poppins(fontSize: 13, color: Colors.grey),
+            ),
           ),
-          const Spacer(),
-          Text(
-            value,
-            style: GoogleFonts.poppins(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: const Color(0xFF1A2E2B),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              softWrap: true,
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: const Color(0xFF1A2E2B),
+              ),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Shown in place of the profile details when they could not be loaded.
+class _LoadFailedCard extends StatelessWidget {
+  const _LoadFailedCard({
+    required this.message,
+    required this.detail,
+    required this.retryLabel,
+    required this.onRetry,
+  });
+
+  final String message;
+  final String detail;
+  final String retryLabel;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return _InfoCard(
+      children: [
+        const SizedBox(height: 8),
+        const Icon(Icons.cloud_off_outlined, color: Color(0xFF00897B)),
+        const SizedBox(height: 8),
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: GoogleFonts.poppins(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: const Color(0xFF1A2E2B),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          detail,
+          textAlign: TextAlign.center,
+          style: GoogleFonts.poppins(fontSize: 13, color: Colors.grey),
+        ),
+        TextButton(onPressed: onRetry, child: Text(retryLabel)),
+      ],
     );
   }
 }

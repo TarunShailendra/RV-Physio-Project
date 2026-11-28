@@ -1235,4 +1235,7 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get weightOutOfRange => '20 ರಿಂದ 300 ಕೆ.ಜಿ. ವರೆಗಿನ ತೂಕವನ್ನು ನಮೂದಿಸಿ';
+
+  @override
+  String get profileLoadFailed => 'ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಅನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.';
 }

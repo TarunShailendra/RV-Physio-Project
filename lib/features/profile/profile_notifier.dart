@@ -84,6 +84,11 @@ class ProfileNotifier extends ChangeNotifier {
   /// Kind of the last failure, or [ProfileFailure.none].
   ProfileFailure failure = ProfileFailure.none;
 
+  /// True when the last [loadProfile] failed, as opposed to finding no row.
+  /// Screens need to tell those apart: one is worth retrying, and showing
+  /// "Not provided" for every field after a failed load misled patients.
+  bool loadFailed = false;
+
   @visibleForTesting
   static ProfileFailure classify(Object error) {
     final text = error.toString().toLowerCase();
@@ -111,6 +116,7 @@ class ProfileNotifier extends ChangeNotifier {
     isLoading = false;
     errorMessage = null;
     failure = ProfileFailure.none;
+    loadFailed = false;
     notifyListeners();
   }
 
@@ -121,6 +127,7 @@ class ProfileNotifier extends ChangeNotifier {
     isLoading = true;
     errorMessage = null;
     failure = ProfileFailure.none;
+    loadFailed = false;
     notifyListeners();
 
     try {
@@ -134,6 +141,7 @@ class ProfileNotifier extends ChangeNotifier {
       profile = row == null ? null : ProfileModel.fromJson(row);
     } catch (e) {
       _fail(e);
+      loadFailed = true;
     } finally {
       isLoading = false;
       notifyListeners();

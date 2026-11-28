@@ -67,6 +67,7 @@ void main() {
     Map<String, dynamic> row, {
     int saveStatus = 201,
     Future<void>? holdScreenLoad,
+    int screenLoadStatus = 200,
   }) {
     backend.handler = (request) async {
       if (isPasswordSignIn(request)) {
@@ -79,6 +80,10 @@ void main() {
         if (holdScreenLoad != null &&
             request.url.query.contains('occupation')) {
           await holdScreenLoad;
+        }
+        if (screenLoadStatus != 200 &&
+            request.url.query.contains('occupation')) {
+          return jsonResponse(request, screenLoadStatus, {'message': 'down'});
         }
         return jsonResponse(request, 200, [row]);
       }
@@ -321,6 +326,30 @@ void main() {
     expect(auth.currentUser, isNotNull);
     screenLoad.complete();
     await tester.runAsync(settle);
+  });
+
+  testWidgets('a_failed_load_blocks_saving_a_blank_form_until_retried', (
+    tester,
+  ) async {
+    // With the load failed the form is blank, and saving it would write
+    // nulls over every optional answer the patient had given.
+    serve(storedRow(), screenLoadStatus: 500);
+    await pumpSetup(tester);
+
+    expect(find.text('We could not load your profile.'), findsOneWidget);
+    final button = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Continue'),
+    );
+    expect(button.onPressed, isNull);
+
+    serve(storedRow());
+    await tester.tap(find.widgetWithText(TextButton, 'Retry'));
+    await tester.runAsync(settle);
+    await tester.pumpAndSettle();
+
+    expect(find.text('We could not load your profile.'), findsNothing);
+    await tapContinue(tester);
+    expect(lastUpsert()['occupation'], 'Teacher');
   });
 
   testWidgets('a full saved form still saves', (tester) async {

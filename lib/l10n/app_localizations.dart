@@ -2365,6 +2365,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a weight from 20 to 300 kg'**
   String get weightOutOfRange;
+
+  /// No description provided for @profileLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not load your profile.'**
+  String get profileLoadFailed;
 }
 
 class _AppLocalizationsDelegate

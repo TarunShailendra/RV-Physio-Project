@@ -180,6 +180,27 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 24),
+                    if (profileNotifier.loadFailed) ...[
+                      Card(
+                        child: ListTile(
+                          leading: const Icon(Icons.cloud_off_outlined),
+                          title: Text(l10n.profileLoadFailed),
+                          subtitle: Text(
+                            profileFailureMessage(
+                              profileNotifier.failure,
+                              l10n,
+                            ),
+                          ),
+                          trailing: TextButton(
+                            onPressed: profileNotifier.isLoading
+                                ? null
+                                : _loadExisting,
+                            child: Text(l10n.retry),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
                     // Signup asks for these three, but nothing asked for
                     // them again, so a patient whose row had lost them had no
                     // way to put them back and their profile showed no name,
@@ -452,7 +473,11 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                         backgroundColor: AppTheme.primaryColor,
                         foregroundColor: Colors.white,
                       ),
-                      onPressed: profileNotifier.isLoading
+                      // Not after a failed load: the form is blank then, and
+                      // saving it would null out every optional answer.
+                      onPressed:
+                          profileNotifier.isLoading ||
+                              profileNotifier.loadFailed
                           ? null
                           : _handleSubmit,
                       child: profileNotifier.isLoading
