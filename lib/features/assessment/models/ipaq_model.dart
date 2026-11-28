@@ -2,6 +2,20 @@ import '../../../core/utils/supabase_row.dart';
 
 enum IPAQActivityLevel { low, moderate, high }
 
+/// Why a typed hours or minutes value cannot be stored.
+enum IpaqTimeInputError { notWholeNumber, outOfRange }
+
+/// A typed hours or minutes value: the number, or why there is none.
+class IpaqTimeInput {
+  const IpaqTimeInput.valid(int this.value) : error = null;
+  const IpaqTimeInput.invalid(IpaqTimeInputError this.error) : value = null;
+
+  final int? value;
+  final IpaqTimeInputError? error;
+
+  bool get isValid => error == null;
+}
+
 class IPAQModel {
   const IPAQModel({
     this.sittingHours = 0,
@@ -30,6 +44,35 @@ class IPAQModel {
   final int vigorousHours;
   final int vigorousMins;
   final IPAQActivityLevel activityLevel;
+
+  /// The most hours of one activity a day the questionnaire accepts. The
+  /// fields took any number, so a slip of the keyboard could record 900.
+  static const int maxHoursPerDay = 16;
+
+  /// Minutes go with the hours field, so they stop short of an hour.
+  static const int maxMinutes = 59;
+
+  /// Reads an hours-per-day field. Empty means 0.
+  static IpaqTimeInput parseHours(String raw) =>
+      _parseTime(raw, maxHoursPerDay);
+
+  /// Reads a minutes field. Empty means 0.
+  static IpaqTimeInput parseMinutes(String raw) => _parseTime(raw, maxMinutes);
+
+  // Whole numbers only. This used to be `int.tryParse(raw) ?? 0`, which
+  // stored "1.5" — or anything else it could not read — as 0 without a word.
+  static IpaqTimeInput _parseTime(String raw, int max) {
+    final text = raw.trim();
+    if (text.isEmpty) return const IpaqTimeInput.valid(0);
+    final value = int.tryParse(text);
+    if (value == null) {
+      return const IpaqTimeInput.invalid(IpaqTimeInputError.notWholeNumber);
+    }
+    if (value < 0 || value > max) {
+      return const IpaqTimeInput.invalid(IpaqTimeInputError.outOfRange);
+    }
+    return IpaqTimeInput.valid(value);
+  }
 
   int get totalWalkMins => (walkHours * 60) + walkMins;
   int get totalModerateMins => (moderateHours * 60) + moderateMins;

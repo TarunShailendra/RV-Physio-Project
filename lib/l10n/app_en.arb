@@ -522,5 +522,8 @@
         "type": "int"
       }
     }
-  }
+  },
+  "ipaqWholeNumber": "Enter a whole number, for example 30",
+  "ipaqHoursRange": "Enter hours from 0 to 16",
+  "ipaqMinutesRange": "Enter minutes from 0 to 59"
 }

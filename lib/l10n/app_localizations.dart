@@ -2401,6 +2401,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Score: {value} / 5'**
   String iqolItemScore(int value);
+
+  /// No description provided for @ipaqWholeNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a whole number, for example 30'**
+  String get ipaqWholeNumber;
+
+  /// No description provided for @ipaqHoursRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter hours from 0 to 16'**
+  String get ipaqHoursRange;
+
+  /// No description provided for @ipaqMinutesRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter minutes from 0 to 59'**
+  String get ipaqMinutesRange;
 }
 
 class _AppLocalizationsDelegate

@@ -1259,4 +1259,13 @@ class AppLocalizationsKn extends AppLocalizations {
   String iqolItemScore(int value) {
     return 'ಅಂಕ: $value / 5';
   }
+
+  @override
+  String get ipaqWholeNumber => 'ಪೂರ್ಣ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ, ಉದಾಹರಣೆಗೆ 30';
+
+  @override
+  String get ipaqHoursRange => '0 ರಿಂದ 16 ರವರೆಗಿನ ಗಂಟೆಗಳನ್ನು ನಮೂದಿಸಿ';
+
+  @override
+  String get ipaqMinutesRange => '0 ರಿಂದ 59 ರವರೆಗಿನ ನಿಮಿಷಗಳನ್ನು ನಮೂದಿಸಿ';
 }

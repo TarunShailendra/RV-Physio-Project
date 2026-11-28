@@ -1265,4 +1265,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String iqolItemScore(int value) {
     return 'Score: $value / 5';
   }
+
+  @override
+  String get ipaqWholeNumber => 'Enter a whole number, for example 30';
+
+  @override
+  String get ipaqHoursRange => 'Enter hours from 0 to 16';
+
+  @override
+  String get ipaqMinutesRange => 'Enter minutes from 0 to 59';
 }
