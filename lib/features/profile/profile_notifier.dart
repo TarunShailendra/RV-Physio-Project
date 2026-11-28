@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -55,12 +57,43 @@ Map<String, dynamic> buildProfileUpsertRow(
   return row;
 }
 
+/// Why the last profile load or save failed, so the screen can say something
+/// a patient can act on. [ProfileNotifier.errorMessage] used to go straight
+/// to a snackbar, which put Postgres codes and RLS policy names in front of
+/// patients.
+enum ProfileFailure { none, network, unknown }
+
 class ProfileNotifier extends ChangeNotifier {
   SupabaseClient get _supabase => Supabase.instance.client;
 
   ProfileModel? profile;
   bool isLoading = false;
+
+  /// The raw error, for logs only. Show [failure] instead.
   String? errorMessage;
+
+  /// Kind of the last failure, or [ProfileFailure.none].
+  ProfileFailure failure = ProfileFailure.none;
+
+  @visibleForTesting
+  static ProfileFailure classify(Object error) {
+    final text = error.toString().toLowerCase();
+    if (error is TimeoutException ||
+        text.contains('socket') ||
+        text.contains('failed host lookup') ||
+        text.contains('clientexception') ||
+        text.contains('connection') ||
+        text.contains('timeout')) {
+      return ProfileFailure.network;
+    }
+    return ProfileFailure.unknown;
+  }
+
+  void _fail(Object error) {
+    debugPrint('profile request failed: $error');
+    errorMessage = error.toString();
+    failure = classify(error);
+  }
 
   /// Clears the loaded profile. Called when the session ends so the next
   /// patient to sign in on this device does not see the previous one's data.
@@ -68,6 +101,7 @@ class ProfileNotifier extends ChangeNotifier {
     profile = null;
     isLoading = false;
     errorMessage = null;
+    failure = ProfileFailure.none;
     notifyListeners();
   }
 
@@ -77,6 +111,7 @@ class ProfileNotifier extends ChangeNotifier {
 
     isLoading = true;
     errorMessage = null;
+    failure = ProfileFailure.none;
     notifyListeners();
 
     try {
@@ -89,7 +124,7 @@ class ProfileNotifier extends ChangeNotifier {
           .maybeSingle();
       profile = row == null ? null : ProfileModel.fromJson(row);
     } catch (e) {
-      errorMessage = e.toString();
+      _fail(e);
     } finally {
       isLoading = false;
       notifyListeners();
@@ -99,6 +134,7 @@ class ProfileNotifier extends ChangeNotifier {
   Future<void> saveProfile(ProfileModel p) async {
     isLoading = true;
     errorMessage = null;
+    failure = ProfileFailure.none;
     notifyListeners();
 
     try {
@@ -130,7 +166,7 @@ class ProfileNotifier extends ChangeNotifier {
         gender: p.gender,
       );
     } catch (e) {
-      errorMessage = e.toString();
+      _fail(e);
     } finally {
       isLoading = false;
       notifyListeners();

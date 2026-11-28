@@ -1,0 +1,192 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import 'package:telerehab_app/features/auth/auth_notifier.dart';
+import 'package:telerehab_app/features/profile/profile_notifier.dart';
+import 'package:telerehab_app/features/profile/screens/profile_setup_screen.dart';
+import 'package:telerehab_app/l10n/app_localizations.dart';
+
+import 'support/fake_supabase.dart';
+
+/// Drives profile setup against a fake Supabase, for the behaviour a
+/// source-level check cannot see: what is shown when a save fails, and what
+/// actually goes into the row.
+void main() {
+  late FakeSupabaseBackend backend;
+
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    backend = await installFakeSupabase();
+  });
+
+  const userId = '44444444-4444-4444-4444-444444444444';
+  const email = 'asha@example.com';
+
+  /// The stored profile, as the full select in ProfileNotifier returns it.
+  Map<String, dynamic> storedRow({
+    String city = 'Bengaluru',
+    bool? hasChildren,
+    String? deliveryType,
+    String? childrenAges,
+    double? heightCm,
+    String? completedAt = '2026-03-01T10:00:00Z',
+  }) => {
+    'id': userId,
+    'full_name': 'Asha R',
+    'city': city,
+    'occupation': 'Teacher',
+    'incontinence_type': 'Stress',
+    'symptom_duration_months': 12,
+    'has_sought_treatment': false,
+    'date_of_birth': '1990-04-02',
+    'profile_completed_at': city.isEmpty ? null : completedAt,
+    'phone': '9999999999',
+    'email': email,
+    'marital_status': null,
+    'has_children': hasChildren,
+    'delivery_type': deliveryType,
+    'children_ages': childrenAges,
+    'childbirth_pain_level': null,
+    'height_cm': heightCm,
+    'weight_kg': null,
+    'has_diabetes': false,
+    'has_hypertension': false,
+    'gender': 'Female',
+  };
+
+  /// Serves a signed-in patient whose profile is [row]. [saveStatus] is what
+  /// the upsert answers.
+  void serve(Map<String, dynamic> row, {int saveStatus = 201}) {
+    backend.handler = (request) {
+      if (isPasswordSignIn(request)) {
+        return jsonResponse(request, 200, sessionJson(userId, email));
+      }
+      if (request.url.path == '/auth/v1/logout') {
+        return jsonResponse(request, 204, null);
+      }
+      if (isProfilesSelect(request)) {
+        return jsonResponse(request, 200, [row]);
+      }
+      if (isProfilesUpsert(request)) {
+        if (saveStatus >= 300) {
+          return jsonResponse(request, saveStatus, {
+            'code': '42501',
+            'message': 'new row violates row-level security policy',
+          });
+        }
+        return jsonResponse(request, saveStatus, null);
+      }
+      return jsonResponse(request, 500, {'message': 'unexpected'});
+    };
+  }
+
+  Map<String, dynamic> lastUpsert() {
+    final body = jsonDecode(
+      backend.requestsTo('POST', '/rest/v1/profiles').last.body,
+    );
+    return Map<String, dynamic>.from(body is List ? body.first : body);
+  }
+
+  late AuthNotifier auth;
+
+  Future<void> pumpSetup(WidgetTester tester) async {
+    // Tall enough for the whole form, so nothing needs scrolling into view
+    // (a focused field scrolls itself back, away from the button).
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    auth = AuthNotifier();
+    await tester.runAsync(() async {
+      await auth.initialize();
+      await auth.login(email, 'Password!1');
+      await settle();
+    });
+    final router = GoRouter(
+      initialLocation: '/profile-setup',
+      routes: [
+        GoRoute(
+          path: '/profile-setup',
+          builder: (_, _) => const ProfileSetupScreen(),
+        ),
+        for (final path in ['/profile', '/login', '/iciq'])
+          GoRoute(path: path, builder: (_, _) => Text('at $path')),
+      ],
+    );
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: auth),
+          ChangeNotifierProvider(create: (_) => ProfileNotifier()),
+        ],
+        child: MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    await tester.runAsync(settle);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tapContinue(WidgetTester tester) async {
+    await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
+    await tester.runAsync(settle);
+    await tester.pumpAndSettle();
+  }
+
+  Finder field(String label) => find.widgetWithText(TextFormField, label);
+
+  setUp(() => backend.reset());
+
+  tearDown(() async {
+    await auth.signOut();
+    auth.dispose();
+  });
+
+  testWidgets('a_failed_save_shows_a_message_not_the_exception', (
+    tester,
+  ) async {
+    serve(storedRow(), saveStatus: 401);
+    await pumpSetup(tester);
+
+    await tapContinue(tester);
+
+    expect(
+      find.text('Something went wrong. Please try again.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('row-level security'), findsNothing);
+    expect(find.textContaining('Exception'), findsNothing);
+    expect(find.text('at /profile'), findsNothing);
+  });
+
+  testWidgets('an absurd symptom duration is refused before it is sent', (
+    tester,
+  ) async {
+    serve(storedRow());
+    await pumpSetup(tester);
+
+    await tester.enterText(field('Symptom duration in months'), '99999999999');
+    await tapContinue(tester);
+
+    expect(
+      find.text('Enter a number of months from 0 to 1200'),
+      findsOneWidget,
+    );
+    expect(backend.requestsTo('POST', '/rest/v1/profiles'), isEmpty);
+  });
+
+  testWidgets('a full saved form still saves', (tester) async {
+    serve(storedRow());
+    await pumpSetup(tester);
+
+    await tapContinue(tester);
+
+    expect(lastUpsert()['city'], 'Bengaluru');
+    expect(find.text('at /profile'), findsOneWidget);
+  });
+}

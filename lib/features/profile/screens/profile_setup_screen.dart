@@ -8,6 +8,7 @@ import '../../auth/auth_notifier.dart';
 import '../models/profile_model.dart';
 import '../profile_labels.dart';
 import '../profile_notifier.dart';
+import '../profile_validators.dart';
 
 class ProfileSetupScreen extends StatefulWidget {
   const ProfileSetupScreen({super.key});
@@ -287,16 +288,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                         labelText: l10n.symptomDurationMonths,
                         border: const OutlineInputBorder(),
                       ),
-                      validator: (value) {
-                        final duration = int.tryParse(value?.trim() ?? '');
-                        if (duration == null) {
-                          return l10n.enterValidDuration;
-                        }
-                        if (duration < 0) {
-                          return l10n.durationCannotBeNegative;
-                        }
-                        return null;
-                      },
+                      validator: (value) =>
+                          validateSymptomDuration(value, l10n),
                     ),
                     const SizedBox(height: 16),
                     Card(
@@ -532,10 +525,18 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     await authNotifier.refreshProfile();
 
     if (mounted) {
-      if (profileNotifier.errorMessage != null) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(profileNotifier.errorMessage!)));
+      if (profileNotifier.failure != ProfileFailure.none) {
+        // Not errorMessage: that is the raw exception, Postgres codes and all.
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              profileFailureMessage(
+                profileNotifier.failure,
+                AppLocalizations.of(context)!,
+              ),
+            ),
+          ),
+        );
         return;
       }
       // Signup continues into the assessment; an edit goes back where it

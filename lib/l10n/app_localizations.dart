@@ -2341,6 +2341,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Too many attempts. Please wait a few minutes and try again.'**
   String get tooManyAttempts;
+
+  /// No description provided for @durationOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number of months from 0 to 1200'**
+  String get durationOutOfRange;
 }
 
 class _AppLocalizationsDelegate

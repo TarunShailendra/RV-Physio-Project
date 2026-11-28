@@ -1221,4 +1221,8 @@ class AppLocalizationsKn extends AppLocalizations {
   @override
   String get tooManyAttempts =>
       'ಹಲವು ಬಾರಿ ಪ್ರಯತ್ನಿಸಲಾಗಿದೆ. ದಯವಿಟ್ಟು ಕೆಲವು ನಿಮಿಷ ಕಾಯ್ದು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+
+  @override
+  String get durationOutOfRange =>
+      '0 ರಿಂದ 1200 ರವರೆಗಿನ ತಿಂಗಳುಗಳ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ';
 }

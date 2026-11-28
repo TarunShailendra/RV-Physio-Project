@@ -1229,4 +1229,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tooManyAttempts =>
       'Too many attempts. Please wait a few minutes and try again.';
+
+  @override
+  String get durationOutOfRange => 'Enter a number of months from 0 to 1200';
 }
