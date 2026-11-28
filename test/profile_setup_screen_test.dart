@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:telerehab_app/features/auth/auth_notifier.dart';
 import 'package:telerehab_app/features/profile/profile_notifier.dart';
 import 'package:telerehab_app/features/profile/screens/profile_setup_screen.dart';
@@ -68,6 +69,7 @@ void main() {
     int saveStatus = 201,
     Future<void>? holdScreenLoad,
     int screenLoadStatus = 200,
+    int authReadStatus = 200,
   }) {
     backend.handler = (request) async {
       if (isPasswordSignIn(request)) {
@@ -84,6 +86,11 @@ void main() {
         if (screenLoadStatus != 200 &&
             request.url.query.contains('occupation')) {
           return jsonResponse(request, screenLoadStatus, {'message': 'down'});
+        }
+        // AuthNotifier's own, narrower read.
+        if (authReadStatus != 200 &&
+            !request.url.query.contains('occupation')) {
+          return jsonResponse(request, authReadStatus, {'message': 'down'});
         }
         return jsonResponse(request, 200, [row]);
       }
@@ -360,5 +367,31 @@ void main() {
 
     expect(lastUpsert()['city'], 'Bengaluru');
     expect(find.text('at /profile'), findsOneWidget);
+  });
+
+  testWidgets('a retry that finds a finished profile tells the route guard', (
+    tester,
+  ) async {
+    // A new device, offline at sign-in: nothing remembered, nothing read, so
+    // the patient is taken to be mid-setup. Retry loaded their finished
+    // profile and offered Back to /profile, but AuthNotifier still said
+    // setup was not done, so the guard sent them straight back here.
+    SharedPreferences.setMockInitialValues({});
+    serve(storedRow(), screenLoadStatus: 500, authReadStatus: 500);
+    await pumpSetup(tester);
+    expect(auth.currentUser!.isProfileComplete, isFalse);
+    expect(find.text('We could not load your profile.'), findsOneWidget);
+
+    serve(storedRow());
+    await tester.tap(find.widgetWithText(TextButton, 'Retry'));
+    await tester.runAsync(settle);
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.arrow_back), findsOneWidget);
+    expect(
+      auth.currentUser!.isProfileComplete,
+      isTrue,
+      reason: 'or the guard bounces Back to /profile straight back here',
+    );
   });
 }

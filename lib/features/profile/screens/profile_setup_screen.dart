@@ -95,6 +95,17 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       _hasHypertension = p.hasHypertension;
       _gender = p.gender;
     });
+
+    // The profile is finished, but AuthNotifier could not read it at sign-in
+    // — a new device, offline — and so still says setup is not done. The
+    // route guard reads AuthNotifier: without this, Back to /profile was
+    // bounced straight back here. After the form is filled, so a slow read
+    // does not hold it blank.
+    final auth = context.read<AuthNotifier>();
+    if (p.city.trim().isNotEmpty &&
+        !(auth.currentUser?.isProfileComplete ?? false)) {
+      await auth.refreshProfile();
+    }
   }
 
   String _formatDob(DateTime value) =>
