@@ -1250,6 +1250,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'We could not load your questionnaire results. Check your connection and try again.';
 
   @override
+  String get exercisePlanNeedsAssessments =>
+      'We could not load your questionnaire results, so your exercise plan cannot be shown yet. Check your connection and try again.';
+
+  @override
   String get ipaqWalkingExamples =>
       'Examples: walking for transport, work, or recreation.';
 

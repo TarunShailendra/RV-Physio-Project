@@ -37,7 +37,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
     // the patient against a protocol that was not theirs until they left the
     // screen and came back.
     _summary.addListener(_reloadIfChanged);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // A load that failed at sign-in — an offline launch — is not retried
+      // by anything else, and until it works the dashboard measures the
+      // patient against the severe fallback. A retry that lands reloads the
+      // dashboard through _reloadIfChanged.
+      _summary.retryLoadIfFailed();
+      _load();
+    });
+  }
+
+  /// The Retry button: the connection is presumably back for both.
+  void _retry() {
+    _summary.retryLoadIfFailed();
+    _load();
   }
 
   @override
@@ -87,7 +100,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   children: [
                     Text(l10n.dashboardLoadFailed, textAlign: TextAlign.center),
                     const SizedBox(height: 12),
-                    FilledButton(onPressed: _load, child: Text(l10n.retry)),
+                    FilledButton(onPressed: _retry, child: Text(l10n.retry)),
                   ],
                 ),
               ),

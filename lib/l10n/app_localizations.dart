@@ -2378,6 +2378,12 @@ abstract class AppLocalizations {
   /// **'We could not load your questionnaire results. Check your connection and try again.'**
   String get assessmentLoadFailed;
 
+  /// No description provided for @exercisePlanNeedsAssessments.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not load your questionnaire results, so your exercise plan cannot be shown yet. Check your connection and try again.'**
+  String get exercisePlanNeedsAssessments;
+
   /// No description provided for @ipaqWalkingExamples.
   ///
   /// In en, this message translates to:

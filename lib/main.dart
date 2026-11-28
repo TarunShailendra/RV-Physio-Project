@@ -11,6 +11,7 @@ import 'features/auth/auth_notifier.dart';
 import 'features/bladder_diary/diary_draft_store.dart';
 import 'features/dashboard/dashboard_notifier.dart';
 import 'features/exercise/exercise_notifier.dart';
+import 'features/exercise/protocol_adoption.dart';
 import 'features/profile/profile_notifier.dart';
 
 void main() async {
@@ -39,6 +40,15 @@ void main() async {
   final exerciseNotifier = ExerciseNotifier();
   final assessmentSummaryNotifier = AssessmentSummaryNotifier();
 
+  // The exercise plans follow the patient's questionnaires app-wide. This
+  // used to be done in the sign-in loaders and in the Exercise screen only,
+  // so a load that failed at sign-in and succeeded on a later retry left the
+  // patient exercising on the severe fallback. Lives as long as the app.
+  adoptPatientProtocol(
+    summary: assessmentSummaryNotifier,
+    exercise: exerciseNotifier,
+  );
+
   final iciqNotifier = IciqNotifier();
   final ipaqNotifier = IpaqNotifier();
   final iqolNotifier = IqolNotifier();
@@ -48,13 +58,10 @@ void main() async {
     // session restored at startup. These used to run once here, before anyone
     // could be signed in, so they returned without loading anything.
     onSignedIn: [
+      // Adopting the patient's protocol is not a step here: the listener
+      // below does it as soon as this load lands, before progress is laid
+      // out on it — and again whenever a failed load is retried later.
       assessmentSummaryNotifier.checkCompletedAssessments,
-      // The patient's own protocol, before their progress is laid out on it.
-      // Progress is rebuilt from the stored rows whenever the protocol
-      // changes, so this ordering is not what keeps it — but without it the
-      // first plans built after sign-in are the severe fallback's.
-      () async =>
-          exerciseNotifier.applyProtocol(assessmentSummaryNotifier.protocol),
       exerciseNotifier.loadProgress,
     ],
     // Everything holding patient data, cleared when the session ends. Any

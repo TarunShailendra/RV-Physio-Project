@@ -6,7 +6,11 @@ import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:telerehab_app/core/routing/redirect_policy.dart';
 import 'package:telerehab_app/features/assessment/notifiers/assessment_summary_notifier.dart';
+import 'package:telerehab_app/features/exercise/exercise_notifier.dart';
+import 'package:telerehab_app/features/exercise/protocol_adoption.dart';
+import 'package:telerehab_app/features/exercise/protocols/protocol_lookup.dart';
 
+import 'support/fake_exercise_log_store.dart';
 import 'support/fake_supabase.dart';
 
 /// AssessmentSummaryNotifier.checkCompletedAssessments when the reads fail, and
@@ -215,5 +219,59 @@ void main() {
     expect(summary.iciq, isNull, reason: "A's ICIQ must not reach B");
     expect(summary.ipaq, isNull);
     expect(summary.assessmentsLoaded, isFalse);
+  });
+
+  test("a retry that works moves exercise onto the patient's protocol, "
+      'with no screen open', () async {
+    // An offline launch leaves the exercise notifier on the severe fallback.
+    // Adoption used to happen only in the Exercise screen, so a retry that
+    // worked elsewhere left the fallback in place — and isIqolAvailable
+    // worked out from it — until that screen was next opened.
+    serve(fail);
+    await signIn(emailA);
+
+    final summary = AssessmentSummaryNotifier();
+    final exercise = ExerciseNotifier(
+      videoLookup: (_, _) => null,
+      store: FakeExerciseLogStore(),
+    );
+    final stop = adoptPatientProtocol(summary: summary, exercise: exercise);
+    addTearDown(stop);
+
+    await summary.checkCompletedAssessments();
+    expect(summary.assessmentsLoadFailed, isTrue);
+    expect(exercise.protocol.id, protocolFor().id, reason: 'the fallback');
+
+    serve(answerRows);
+    await summary.retryLoadIfFailed();
+
+    final own = protocolFor(
+      severityBand: summary.iciq!.severityBand,
+      activity: summary.ipaq!.activityLevel,
+    );
+    expect(own.id, isNot(protocolFor().id), reason: 'a meaningful check');
+    expect(exercise.protocol.id, own.id);
+  });
+
+  test('a partial load does not adopt a protocol worked out from half the '
+      'answers', () async {
+    serve((request) async {
+      if (request.url.path.endsWith('ipaq_results')) return fail(request);
+      return answerRows(request);
+    });
+    await signIn(emailA);
+
+    final summary = AssessmentSummaryNotifier();
+    final exercise = ExerciseNotifier(
+      videoLookup: (_, _) => null,
+      store: FakeExerciseLogStore(),
+    );
+    addTearDown(adoptPatientProtocol(summary: summary, exercise: exercise));
+
+    await summary.checkCompletedAssessments();
+
+    expect(summary.iciq, isNotNull);
+    expect(summary.assessmentsLoaded, isFalse);
+    expect(exercise.protocol.id, protocolFor().id);
   });
 }

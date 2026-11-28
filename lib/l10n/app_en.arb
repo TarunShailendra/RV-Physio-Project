@@ -511,6 +511,7 @@
   "weightOutOfRange": "Enter a weight from 20 to 300 kg",
   "profileLoadFailed": "We could not load your profile.",
   "assessmentLoadFailed": "We could not load your questionnaire results. Check your connection and try again.",
+  "exercisePlanNeedsAssessments": "We could not load your questionnaire results, so your exercise plan cannot be shown yet. Check your connection and try again.",
   "ipaqWalkingExamples": "Examples: walking for transport, work, or recreation.",
   "ipaqModerateExamples": "Examples: brisk cycling, cleaning, gardening, or swimming.",
   "ipaqVigorousExamples": "Examples: running, aerobics, heavy lifting, or fast cycling.",

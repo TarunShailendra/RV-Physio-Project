@@ -14,6 +14,11 @@ import 'support/fake_exercise_log_store.dart';
 
 /// A summary whose questionnaires arrive when the test says so.
 class _Summary extends AssessmentSummaryNotifier {
+  int retries = 0;
+
+  @override
+  Future<void> retryLoadIfFailed() async => retries++;
+
   void arrive({required ICIQModel iciq, required IPAQModel ipaq}) {
     this.iciq = iciq;
     this.ipaq = ipaq;
@@ -114,5 +119,24 @@ void main() {
 
     expect(find.text(_failed), findsNothing);
     expect(find.textContaining('days'), findsWidgets);
+  });
+
+  testWidgets('opening the dashboard retries a failed assessment load', (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+    expect(summary.retries, 1);
+  });
+
+  testWidgets('its Retry also retries the assessments', (tester) async {
+    store.fetchError = Exception('offline');
+    await pumpScreen(tester);
+    final before = summary.retries;
+
+    store.fetchError = null;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(summary.retries, before + 1);
   });
 }

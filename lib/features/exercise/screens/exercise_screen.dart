@@ -19,20 +19,19 @@ class ExerciseScreen extends StatefulWidget {
 }
 
 class _ExerciseScreenState extends State<ExerciseScreen> {
-  late final AssessmentSummaryNotifier _summary;
-
   @override
   void initState() {
     super.initState();
-    _summary = context.read<AssessmentSummaryNotifier>();
-    // The questionnaires may still be loading when the screen opens, in which
-    // case it starts on the severe fallback. It used to keep that fallback:
-    // later visits returned early because a week was already open.
-    _summary.addListener(_adoptProtocol);
+    // The patient's protocol is adopted app-wide (see adoptPatientProtocol in
+    // main.dart), so this screen no longer does it. It used to be the only
+    // place that did, which left the severe fallback in place after a failed
+    // load was retried anywhere else.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       try {
-        _adoptProtocol();
+        // A load that failed at sign-in — an offline launch — is not retried
+        // by anything else. Until it works this screen has no plan to show.
+        context.read<AssessmentSummaryNotifier>().retryLoadIfFailed();
         final exercise = context.read<ExerciseNotifier>();
         // Only place the patient if no week is open. This ran unconditionally,
         // so navigating to the dashboard and back always jumped to the highest
@@ -45,26 +44,29 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     });
   }
 
-  /// Applies the patient's protocol once their questionnaires are in. Until
-  /// then the summary's protocol is only the fallback, which the exercise
-  /// notifier already holds. A no-op when the protocol has not changed; an
-  /// open week is rebuilt for a new one, progress and all.
-  void _adoptProtocol() {
-    if (!mounted || !_summary.assessmentsLoaded) return;
-    context.read<ExerciseNotifier>().applyProtocol(_summary.protocol);
-  }
-
-  @override
-  void dispose() {
-    _summary.removeListener(_adoptProtocol);
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
     final notifier = context.watch<ExerciseNotifier>();
+    final summary = context.watch<AssessmentSummaryNotifier>();
     final plan = notifier.currentPlan;
     final l10n = AppLocalizations.of(context)!;
+
+    // Until the questionnaires have been read back the plan on offer is the
+    // severe fallback, not this patient's. Showing it let them work through
+    // a whole session of the wrong items, logged under the fallback's
+    // session numbers. While loading that lasts a moment; once a load has
+    // failed it lasts until the network is back, so say so instead.
+    final Widget body;
+    if (summary.assessmentsLoadFailed && !summary.assessmentsLoaded) {
+      body = _AssessmentsUnavailable(
+        onRetry: () =>
+            context.read<AssessmentSummaryNotifier>().retryLoadIfFailed(),
+      );
+    } else if (plan == null) {
+      body = const Center(child: CircularProgressIndicator());
+    } else {
+      body = _ExerciseContent(notifier: notifier, plan: plan);
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -84,9 +86,38 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
         ],
       ),
       bottomNavigationBar: const AppBottomNavigation(),
-      body: plan == null
-          ? const Center(child: CircularProgressIndicator())
-          : _ExerciseContent(notifier: notifier, plan: plan),
+      body: body,
+    );
+  }
+}
+
+/// Shown in place of the plan while the patient's questionnaires cannot be
+/// read, since without them there is no knowing which plan is theirs.
+class _AssessmentsUnavailable extends StatelessWidget {
+  const _AssessmentsUnavailable({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.cloud_off, size: 48, color: Colors.orange),
+            const SizedBox(height: 12),
+            Text(
+              l10n.exercisePlanNeedsAssessments,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            FilledButton(onPressed: onRetry, child: Text(l10n.retry)),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -198,7 +229,13 @@ class _ExerciseContent extends StatelessWidget {
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(
-                        onPressed: notifier.loadProgress,
+                        onPressed: () {
+                          notifier.loadProgress();
+                          // The connection is presumably back for both.
+                          context
+                              .read<AssessmentSummaryNotifier>()
+                              .retryLoadIfFailed();
+                        },
                         child: Text(l10n.retry),
                       ),
                     ),
