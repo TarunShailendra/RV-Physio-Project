@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'models/user_model.dart';
@@ -351,6 +352,10 @@ class AuthNotifier extends ChangeNotifier {
     }
   }
 
+  /// How long a profile read may take before it counts as failed. Without a
+  /// bound a stalled request held sign-in, and startup, indefinitely.
+  static const _profileReadTimeout = Duration(seconds: 15);
+
   /// Builds the in-memory user from the auth record plus the patient's
   /// profile row. Shared by sign-in and by session restore so both produce
   /// the same [UserModel] for the same account.
@@ -364,17 +369,59 @@ class AuthNotifier extends ChangeNotifier {
           .from('profiles')
           .select('full_name, city, date_of_birth, phone, email')
           .eq('id', user.id)
-          .maybeSingle();
+          .maybeSingle()
+          .timeout(_profileReadTimeout);
     } catch (e) {
       // A readable session with an unreadable profile is still a signed-in
-      // patient — fall back to the auth record rather than reporting no user.
-      debugPrint('profile lookup failed during session restore: $e');
+      // patient. But a failed read says nothing about the row: it used to be
+      // taken for "no row", which seeded the row from sign-up metadata over
+      // any later edits and reported the profile incomplete, locking a
+      // patient who had finished setup onto the setup screen.
+      debugPrint('profile lookup failed: $e');
+      return _userWhenProfileUnreadable(user, fallbackEmail);
     }
 
-    // No row yet: a signup that had to wait for email confirmation never got
-    // to write one. Seed it from the auth metadata captured at signup.
+    // The read succeeded and there is no row yet: a signup that had to wait
+    // for email confirmation never got to write one. Seed it from the auth
+    // metadata captured at signup.
     profileRow ??= await _createProfileFromMetadata(user);
 
+    final model = _userFromRow(
+      user,
+      profileRow,
+      fallbackEmail: fallbackEmail,
+      isProfileComplete: null,
+    );
+    await _rememberProfileComplete(user.id, model.isProfileComplete);
+    return model;
+  }
+
+  /// The patient as best known when their profile cannot be read: as they
+  /// were a moment ago if this is the same patient, otherwise from the auth
+  /// record, with setup marked done if it was the last time it was read on
+  /// this device.
+  Future<UserModel> _userWhenProfileUnreadable(
+    User user,
+    String? fallbackEmail,
+  ) async {
+    final previous = currentUser;
+    if (previous != null && previous.id == user.id) return previous;
+    return _userFromRow(
+      user,
+      _metadataRow(user),
+      fallbackEmail: fallbackEmail,
+      isProfileComplete: await _recalledProfileComplete(user.id),
+    );
+  }
+
+  /// [isProfileComplete] overrides what the row says, for a row that is only
+  /// a stand-in for one that could not be read.
+  UserModel _userFromRow(
+    User user,
+    Map<String, dynamic>? profileRow, {
+    required String? fallbackEmail,
+    required bool? isProfileComplete,
+  }) {
     final fullName = profileRow?['full_name']?.toString().trim() ?? '';
     final city = profileRow?['city']?.toString().trim() ?? '';
     final resolvedEmail =
@@ -397,20 +444,45 @@ class AuthNotifier extends ChangeNotifier {
                 '${dateOfBirth.month.toString().padLeft(2, '0')}/'
                 '${dateOfBirth.year}',
       dateOfBirth: dateOfBirth,
-      isProfileComplete: fullName.isNotEmpty && city.isNotEmpty,
+      isProfileComplete:
+          isProfileComplete ?? (fullName.isNotEmpty && city.isNotEmpty),
     );
   }
 
-  /// Creates the patient's profile row from the metadata stored at signup.
-  /// Returns null if it cannot be written.
-  Future<Map<String, dynamic>?> _createProfileFromMetadata(User user) async {
+  static String _profileCompleteKey(String userId) =>
+      'auth.profile_complete.$userId';
+
+  /// Kept on the device so an offline launch does not send a patient who has
+  /// finished setup back to it. Only ever a hint: the next successful read
+  /// replaces it.
+  Future<void> _rememberProfileComplete(String userId, bool complete) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_profileCompleteKey(userId), complete);
+    } catch (e) {
+      debugPrint('could not remember profile completion: $e');
+    }
+  }
+
+  Future<bool> _recalledProfileComplete(String userId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(_profileCompleteKey(userId)) ?? false;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /// The profile row sign-up would have written, from the auth metadata.
+  /// Null when the metadata holds nothing worth writing.
+  Map<String, dynamic>? _metadataRow(User user) {
     final metadata = user.userMetadata ?? const <String, dynamic>{};
     final fullName = metadata['full_name']?.toString().trim() ?? '';
     final phone = metadata['phone']?.toString().trim() ?? '';
     final dateOfBirth = metadata['date_of_birth']?.toString().trim();
     if (fullName.isEmpty && phone.isEmpty && user.email == null) return null;
 
-    final row = {
+    return {
       'id': user.id,
       'full_name': fullName,
       'phone': phone,
@@ -422,6 +494,13 @@ class AuthNotifier extends ChangeNotifier {
           ? null
           : dateOfBirth,
     };
+  }
+
+  /// Creates the patient's profile row from the metadata stored at signup.
+  /// Returns null if it cannot be written.
+  Future<Map<String, dynamic>?> _createProfileFromMetadata(User user) async {
+    final row = _metadataRow(user);
+    if (row == null) return null;
     try {
       await _supabase.from('profiles').upsert(row, onConflict: 'id');
       return row;
