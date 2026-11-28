@@ -7,14 +7,34 @@ import '../../../l10n/app_localizations.dart';
 import '../../assessment/notifiers/assessment_summary_notifier.dart';
 import '../../exercise/exercise_notifier.dart';
 
-class AssessmentScreen extends StatelessWidget {
+class AssessmentScreen extends StatefulWidget {
   const AssessmentScreen({super.key});
+
+  @override
+  State<AssessmentScreen> createState() => _AssessmentScreenState();
+}
+
+class _AssessmentScreenState extends State<AssessmentScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // If the results could not be read back at sign-in — an offline launch —
+    // this list cannot tell which questionnaires are done. Opening it is a
+    // good moment to try again; it does nothing once a load has worked.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<AssessmentSummaryNotifier>().retryLoadIfFailed();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final summary = context.read<AssessmentSummaryNotifier>();
-    final exercise = context.read<ExerciseNotifier>();
+    // Watched, not read: the results usually arrive after this opens (the
+    // restore at sign-in), and a read left the tiles showing what was known
+    // at first build — unticked and locked.
+    final summary = context.watch<AssessmentSummaryNotifier>();
+    final exercise = context.watch<ExerciseNotifier>();
 
     return Scaffold(
       appBar: AppBar(
@@ -30,6 +50,17 @@ class AssessmentScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (summary.assessmentsLoadFailed)
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.cloud_off, color: Colors.orange),
+                  title: Text(l10n.assessmentLoadFailed),
+                  trailing: TextButton(
+                    onPressed: summary.retryLoadIfFailed,
+                    child: Text(l10n.retry),
+                  ),
+                ),
+              ),
             _AssessmentTile(
               title: l10n.iciqTitle,
               icon: Icons.assignment_outlined,

@@ -143,6 +143,17 @@ class AssessmentSummaryNotifier extends ChangeNotifier {
     return AssessmentSaveResult.saved;
   }
 
+  /// Whether the last [checkCompletedAssessments] could not read every
+  /// questionnaire back. While it is set, a null questionnaire means "unknown",
+  /// and [assessmentsLoaded] stays as it was, so the route guard does not send
+  /// a patient who has already finished onboarding back to the ICIQ just
+  /// because the app started offline. [retryLoadIfFailed] tries again.
+  bool assessmentsLoadFailed = false;
+
+  /// Bumped by [reset], so a load that started before the session ended can
+  /// tell that its results no longer belong to anyone.
+  int _session = 0;
+
   /// Restores each questionnaire's most recent submission from Supabase.
   ///
   /// A questionnaire with no stored row is reset to null rather than left as
@@ -152,31 +163,65 @@ class AssessmentSummaryNotifier extends ChangeNotifier {
   /// Each questionnaire is loaded in its own try/catch so that one unreadable
   /// table does not discard the other two. On failure the in-memory value is
   /// left untouched, so a transient network error does not wipe results that
-  /// were already loaded.
+  /// were already loaded — and the load is not marked complete. It used to
+  /// be, which told the route guard that an unreadable ICIQ was a missing one.
+  ///
+  /// Everything read is discarded if the session ended, or another patient
+  /// signed in, while the reads were pending: otherwise they landed after
+  /// [reset] and the next patient on the device got the previous one's ICIQ.
   Future<void> checkCompletedAssessments() async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) return;
+    final session = _session;
+
+    bool stillCurrent() =>
+        session == _session && _client.auth.currentUser?.id == userId;
+
+    var failed = false;
+    ICIQModel? fetchedIciq;
+    IPAQModel? fetchedIpaq;
+    IQOLModel? fetchedIqol;
+    var gotIciq = false, gotIpaq = false, gotIqol = false;
 
     try {
-      iciq = await _fetchIciq(userId);
+      fetchedIciq = await _fetchIciq(userId);
+      gotIciq = true;
     } catch (e) {
+      failed = true;
       debugPrint('ICIQ restore failed: $e');
     }
 
     try {
-      ipaq = await _fetchIpaq(userId);
+      fetchedIpaq = await _fetchIpaq(userId);
+      gotIpaq = true;
     } catch (e) {
+      failed = true;
       debugPrint('IPAQ restore failed: $e');
     }
 
     try {
-      iqol = await _fetchIqol(userId);
+      fetchedIqol = await _fetchIqol(userId);
+      gotIqol = true;
     } catch (e) {
+      failed = true;
       debugPrint('IQOL restore failed: $e');
     }
 
-    assessmentsLoaded = true;
+    if (!stillCurrent()) return;
+
+    if (gotIciq) iciq = fetchedIciq;
+    if (gotIpaq) ipaq = fetchedIpaq;
+    if (gotIqol) iqol = fetchedIqol;
+    assessmentsLoadFailed = failed;
+    if (!failed) assessmentsLoaded = true;
     notifyListeners();
+  }
+
+  /// Runs [checkCompletedAssessments] again if the last one failed. Cheap to
+  /// call from a screen as it opens: it does nothing once a load has worked.
+  Future<void> retryLoadIfFailed() async {
+    if (!assessmentsLoadFailed) return;
+    await checkCompletedAssessments();
   }
 
   // Assessments are inserted rather than upserted, so a patient who retakes
@@ -237,6 +282,8 @@ class AssessmentSummaryNotifier extends ChangeNotifier {
     iqol = null;
     ipaq = null;
     assessmentsLoaded = false;
+    assessmentsLoadFailed = false;
+    _session++;
     notifyListeners();
   }
 }

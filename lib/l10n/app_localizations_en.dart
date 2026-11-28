@@ -1244,4 +1244,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileLoadFailed => 'We could not load your profile.';
+
+  @override
+  String get assessmentLoadFailed =>
+      'We could not load your questionnaire results. Check your connection and try again.';
 }

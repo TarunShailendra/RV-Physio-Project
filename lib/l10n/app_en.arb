@@ -509,5 +509,6 @@
   "enterValidNumber": "Enter a number, for example 62.5",
   "heightOutOfRange": "Enter a height from 50 to 250 cm",
   "weightOutOfRange": "Enter a weight from 20 to 300 kg",
-  "profileLoadFailed": "We could not load your profile."
+  "profileLoadFailed": "We could not load your profile.",
+  "assessmentLoadFailed": "We could not load your questionnaire results. Check your connection and try again."
 }

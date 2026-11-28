@@ -2371,6 +2371,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'We could not load your profile.'**
   String get profileLoadFailed;
+
+  /// No description provided for @assessmentLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not load your questionnaire results. Check your connection and try again.'**
+  String get assessmentLoadFailed;
 }
 
 class _AppLocalizationsDelegate

@@ -1238,4 +1238,8 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get profileLoadFailed => 'ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಅನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.';
+
+  @override
+  String get assessmentLoadFailed =>
+      'ನಿಮ್ಮ ಪ್ರಶ್ನಾವಳಿಯ ಫಲಿತಾಂಶಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ನಿಮ್ಮ ಸಂಪರ್ಕವನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
 }
