@@ -28,3 +28,17 @@ String profileFailureMessage(ProfileFailure failure, AppLocalizations l10n) {
       return l10n.somethingWentWrong;
   }
 }
+
+/// Letters in any script, the marks that combine with them (Kannada vowel
+/// signs and viramas are marks), the joiners Kannada text can carry, and the
+/// punctuation names use.
+final RegExp _namePattern = RegExp(r"^[\p{L}\p{M}\u200C\u200D .'-]+$", unicode: true);
+
+/// Was `^[A-Za-z .'-]+$`, which refused every Kannada name and any accented
+/// one, though sign-up accepts them.
+String? validateProfileName(String? value, AppLocalizations l10n) {
+  final name = value?.trim() ?? '';
+  if (name.isEmpty) return l10n.enterYourName;
+  if (!_namePattern.hasMatch(name)) return l10n.invalidNameFormat;
+  return null;
+}

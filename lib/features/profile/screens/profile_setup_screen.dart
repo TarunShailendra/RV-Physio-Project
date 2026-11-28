@@ -177,14 +177,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                         labelText: l10n.name,
                         border: const OutlineInputBorder(),
                       ),
-                      validator: (value) {
-                        final name = value?.trim() ?? '';
-                        if (name.isEmpty) return l10n.enterYourName;
-                        if (!RegExp(r"^[A-Za-z .'-]+$").hasMatch(name)) {
-                          return l10n.invalidNameFormat;
-                        }
-                        return null;
-                      },
+                      validator: (value) => validateProfileName(value, l10n),
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
