@@ -116,20 +116,51 @@ class AuthNotifier extends ChangeNotifier {
   /// the constructor: touching `Supabase.instance` there would make the class
   /// impossible to build before Supabase is initialised, which is the defect
   /// that currently makes AssessmentSummaryNotifier untestable.
-  Future<void> initialize() async {
+  ///
+  /// [profileReadTimeout] bounds the profile read made for a restored
+  /// session. If it is shorter than usual and the read runs out of time, the
+  /// read is tried again in the background with the usual bound, and the
+  /// profile is filled in when it lands.
+  Future<void> initialize({
+    Duration profileReadTimeout = _profileReadTimeout,
+  }) async {
     _authSubscription ??= _supabase.auth.onAuthStateChange.listen(
       _handleAuthStateChange,
     );
 
     final user = _supabase.auth.currentUser;
     if (user != null && currentUser == null) {
-      final restored = await _buildUserFromProfile(user);
+      final (restored, timedOut) = await _readUserFromProfile(
+        user,
+        timeout: profileReadTimeout,
+      );
       if (!_isSessionUser(user.id)) return;
       currentUser = restored;
       notifyListeners();
+      if (timedOut && profileReadTimeout < _profileReadTimeout) {
+        unawaited(refreshProfile());
+      }
       await _loadSignedInData(user.id);
     }
   }
+
+  /// How long startup waits for the session to be adopted. See
+  /// [initializeForStartup].
+  static const startupLimit = Duration(seconds: 8);
+
+  /// How long the profile read may take during a startup that waits [limit]:
+  /// five eighths of it, so 5 s of the usual 8.
+  ///
+  /// Below [limit], so that a restored patient is always adopted before the
+  /// first frame. It was the general 15 s bound, longer than the startup
+  /// wait: on a stalled network the app started on the login form and jumped
+  /// to the dashboard when the read gave up seconds later. The rest of
+  /// [limit] covers recalling, from the device, whether setup was finished.
+  ///
+  /// Raising [startupLimit] past 15 s instead would have held the splash
+  /// screen that long on every stalled launch.
+  static Duration startupProfileReadTimeout([Duration limit = startupLimit]) =>
+      limit * 5 ~/ 8;
 
   /// [initialize], waited on for at most [limit], for use before `runApp`.
   ///
@@ -139,10 +170,16 @@ class AuthNotifier extends ChangeNotifier {
   /// anyway and the rest carries on in the background: the router listens to
   /// this notifier and to the assessment summary, and the screens to
   /// exercise progress, so each takes effect when it arrives.
+  ///
+  /// [profileReadTimeout] defaults to [startupProfileReadTimeout] and must be
+  /// shorter than [limit].
   Future<void> initializeForStartup({
-    Duration limit = const Duration(seconds: 8),
+    Duration limit = startupLimit,
+    Duration? profileReadTimeout,
   }) {
-    return initialize().timeout(
+    final readTimeout = profileReadTimeout ?? startupProfileReadTimeout(limit);
+    assert(readTimeout < limit);
+    return initialize(profileReadTimeout: readTimeout).timeout(
       limit,
       onTimeout: () =>
           debugPrint('startup: session restore still running after $limit'),
@@ -420,6 +457,20 @@ class AuthNotifier extends ChangeNotifier {
     User user, {
     String? fallbackEmail,
   }) async {
+    final (model, _) = await _readUserFromProfile(
+      user,
+      fallbackEmail: fallbackEmail,
+    );
+    return model;
+  }
+
+  /// [_buildUserFromProfile], also saying whether the profile read ran out
+  /// of time.
+  Future<(UserModel, bool)> _readUserFromProfile(
+    User user, {
+    String? fallbackEmail,
+    Duration timeout = _profileReadTimeout,
+  }) async {
     Map<String, dynamic>? profileRow;
     try {
       profileRow = await _supabase
@@ -427,7 +478,7 @@ class AuthNotifier extends ChangeNotifier {
           .select('full_name, city, date_of_birth, phone, email')
           .eq('id', user.id)
           .maybeSingle()
-          .timeout(_profileReadTimeout);
+          .timeout(timeout);
     } catch (e) {
       // A readable session with an unreadable profile is still a signed-in
       // patient. But a failed read says nothing about the row: it used to be
@@ -435,7 +486,10 @@ class AuthNotifier extends ChangeNotifier {
       // any later edits and reported the profile incomplete, locking a
       // patient who had finished setup onto the setup screen.
       debugPrint('profile lookup failed: $e');
-      return _userWhenProfileUnreadable(user, fallbackEmail);
+      return (
+        await _userWhenProfileUnreadable(user, fallbackEmail),
+        e is TimeoutException,
+      );
     }
 
     // The read succeeded and there is no row yet: a signup that had to wait
@@ -450,7 +504,7 @@ class AuthNotifier extends ChangeNotifier {
       isProfileComplete: null,
     );
     await _rememberProfileComplete(user.id, model.isProfileComplete);
-    return model;
+    return (model, false);
   }
 
   /// The patient as best known when their profile cannot be read: as they
