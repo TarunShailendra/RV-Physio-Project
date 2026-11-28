@@ -1268,4 +1268,7 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get ipaqMinutesRange => '0 ರಿಂದ 59 ರವರೆಗಿನ ನಿಮಿಷಗಳನ್ನು ನಮೂದಿಸಿ';
+
+  @override
+  String get iqolLessThanAMonth => 'ಒಂದು ತಿಂಗಳಿಗಿಂತ ಕಡಿಮೆ';
 }

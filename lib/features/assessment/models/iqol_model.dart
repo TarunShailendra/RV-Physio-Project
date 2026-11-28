@@ -5,15 +5,21 @@ class IQOLModel {
     this.items = const [],
     this.durationYears = 0,
     this.durationMonths = 0,
-    this.severity = 1,
+    this.durationAnswered = false,
+    this.severity = backgroundUnanswered,
     this.stressLeak = false,
     this.urgeLeak = false,
-    this.freqCode = 0,
+    this.freqCode = backgroundUnanswered,
   });
 
   final List<int> items;
   final int durationYears;
   final int durationMonths;
+
+  /// The patient has set the duration, even if to 0 years and 0 months. A
+  /// zero duration cannot otherwise be told apart from an untouched one.
+  final bool durationAnswered;
+
   final int severity;
   final bool stressLeak;
   final bool urgeLeak;
@@ -25,18 +31,48 @@ class IQOLModel {
   /// Marks an item the patient has not answered. Valid responses are 1..5.
   static const int unanswered = 0;
 
+  /// Marks a background severity or frequency the patient has not answered.
+  /// Both scales run 0..5, so 0 is a real answer.
+  ///
+  /// They used to default to 1 and 0 and count as answered, so a patient who
+  /// never touched them submitted those values as their own.
+  static const int backgroundUnanswered = -1;
+
+  /// Bounds of the background severity and frequency scales.
+  static const int backgroundMin = 0;
+  static const int backgroundMax = 5;
+
   /// All 22 items carry a valid response.
   bool get hasAllItems =>
       items.length == itemCount &&
       items.every((item) => item >= 1 && item <= 5);
 
   /// The background page asks how long the patient has had leakage.
-  bool get hasDuration => durationYears > 0 || durationMonths > 0;
+  ///
+  /// 0 years and 0 months is accepted once the patient has set it: it is the
+  /// answer of someone whose leakage started less than a month ago, who
+  /// previously could not finish the questionnaire at all.
+  bool get hasDuration =>
+      durationAnswered || durationYears > 0 || durationMonths > 0;
+
+  /// The duration given is under a month.
+  bool get isLessThanAMonth =>
+      hasDuration && durationYears == 0 && durationMonths == 0;
+
+  bool get hasSeverity =>
+      severity >= backgroundMin && severity <= backgroundMax;
+
+  bool get hasFreqCode =>
+      freqCode >= backgroundMin && freqCode <= backgroundMax;
+
+  /// Every question on the background page is answered. The two switches
+  /// are not included: off is a real answer, and they have no other state.
+  bool get hasBackground => hasDuration && hasSeverity && hasFreqCode;
 
   /// The whole questionnaire is answered. Nothing should be scored or saved
   /// before this holds: an unanswered item is stored as 0, which drags the
   /// raw score below its own floor.
-  bool get isComplete => hasAllItems && hasDuration;
+  bool get isComplete => hasAllItems && hasBackground;
 
   /// Index of the first item still unanswered, or null when all are done.
   /// Used to send the patient back to the question they missed rather than
@@ -62,6 +98,7 @@ class IQOLModel {
     List<int>? items,
     int? durationYears,
     int? durationMonths,
+    bool? durationAnswered,
     int? severity,
     bool? stressLeak,
     bool? urgeLeak,
@@ -71,6 +108,7 @@ class IQOLModel {
       items: items ?? this.items,
       durationYears: durationYears ?? this.durationYears,
       durationMonths: durationMonths ?? this.durationMonths,
+      durationAnswered: durationAnswered ?? this.durationAnswered,
       severity: severity ?? this.severity,
       stressLeak: stressLeak ?? this.stressLeak,
       urgeLeak: urgeLeak ?? this.urgeLeak,
@@ -83,6 +121,7 @@ class IQOLModel {
       'items': items,
       'durationYears': durationYears,
       'durationMonths': durationMonths,
+      'durationAnswered': durationAnswered,
       'severity': severity,
       'stressLeak': stressLeak,
       'urgeLeak': urgeLeak,
@@ -127,10 +166,13 @@ class IQOLModel {
       items: [for (final column in itemColumns) asInt(row[column]) ?? 0],
       durationYears: asInt(row['duration_years']) ?? 0,
       durationMonths: asInt(row['duration_months']) ?? 0,
-      severity: asInt(row['severity']) ?? 1,
+      // A stored row is a submitted questionnaire, so its duration — even
+      // 0 and 0 — is the patient's answer.
+      durationAnswered: true,
+      severity: asInt(row['severity']) ?? backgroundUnanswered,
       stressLeak: asBool(row['stress_leak']),
       urgeLeak: asBool(row['urge_leak']),
-      freqCode: asInt(row['freq_code']) ?? 0,
+      freqCode: asInt(row['freq_code']) ?? backgroundUnanswered,
     );
   }
 
@@ -139,10 +181,11 @@ class IQOLModel {
       items: List<int>.from(json['items'] as List? ?? const []),
       durationYears: json['durationYears'] as int? ?? 0,
       durationMonths: json['durationMonths'] as int? ?? 0,
-      severity: json['severity'] as int? ?? 1,
+      durationAnswered: json['durationAnswered'] as bool? ?? false,
+      severity: json['severity'] as int? ?? backgroundUnanswered,
       stressLeak: json['stressLeak'] as bool? ?? false,
       urgeLeak: json['urgeLeak'] as bool? ?? false,
-      freqCode: json['freqCode'] as int? ?? 0,
+      freqCode: json['freqCode'] as int? ?? backgroundUnanswered,
     );
   }
 }

@@ -42,7 +42,7 @@ class _IqolScreenState extends State<IqolScreen> {
       return model.items[_page] != IQOLModel.unanswered;
     }
     if (_page == _backgroundPage) {
-      return model.hasDuration;
+      return model.hasBackground;
     }
     return true;
   }
@@ -470,11 +470,11 @@ class _AboutPage extends StatelessWidget {
   final bool showError;
   final AppLocalizations l10n;
 
-  bool get _answered =>
-      notifier.model.durationYears > 0 || notifier.model.durationMonths > 0;
-
   @override
   Widget build(BuildContext context) {
+    final model = notifier.model;
+    final hasDuration = model.hasDuration;
+
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       children: [
@@ -487,14 +487,14 @@ class _AboutPage extends StatelessWidget {
         const SizedBox(height: 8),
         GlassLabeledSlider(
           title: l10n.iqol_about_q1,
-          value: notifier.model.durationYears,
+          value: model.durationYears,
           min: 0,
           max: 80,
-          showError: showError && !_answered,
-          isAnswered: notifier.model.durationYears > 0,
-          currentLabel: notifier.model.durationYears == 0
-              ? ''
-              : '${notifier.model.durationYears}',
+          showError: showError,
+          // Answered together: either slider answers "how long", and 0 is a
+          // real value on both once the patient has set it.
+          isAnswered: hasDuration,
+          currentLabel: hasDuration ? '${model.durationYears}' : '',
           minLabel: '0',
           maxLabel: '80',
           onChanged: (v) => notifier.updateBackground(durationYears: v),
@@ -502,14 +502,16 @@ class _AboutPage extends StatelessWidget {
         const SizedBox(height: 20),
         GlassLabeledSlider(
           title: l10n.iqol_about_q2,
-          value: notifier.model.durationMonths,
+          value: model.durationMonths,
           min: 0,
           max: 11,
-          showError: showError && !_answered,
-          isAnswered: notifier.model.durationMonths > 0,
-          currentLabel: notifier.model.durationMonths == 0
-              ? ''
-              : '${notifier.model.durationMonths}',
+          showError: showError,
+          isAnswered: hasDuration,
+          currentLabel: model.isLessThanAMonth
+              ? l10n.iqolLessThanAMonth
+              : hasDuration
+              ? '${model.durationMonths}'
+              : '',
           minLabel: '0',
           maxLabel: '11',
           onChanged: (v) => notifier.updateBackground(durationMonths: v),
@@ -517,16 +519,17 @@ class _AboutPage extends StatelessWidget {
         const SizedBox(height: 20),
         GlassLabeledSlider(
           title: l10n.iqol_about_q3,
-          value: notifier.model.severity,
-          min: 0,
-          max: 5,
-          showError: false,
-          isAnswered: true,
-          currentLabel: notifier.model.severity == 0
-              ? ''
-              : '${notifier.model.severity}',
-          minLabel: '0',
-          maxLabel: '5',
+          value: model.severity,
+          min: IQOLModel.backgroundMin,
+          max: IQOLModel.backgroundMax,
+          // Required, and unanswered until the patient sets it. It used to
+          // start at 1 and count as answered, so an untouched slider was
+          // submitted as the patient's own rating.
+          showError: showError,
+          isAnswered: model.hasSeverity,
+          currentLabel: model.hasSeverity ? '${model.severity}' : '',
+          minLabel: l10n.notAtAll,
+          maxLabel: l10n.severityVerySevere,
           onChanged: (v) => notifier.updateBackground(severity: v),
         ),
         const SizedBox(height: 16),
@@ -567,19 +570,17 @@ class _AboutPage extends StatelessWidget {
         const SizedBox(height: 16),
         GlassLabeledSlider(
           title: l10n.iqol_about_q6,
-          value: notifier.model.freqCode,
-          min: 0,
-          max: 5,
-          showError: false,
-          isAnswered: true,
-          currentLabel: notifier.model.freqCode == 0
-              ? ''
-              : '${notifier.model.freqCode}',
-          minLabel: '0',
-          maxLabel: '5',
+          value: model.freqCode,
+          min: IQOLModel.backgroundMin,
+          max: IQOLModel.backgroundMax,
+          showError: showError,
+          isAnswered: model.hasFreqCode,
+          currentLabel: model.hasFreqCode ? '${model.freqCode}' : '',
+          minLabel: l10n.never,
+          maxLabel: l10n.allTheTime,
           onChanged: (v) => notifier.updateBackground(freqCode: v),
         ),
-        if (showError && !_answered)
+        if (showError && !model.hasBackground)
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: Text(

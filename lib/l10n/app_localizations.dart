@@ -2419,6 +2419,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter minutes from 0 to 59'**
   String get ipaqMinutesRange;
+
+  /// No description provided for @iqolLessThanAMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Less than a month'**
+  String get iqolLessThanAMonth;
 }
 
 class _AppLocalizationsDelegate

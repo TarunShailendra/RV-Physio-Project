@@ -32,11 +32,23 @@ void main() {
       );
     });
 
-    test('items plus duration is complete', () {
-      final model = IQOLModel(items: answered(), durationYears: 2);
+    test('items plus the background answers is complete', () {
+      // Severity and frequency are required too: they used to count as
+      // answered at their defaults (iqol_background_test.dart).
+      final model = IQOLModel(
+        items: answered(),
+        durationYears: 2,
+        severity: 3,
+        freqCode: 2,
+      );
       expect(model.isComplete, isTrue);
 
-      final byMonths = IQOLModel(items: answered(), durationMonths: 6);
+      final byMonths = IQOLModel(
+        items: answered(),
+        durationMonths: 6,
+        severity: 3,
+        freqCode: 2,
+      );
       expect(byMonths.isComplete, isTrue);
     });
 

@@ -510,5 +510,6 @@
   "iqolItemScore": "ಅಂಕ: {value} / 5",
   "ipaqWholeNumber": "ಪೂರ್ಣ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ, ಉದಾಹರಣೆಗೆ 30",
   "ipaqHoursRange": "0 ರಿಂದ 16 ರವರೆಗಿನ ಗಂಟೆಗಳನ್ನು ನಮೂದಿಸಿ",
-  "ipaqMinutesRange": "0 ರಿಂದ 59 ರವರೆಗಿನ ನಿಮಿಷಗಳನ್ನು ನಮೂದಿಸಿ"
+  "ipaqMinutesRange": "0 ರಿಂದ 59 ರವರೆಗಿನ ನಿಮಿಷಗಳನ್ನು ನಮೂದಿಸಿ",
+  "iqolLessThanAMonth": "ಒಂದು ತಿಂಗಳಿಗಿಂತ ಕಡಿಮೆ"
 }
