@@ -49,6 +49,12 @@ void main() async {
     // could be signed in, so they returned without loading anything.
     onSignedIn: [
       assessmentSummaryNotifier.checkCompletedAssessments,
+      // The patient's own protocol, before their progress is laid out on it.
+      // Progress is rebuilt from the stored rows whenever the protocol
+      // changes, so this ordering is not what keeps it — but without it the
+      // first plans built after sign-in are the severe fallback's.
+      () async =>
+          exerciseNotifier.applyProtocol(assessmentSummaryNotifier.protocol),
       exerciseNotifier.loadProgress,
     ],
     // Everything holding patient data, cleared when the session ends. Any

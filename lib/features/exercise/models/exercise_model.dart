@@ -97,7 +97,15 @@ class WeeklyPlan {
   /// Every day within a week-block is identical. The document varies its
   /// prescriptions by block, never by day, and inventing per-day variation
   /// would be inventing clinical content.
-  static WeeklyPlan forProtocol(Protocol protocol, int week) {
+  ///
+  /// [completed] maps a day number to the session numbers done on it. Only
+  /// the days and items this week of [protocol] prescribes can be ticked;
+  /// anything else in it is ignored, never counted.
+  static WeeklyPlan forProtocol(
+    Protocol protocol,
+    int week, {
+    Map<int, Set<int>> completed = const {},
+  }) {
     final block = protocol.blockForWeek(week);
     return WeeklyPlan(
       weekNumber: week,
@@ -109,7 +117,13 @@ class WeeklyPlan {
           dayNumber: dayIndex + 1,
           sessions: [
             for (var i = 0; i < block.items.length; i++)
-              _sessionFor(block.items[i], week, dayIndex + 1, i + 1),
+              _sessionFor(
+                block.items[i],
+                week,
+                dayIndex + 1,
+                i + 1,
+                completed[dayIndex + 1]?.contains(i + 1) ?? false,
+              ),
           ],
         ),
       ),
@@ -121,6 +135,7 @@ class WeeklyPlan {
     int week,
     int day,
     int sessionNumber,
+    bool isCompleted,
   ) => ExerciseSession(
     week: week,
     day: day,
@@ -132,6 +147,6 @@ class WeeklyPlan {
     relaxSeconds: item.relaxSeconds,
     sets: item.sets,
     position: item.position,
-    isCompleted: false,
+    isCompleted: isCompleted,
   );
 }
