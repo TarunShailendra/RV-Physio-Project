@@ -123,20 +123,43 @@ class AuthNotifier extends ChangeNotifier {
 
     final user = _supabase.auth.currentUser;
     if (user != null && currentUser == null) {
-      currentUser = await _buildUserFromProfile(user);
+      final restored = await _buildUserFromProfile(user);
+      if (!_isSessionUser(user.id)) return;
+      currentUser = restored;
       notifyListeners();
-      await _loadSignedInData();
+      await _loadSignedInData(user.id);
     }
   }
 
-  /// Runs the sign-in loaders, joining a run already in flight rather than
-  /// starting a second one. sign-in reaches here twice — once from login() or
-  /// signup(), once from the auth event they raise — and the two would
-  /// otherwise fetch everything twice over.
-  Future<void> _loadSignedInData() {
-    return _signedInDataLoad ??= _runSignedInLoaders().whenComplete(
-      () => _signedInDataLoad = null,
-    );
+  /// Whether [userId] is the patient Supabase currently has a session for.
+  ///
+  /// Checked after every await that started for a particular patient: the
+  /// session can end, and another patient sign in, while it is pending.
+  bool _isSessionUser(String userId) =>
+      _supabase.auth.currentUser?.id == userId;
+
+  /// Runs the sign-in loaders for [userId], joining a run already in flight
+  /// for the same patient rather than starting a second one. sign-in reaches
+  /// here twice — once from login() or signup(), once from the auth event
+  /// they raise — and the two would otherwise fetch everything twice over.
+  ///
+  /// A run for anyone else is never joined: the next patient on the device
+  /// used to inherit the previous one's load, still in flight when they
+  /// signed out, and so never had their own data loaded.
+  Future<void> _loadSignedInData(String userId) {
+    final inFlight = _signedInDataLoad;
+    if (inFlight != null && _signedInDataLoadUserId == userId) return inFlight;
+
+    late final Future<void> load;
+    load = _runSignedInLoaders().whenComplete(() {
+      if (identical(_signedInDataLoad, load)) {
+        _signedInDataLoad = null;
+        _signedInDataLoadUserId = null;
+      }
+    });
+    _signedInDataLoad = load;
+    _signedInDataLoadUserId = userId;
+    return load;
   }
 
   Future<void> _runSignedInLoaders() async {
@@ -154,6 +177,9 @@ class AuthNotifier extends ChangeNotifier {
   /// [_loadSignedInData].
   Future<void>? _signedInDataLoad;
 
+  /// Whose sign-in data [_signedInDataLoad] is loading.
+  String? _signedInDataLoadUserId;
+
   void _handleAuthStateChange(AuthState state) {
     switch (state.event) {
       case AuthChangeEvent.signedOut:
@@ -167,7 +193,11 @@ class AuthNotifier extends ChangeNotifier {
           // that a session which starts any other way still pulls the
           // patient's assessments and progress. Without them the route guard
           // never learns which questionnaires are done.
-          unawaited(_refreshCurrentUser(user).then((_) => _loadSignedInData()));
+          unawaited(
+            _refreshCurrentUser(user).then((_) {
+              if (_isSessionUser(user.id)) return _loadSignedInData(user.id);
+            }),
+          );
         }
         break;
       // initialSession is covered by initialize(), so that startup is
@@ -189,8 +219,10 @@ class AuthNotifier extends ChangeNotifier {
 
   Future<void> _refreshCurrentUser(User user) async {
     final refreshed = await _buildUserFromProfile(user);
-    // The session can end while the profile is loading.
-    if (_supabase.auth.currentUser == null) return;
+    // The session can end while the profile is loading, and someone else can
+    // sign in. Checking only that somebody was signed in let the previous
+    // patient's profile replace the next one's.
+    if (!_isSessionUser(user.id)) return;
     currentUser = refreshed;
     notifyListeners();
   }
@@ -216,6 +248,10 @@ class AuthNotifier extends ChangeNotifier {
 
   void _clearSession() {
     currentUser = null;
+    // A load still running belongs to the patient who just left. The next
+    // one to sign in must start their own rather than join it.
+    _signedInDataLoad = null;
+    _signedInDataLoadUserId = null;
     token = null;
     errorMessage = null;
     failure = AuthFailure.none;
@@ -239,12 +275,15 @@ class AuthNotifier extends ChangeNotifier {
       final user = response.user;
       if (user != null) {
         pendingConfirmationEmail = null;
-        currentUser = await _buildUserFromProfile(
+        final signedIn = await _buildUserFromProfile(
           user,
           fallbackEmail: email.trim(),
         );
+        // Signed out, or replaced by another patient, while that was loading.
+        if (!_isSessionUser(user.id)) return;
+        currentUser = signedIn;
 
-        await _loadSignedInData();
+        await _loadSignedInData(user.id);
       }
     } catch (e) {
       debugPrint('login failed: $e');
@@ -326,7 +365,7 @@ class AuthNotifier extends ChangeNotifier {
           dateOfBirth: parsedDob,
         );
 
-        await _loadSignedInData();
+        await _loadSignedInData(user.id);
       }
     } on AuthException catch (e) {
       // With enumeration protection off, it comes back as an error instead:
