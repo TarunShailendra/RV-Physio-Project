@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/calendar.dart';
@@ -26,21 +27,6 @@ class _SignupScreenState extends State<SignupScreen> {
   int? _selectedYear;
   bool _emailTaken = false;
 
-  static const _months = [
-    (1, 'Jan'),
-    (2, 'Feb'),
-    (3, 'Mar'),
-    (4, 'Apr'),
-    (5, 'May'),
-    (6, 'Jun'),
-    (7, 'Jul'),
-    (8, 'Aug'),
-    (9, 'Sep'),
-    (10, 'Oct'),
-    (11, 'Nov'),
-    (12, 'Dec'),
-  ];
-
   @override
   void dispose() {
     _nameController.dispose();
@@ -54,6 +40,8 @@ class _SignupScreenState extends State<SignupScreen> {
   Widget build(BuildContext context) {
     final authNotifier = context.watch<AuthNotifier>();
     final l10n = AppLocalizations.of(context)!;
+    // Month names in the app's language. These were a fixed English list.
+    final monthFormat = DateFormat.MMM(l10n.localeName);
 
     return Scaffold(
       appBar: AppBar(
@@ -120,7 +108,7 @@ class _SignupScreenState extends State<SignupScreen> {
                           return l10n.enterValidEmail;
                         }
                         if (_emailTaken) {
-                          return 'This email is already registered';
+                          return l10n.emailAlreadyRegistered;
                         }
                         return null;
                       },
@@ -141,12 +129,12 @@ class _SignupScreenState extends State<SignupScreen> {
                           return l10n.enterPassword;
                         }
                         if (password.length < 8) {
-                          return 'Password must be at least 8 characters';
+                          return l10n.passwordMinEight;
                         }
                         if (!RegExp(
                           r'[!@#$%^&*(),.?":{}|<>_\-+=\[\]\\;/`~]',
                         ).hasMatch(password)) {
-                          return 'Password must contain at least one special character';
+                          return l10n.passwordNeedsSpecial;
                         }
                         return null;
                       },
@@ -202,7 +190,7 @@ class _SignupScreenState extends State<SignupScreen> {
                                 child: DropdownButtonHideUnderline(
                                   child: DropdownButton<int>(
                                     value: _selectedDay,
-                                    hint: const Text('Day'),
+                                    hint: Text(l10n.dayLabel),
                                     isExpanded: true,
                                     items: [
                                       // Only the days the chosen month has.
@@ -236,13 +224,17 @@ class _SignupScreenState extends State<SignupScreen> {
                                 child: DropdownButtonHideUnderline(
                                   child: DropdownButton<int>(
                                     value: _selectedMonth,
-                                    hint: const Text('Month'),
+                                    hint: Text(l10n.monthLabel),
                                     isExpanded: true,
                                     items: [
-                                      for (final month in _months)
+                                      for (var month = 1; month <= 12; month++)
                                         DropdownMenuItem<int>(
-                                          value: month.$1,
-                                          child: Text(month.$2),
+                                          value: month,
+                                          child: Text(
+                                            monthFormat.format(
+                                              DateTime(2000, month),
+                                            ),
+                                          ),
                                         ),
                                     ],
                                     onChanged: authNotifier.isLoading
@@ -262,7 +254,7 @@ class _SignupScreenState extends State<SignupScreen> {
                                 child: DropdownButtonHideUnderline(
                                   child: DropdownButton<int>(
                                     value: _selectedYear,
-                                    hint: const Text('Year'),
+                                    hint: Text(l10n.yearLabel),
                                     isExpanded: true,
                                     items: [
                                       for (

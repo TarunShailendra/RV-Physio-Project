@@ -1,6 +1,8 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
+
 /// Teal gradient background container — used as the Scaffold body background.
 class GlassBackground extends StatelessWidget {
   const GlassBackground({super.key, required this.child});
@@ -189,7 +191,7 @@ class GlassLabeledSlider extends StatelessWidget {
     required this.maxLabel,
     required this.onChanged,
     this.isRequired = false,
-    this.errorMessage = 'This question is required',
+    this.errorMessage,
     this.divisions,
   });
 
@@ -213,7 +215,10 @@ class GlassLabeledSlider extends StatelessWidget {
   final String maxLabel;
   final ValueChanged<int> onChanged;
   final bool isRequired;
-  final String errorMessage;
+
+  /// Shown when [showError] is set. Defaults to the localized "this question
+  /// is required"; the default used to be that sentence in English.
+  final String? errorMessage;
 
   /// Number of steps between [min] and [max]. Defaults to one per unit; set it
   /// where a scale skips values, such as the ICIQ-SF leak amount (0/2/4/6).
@@ -268,7 +273,8 @@ class GlassLabeledSlider extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Text(
-                errorMessage,
+                errorMessage ??
+                    AppLocalizations.of(context)!.thisQuestionIsRequired,
                 style: const TextStyle(color: Colors.redAccent, fontSize: 12),
               ),
             ),

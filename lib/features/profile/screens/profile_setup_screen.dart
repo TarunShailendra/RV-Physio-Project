@@ -490,9 +490,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     final currentUser = authNotifier.currentUser;
     if (currentUser == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Your session has expired. Please sign in again.'),
-        ),
+        SnackBar(content: Text(AppLocalizations.of(context)!.sessionExpired)),
       );
       context.go('/login');
       return;
