@@ -19,25 +19,45 @@ class ExerciseScreen extends StatefulWidget {
 }
 
 class _ExerciseScreenState extends State<ExerciseScreen> {
+  late final AssessmentSummaryNotifier _summary;
+
   @override
   void initState() {
     super.initState();
+    _summary = context.read<AssessmentSummaryNotifier>();
+    // The questionnaires may still be loading when the screen opens, in which
+    // case it starts on the severe fallback. It used to keep that fallback:
+    // later visits returned early because a week was already open.
+    _summary.addListener(_adoptProtocol);
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       try {
+        _adoptProtocol();
         final exercise = context.read<ExerciseNotifier>();
         // Only place the patient if no week is open. This ran unconditionally,
         // so navigating to the dashboard and back always jumped to the highest
         // unlocked week and discarded their position.
         if (exercise.currentPlan != null) return;
-        final summary = context.read<AssessmentSummaryNotifier>();
-        exercise.applyProtocol(summary.protocol);
-        // applyProtocol only adopts the plan; it does not open a week, so the
-        // screen would sit on its spinner without this.
         exercise.loadWeek(exercise.highestUnlockedWeek);
       } catch (e) {
         debugPrint('Exercise init error: $e');
       }
     });
+  }
+
+  /// Applies the patient's protocol once their questionnaires are in. Until
+  /// then the summary's protocol is only the fallback, which the exercise
+  /// notifier already holds. A no-op when the protocol has not changed; an
+  /// open week is rebuilt for a new one, progress and all.
+  void _adoptProtocol() {
+    if (!mounted || !_summary.assessmentsLoaded) return;
+    context.read<ExerciseNotifier>().applyProtocol(_summary.protocol);
+  }
+
+  @override
+  void dispose() {
+    _summary.removeListener(_adoptProtocol);
+    super.dispose();
   }
 
   @override
@@ -159,6 +179,35 @@ class _ExerciseContent extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          // Without this a failed load showed an empty week as if it were the
+          // patient's real progress.
+          if (notifier.progressLoadFailed) ...[
+            Card(
+              color: Theme.of(context).colorScheme.errorContainer,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.exerciseProgressLoadFailed,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onErrorContainer,
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: notifier.loadProgress,
+                        child: Text(l10n.retry),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           SizedBox(
             height: 48,
             child: ListView.separated(
