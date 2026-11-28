@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -104,6 +105,29 @@ void main() {
     await auth.initialize();
 
     expect(ran, ['exercise']);
+    auth.dispose();
+  });
+
+  test('startup_wait_is_bounded_when_a_loader_never_finishes', () async {
+    // main() awaited initialize() before runApp, and initialize() awaits every
+    // sign-in loader, so one stalled request held the splash screen forever.
+    final stalled = Completer<void>();
+    var finished = false;
+    final auth = AuthNotifier(onSignedIn: [() => stalled.future]);
+
+    await auth
+        .initializeForStartup(limit: const Duration(milliseconds: 200))
+        .then((_) => finished = true)
+        .timeout(const Duration(seconds: 5), onTimeout: () => false);
+
+    expect(finished, isTrue, reason: 'startup must reach its first frame');
+    expect(
+      auth.currentUser,
+      isNotNull,
+      reason: 'the restored patient is adopted before the loaders run',
+    );
+
+    stalled.complete();
     auth.dispose();
   });
 

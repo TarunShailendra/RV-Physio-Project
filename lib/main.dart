@@ -73,8 +73,8 @@ void main() async {
 
   // Adopt any session Supabase restored from storage, so a returning patient
   // is signed in before the first frame rather than being told their session
-  // expired.
-  await authNotifier.initialize();
+  // expired. Bounded, so a stalled request cannot keep the app from starting.
+  await authNotifier.initializeForStartup();
 
   runApp(
     AppProviders(

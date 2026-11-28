@@ -131,6 +131,24 @@ class AuthNotifier extends ChangeNotifier {
     }
   }
 
+  /// [initialize], waited on for at most [limit], for use before `runApp`.
+  ///
+  /// initialize() also awaits every sign-in loader, and none of them is
+  /// bounded, so awaiting it in full before the first frame let one stalled
+  /// request hold the splash screen indefinitely. Past [limit] the app starts
+  /// anyway and the rest carries on in the background: the router listens to
+  /// this notifier and to the assessment summary, and the screens to
+  /// exercise progress, so each takes effect when it arrives.
+  Future<void> initializeForStartup({
+    Duration limit = const Duration(seconds: 8),
+  }) {
+    return initialize().timeout(
+      limit,
+      onTimeout: () =>
+          debugPrint('startup: session restore still running after $limit'),
+    );
+  }
+
   /// Whether [userId] is the patient Supabase currently has a session for.
   ///
   /// Checked after every await that started for a particular patient: the
