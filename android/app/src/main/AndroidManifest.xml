@@ -1,4 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Release builds only get permissions declared here; debug and profile
+         add INTERNET themselves, which hid that a release build could not
+         reach Supabase at all. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:label="telerehab_app"
         android:name="${applicationName}"
