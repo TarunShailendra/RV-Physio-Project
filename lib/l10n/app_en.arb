@@ -259,7 +259,7 @@
   "assessmentNext": "Next",
   "assessmentBack": "Back",
   "assessmentResult": "Result",
-  "assessmentStep": "Step {step} of {total}",
+  "assessmentStep": "Question {step} of {total}",
   "dateOfBirth": "Date of birth",
   "selectDateOfBirth": "Select date of birth",
   "gender": "Gender",

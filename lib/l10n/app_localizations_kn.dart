@@ -834,17 +834,17 @@ class AppLocalizationsKn extends AppLocalizations {
   String get weekLabel => 'ವಾರ';
 
   @override
-  String get assessmentNext => 'ಮುಂದೆ';
+  String get assessmentNext => 'ಮುಂದಿನ ಪ್ರಶ್ನೆ';
 
   @override
-  String get assessmentBack => 'ಹಿಂದೆ';
+  String get assessmentBack => 'ಹಿಂದಿನ ಪ್ರಶ್ನೆ';
 
   @override
   String get assessmentResult => 'ಫಲಿತಾಂಶ';
 
   @override
   String assessmentStep(Object step, Object total) {
-    return 'ಹಂತ $step / $total';
+    return 'ಪ್ರಶ್ನೆ $step / $total';
   }
 
   @override

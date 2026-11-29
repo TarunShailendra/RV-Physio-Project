@@ -853,7 +853,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String assessmentStep(Object step, Object total) {
-    return 'Step $step of $total';
+    return 'Question $step of $total';
   }
 
   @override

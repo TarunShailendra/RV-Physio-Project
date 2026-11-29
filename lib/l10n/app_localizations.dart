@@ -1655,7 +1655,7 @@ abstract class AppLocalizations {
   /// No description provided for @assessmentStep.
   ///
   /// In en, this message translates to:
-  /// **'Step {step} of {total}'**
+  /// **'Question {step} of {total}'**
   String assessmentStep(Object step, Object total);
 
   /// No description provided for @dateOfBirth.
