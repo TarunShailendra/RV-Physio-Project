@@ -8,23 +8,33 @@ saved to Supabase. The app is in English and Kannada.
 
 ---
 
+**Why it exists:** pelvic floor muscle training works, but patients doing it
+alone at home don't know if they're doing it right, and don't stick with it.
+The app gives them a programme sized to their condition, shows every exercise,
+times every hold, and records what they actually did, so a physiotherapist
+can follow their progress.
+
+**Status:** a working pilot. All features below are built and tested. See
+[section 8](#8-before-a-public-release) for what's left before a public
+release.
+
+---
+
 ## 1. Run it
 
-You need the [Flutter SDK](https://docs.flutter.dev/get-started/install)
-(3.41 or newer) and the project's Supabase URL and anon key.
+**First time? Follow [docs/SETUP.md](docs/SETUP.md).** It goes step by step
+from installing Flutter to running on Chrome, Android, iPhone or Windows,
+including setting up your own Supabase database.
+
+Already set up:
 
 ```bash
 flutter pub get
-cp supabase.env.example.json supabase.env.json   # then fill in the two values
-flutter run -d chrome --dart-define-from-file=supabase.env.json
+flutter run -d chrome --web-port 3000 --dart-define-from-file=supabase.env.json
 ```
 
-- The two values are in Supabase → Project Settings → API.
-- `supabase.env.json` is gitignored. Never commit it.
-- The app refuses to start without it, on purpose.
-- Use `-d windows`, or a phone's device id from `flutter devices`, to run elsewhere.
-
-To test it end to end, follow **[TESTING.md](TESTING.md)**.
+`supabase.env.json` holds the database URL and key. It is gitignored: never
+commit it. To test every flow by hand, follow **[TESTING.md](TESTING.md)**.
 
 ---
 
@@ -78,7 +88,8 @@ lib/
   l10n/                app_en.arb and app_kn.arb, every on-screen string in both languages
 
 assets/videos/         20 exercise demonstration videos (MP4, about 1.4 MB in all)
-supabase/migrations/   The database schema, in order
+supabase/schema.sql    The whole database in one file (use this for a new project)
+supabase/migrations/   The history of database changes, in order
 tool/                  Python scripts that generate code and videos (section 5)
 test/                  Automated tests (340), plus fakes in test/support/
 docs/superpowers/      Design notes and plans for the protocol and video work
@@ -122,9 +133,16 @@ never loses ticks.
 
 - **Access rules:** every table only lets a patient read, add and update
   their own rows. There are no deletes.
-- **Schema changes:** add a new file in `supabase/migrations/`, then run
-  `supabase db push --linked`. Never edit a migration that is already applied.
-- **Check what's applied:** `supabase migration list --linked`.
+- **Scores are computed by the database.** `iciq_score`, `severity`,
+  `total_met`, `activity_level` and `iqol_score` are generated columns: the
+  app writes the answers, and Postgres works out the totals.
+- **New database:** run [`supabase/schema.sql`](supabase/schema.sql) once in
+  the SQL Editor (see [docs/SETUP.md](docs/SETUP.md), step 3). The
+  `migrations/` folder is the change history and does not rebuild everything
+  on its own.
+- **Changing the schema:** add a new file to `supabase/migrations/`, run
+  `supabase db push --linked`, **and** update `schema.sql` to match. Never edit
+  a migration that has already been applied.
 
 ---
 
@@ -155,7 +173,47 @@ the fakes in `test/support/`.
 
 ---
 
-## 7. Before a public release
+## 7. Contributing
+
+### How we work
+
+1. Branch off `master` (`git checkout -b my-change`). Never commit to
+   `master` directly.
+2. Write a failing test first, then the fix or feature.
+3. `flutter analyze` and `flutter test` must both pass before every commit.
+4. Push the branch and open a pull request to `master`.
+
+### Things that aren't obvious from the code
+
+- **ICIQ bands are deliberately not the published ones.** The app uses
+  0–7 / 8–14 / 15–21 to map onto the protocol document's three severity
+  levels. See `docs/superpowers/specs/2026-09-15-exercise-protocols-design.md`.
+- **The protocol document is the source of truth.** Programmes, reps, holds
+  and the written instructions come from *App protocols with
+  description.docx*. Where the app and the document disagree, the document
+  wins.
+- **A "day" is a programme day, not a calendar day.** Nothing in the app is
+  locked by the calendar; weeks unlock by completing the previous week.
+- **Exercise videos contain no text,** so they work in both languages. Labels
+  and counters come from the app.
+- **Every patient-data notifier must be reset on sign-out.** If you add one,
+  add its `reset` to `onSessionEnded` in `main.dart`. Otherwise the next person
+  on the device sees the previous patient's data.
+
+### Common changes
+
+| I want to… | Do this |
+|---|---|
+| Add or change on-screen text | Add the key to **both** `lib/l10n/app_en.arb` and `app_kn.arb`, run `flutter gen-l10n`, then use `AppLocalizations.of(context)!.yourKey`. Never hard-code English. |
+| Change a programme (reps, holds, days) | Edit the protocol document, then re-run the two scripts in section 5. `test/protocol_tables_test.dart` checks the result. |
+| Change an exercise's written steps | `lib/features/exercise/content/exercise_content.dart` |
+| Change an exercise video | Edit its file in `tool/exercise_videos/exercises/`, re-render (section 5), and check the contact sheet |
+| Add a screen | Add it under its feature's `screens/`, register the path in `lib/app.dart`, and decide in `redirect_policy.dart` who may see it |
+| Change the database | See section 4: a new migration **and** an update to `schema.sql` |
+
+---
+
+## 8. Before a public release
 
 Still to do:
 - **Release identity:** set the app id (still `com.example.telerehab_app`) and a release signing key.
