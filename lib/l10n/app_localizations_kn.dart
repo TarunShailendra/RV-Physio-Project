@@ -152,10 +152,10 @@ class AppLocalizationsKn extends AppLocalizations {
   String get no => 'ಇಲ್ಲ';
 
   @override
-  String get editProfile => 'ವ್ಯಕ್ತಿಚಿತ್ರ ಸಂಪಾದಿಸಿ';
+  String get editProfile => 'ವ್ಯಕ್ತಿಚಿತ್ರವನ್ನು ಸಂಪಾದಿಸಿ';
 
   @override
-  String get logOut => 'ಲಾಗ್ ಔಟ್';
+  String get logOut => 'ನಿರ್ಗಮಿಸಿ';
 
   @override
   String get profileSetup => 'ವ್ಯಕ್ತಿಚಿತ್ರ ಸೆಟಪ್';
