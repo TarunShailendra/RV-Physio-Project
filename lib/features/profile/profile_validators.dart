@@ -3,6 +3,7 @@
 /// Kept apart from the screen so the rules can be tested directly.
 library;
 
+import '../../core/locale/digits.dart';
 import '../../l10n/app_localizations.dart';
 import 'profile_notifier.dart';
 
@@ -10,8 +11,11 @@ import 'profile_notifier.dart';
 /// number parsed fine in Dart and then failed the save as an overflow.
 const int maxSymptomDurationMonths = 1200;
 
+/// Reads the symptom duration as typed, in ASCII or Kannada digits.
+int? parseSymptomDuration(String? value) => parseLocalInt(value);
+
 String? validateSymptomDuration(String? value, AppLocalizations l10n) {
-  final duration = int.tryParse(value?.trim() ?? '');
+  final duration = parseSymptomDuration(value);
   if (duration == null) return l10n.enterValidDuration;
   if (duration < 0) return l10n.durationCannotBeNegative;
   if (duration > maxSymptomDurationMonths) return l10n.durationOutOfRange;
@@ -55,11 +59,12 @@ const double maxWeightKg = 300;
 
 final RegExp _decimalPattern = RegExp(r'^\d+(\.\d+)?$');
 
-/// Reads a height or weight as typed, "62.5" or "62,5". Null for a blank
-/// field and for anything that is not a plain positive decimal, including the
-/// "NaN" and "Infinity" that double.tryParse would otherwise accept.
+/// Reads a height or weight as typed, "62.5" or "62,5", in ASCII or Kannada
+/// digits. Null for a blank field and for anything that is not a plain
+/// positive decimal, including the "NaN" and "Infinity" that double.tryParse
+/// would otherwise accept.
 double? parseMeasurement(String? value) {
-  final text = (value ?? '').trim().replaceAll(',', '.');
+  final text = toAsciiDigits(value ?? '').trim().replaceAll(',', '.');
   if (!_decimalPattern.hasMatch(text)) return null;
   final number = double.tryParse(text);
   return (number != null && number.isFinite) ? number : null;

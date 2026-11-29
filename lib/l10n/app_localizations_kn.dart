@@ -61,7 +61,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get enterPassword => 'ಪಾಸ್ವರ್ಡ್ ನಮೂದಿಸಿ';
 
   @override
-  String get passwordMinLength => 'ಪಾಸ್ವರ್ಡ್ ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳಾಗಿರಬೇಕು';
+  String get passwordMinLength => 'ಪಾಸ್ವರ್ಡ್ ಕನಿಷ್ಠ ೮ ಅಕ್ಷರಗಳಾಗಿರಬೇಕು';
 
   @override
   String get enterPhoneNumber => 'ನಿಮ್ಮ ಫೋನ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ';
@@ -71,7 +71,7 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get invalidPhoneFormat =>
-      'ಫೋನ್ ಸಂಖ್ಯೆಯಲ್ಲಿ ಕೇವಲ ಅಂಕೆಗಳಿರಬೇಕೆಂದು ಖಚಿತಪಡಿಸಿ ಮತ್ತು 10 ಅಂಕೆಗಳಾಗಿರಬೇಕು';
+      'ಫೋನ್ ಸಂಖ್ಯೆಯಲ್ಲಿ ಕೇವಲ ಅಂಕೆಗಳಿರಬೇಕೆಂದು ಖಚಿತಪಡಿಸಿ ಮತ್ತು ೧೦ ಅಂಕೆಗಳಾಗಿರಬೇಕು';
 
   @override
   String get invalidNameFormat =>
@@ -161,7 +161,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get profileSetup => 'ವ್ಯಕ್ತಿಚಿತ್ರ ಸೆಟಪ್';
 
   @override
-  String get profileStep1 => 'ಹಂತ 1 of 3: ನಿಮ್ಮ ಪ್ರೊಫೈಲ್';
+  String get profileStep1 => 'ಹಂತ ೧ of ೩: ನಿಮ್ಮ ಪ್ರೊಫೈಲ್';
 
   @override
   String get enterYourCity => 'ನಿಮ್ಮ ನಗರವನ್ನು ನಮೂದಿಸಿ';
@@ -309,27 +309,27 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get iciqQ1 =>
-      'ಪ್ರಶ್ನೆ 1. ನೀವು ಎಷ್ಟು ಬಾರಿ ಮೂತ್ರ ಸೋರಿಕೆ ಅನುಭವಿಸುತ್ತೀರಿ?';
+      'ಪ್ರಶ್ನೆ ೧. ನೀವು ಎಷ್ಟು ಬಾರಿ ಮೂತ್ರ ಸೋರಿಕೆ ಅನುಭವಿಸುತ್ತೀರಿ?';
 
   @override
   String get iciqQ1Subtitle => 'ನಿಮ್ಮ ವಾರಕ್ಕೆ ಸೂಕ್ತವಾದ ಆಯ್ಕೆಯನ್ನು ಆರಿಸಿ.';
 
   @override
-  String get iciqQ2 => 'ಪ್ರಶ್ನೆ 2. ಸಾಮಾನ್ಯವಾಗಿ ಎಷ್ಟು ಮೂತ್ರ ಸೋರಿಕೆಯಾಗುತ್ತದೆ?';
+  String get iciqQ2 => 'ಪ್ರಶ್ನೆ ೨. ಸಾಮಾನ್ಯವಾಗಿ ಎಷ್ಟು ಮೂತ್ರ ಸೋರಿಕೆಯಾಗುತ್ತದೆ?';
 
   @override
   String get iciqQ2Subtitle => 'ಸಾಮಾನ್ಯ ಪ್ರಮಾಣವನ್ನು ಆಯ್ಕೆಮಾಡಿ.';
 
   @override
   String get iciqQ3 =>
-      'ಪ್ರಶ್ನೆ 3. ಒಟ್ಟಾರೆಯಾಗಿ, ಮೂತ್ರ ಸೋರಿಕೆ ನಿಮ್ಮ ದೈನಂದಿನ ಜೀವನದಲ್ಲಿ ಎಷ್ಟು ತೊಂದರೆ ಉಂಟುಮಾಡುತ್ತದೆ?';
+      'ಪ್ರಶ್ನೆ ೩. ಒಟ್ಟಾರೆಯಾಗಿ, ಮೂತ್ರ ಸೋರಿಕೆ ನಿಮ್ಮ ದೈನಂದಿನ ಜೀವನದಲ್ಲಿ ಎಷ್ಟು ತೊಂದರೆ ಉಂಟುಮಾಡುತ್ತದೆ?';
 
   @override
   String get iciqQ3Subtitle =>
-      '0 ಎಂದರೆ ಯಾವುದೇ ತೊಂದರೆ ಇಲ್ಲ, 10 ಎಂದರೆ ತುಂಬಾ ತೊಂದರೆ.';
+      '೦ ಎಂದರೆ ಯಾವುದೇ ತೊಂದರೆ ಇಲ್ಲ, ೧೦ ಎಂದರೆ ತುಂಬಾ ತೊಂದರೆ.';
 
   @override
-  String get iciqQ4 => 'ಪ್ರಶ್ನೆ 4-6. ಯಾವಾಗ ಮೂತ್ರ ಸೋರಿಕೆಯಾಗುತ್ತದೆ?';
+  String get iciqQ4 => 'ಪ್ರಶ್ನೆ ೪-೬. ಯಾವಾಗ ಮೂತ್ರ ಸೋರಿಕೆಯಾಗುತ್ತದೆ?';
 
   @override
   String get iciqQ4Subtitle => 'ಎಲ್ಲಾ ಅನ್ವಯಿಸುವ ಆಯ್ಕೆಗಳನ್ನು ಆರಿಸಿ.';
@@ -411,15 +411,15 @@ class AppLocalizationsKn extends AppLocalizations {
   String get ipaqTitle => 'IPAQ ತಪಾಸಣೆ';
 
   @override
-  String get ipaqInstruction => 'ಕಳೆದ 7 ದಿನಗಳ ದೈಹಿಕ ಚಟುವಟಿಕೆಗಳ ಬಗ್ಗೆ ಯೋಚಿಸಿ.';
+  String get ipaqInstruction => 'ಕಳೆದ ೭ ದಿನಗಳ ದೈಹಿಕ ಚಟುವಟಿಕೆಗಳ ಬಗ್ಗೆ ಯೋಚಿಸಿ.';
 
   @override
   String get ipaqQ1 =>
-      'ಕಳೆದ 7 ದಿನಗಳಲ್ಲಿ, ನೀವು ದಿನದಲ್ಲಿ ಎಷ್ಟು ಸಮಯ ಕುಳಿತುಕೊಳ್ಳುತ್ತೀರಿ? ಕೆಲಸ, ಮನೆ, ಕೋರ್ಸ್ ಕೆಲಸ ಮತ್ತು ವಿರಾಮ (ಡೆಸ್ಕ್, ಓದುವಿಕೆ, ಟಿವಿ) ಸೇರಿಸಿ.';
+      'ಕಳೆದ ೭ ದಿನಗಳಲ್ಲಿ, ನೀವು ದಿನದಲ್ಲಿ ಎಷ್ಟು ಸಮಯ ಕುಳಿತುಕೊಳ್ಳುತ್ತೀರಿ? ಕೆಲಸ, ಮನೆ, ಕೋರ್ಸ್ ಕೆಲಸ ಮತ್ತು ವಿರಾಮ (ಡೆಸ್ಕ್, ಓದುವಿಕೆ, ಟಿವಿ) ಸೇರಿಸಿ.';
 
   @override
   String get ipaqQ2 =>
-      'ಕಳೆದ 7 ದಿನಗಳಲ್ಲಿ, ಎಷ್ಟು ದಿನಗಳು ನೀವು ಕನಿಷ್ಠ 10 ನಿಮಿಷಗಳ ಕಾಲ ನಡೆದಿದ್ದೀರಿ? (ಕೆಲಸ, ಮನೆ, ಪ್ರಯಾಣ, ಮನರಂಜನೆ, ಕ್ರೀಡೆ, ವ್ಯಾಯಾಮ ಅಥವಾ ವಿರಾಮದಲ್ಲಿ ನಡೆಯುವಿಕೆ ಸೇರಿದೆ.)';
+      'ಕಳೆದ ೭ ದಿನಗಳಲ್ಲಿ, ಎಷ್ಟು ದಿನಗಳು ನೀವು ಕನಿಷ್ಠ ೧೦ ನಿಮಿಷಗಳ ಕಾಲ ನಡೆದಿದ್ದೀರಿ? (ಕೆಲಸ, ಮನೆ, ಪ್ರಯಾಣ, ಮನರಂಜನೆ, ಕ್ರೀಡೆ, ವ್ಯಾಯಾಮ ಅಥವಾ ವಿರಾಮದಲ್ಲಿ ನಡೆಯುವಿಕೆ ಸೇರಿದೆ.)';
 
   @override
   String get ipaqQ2DurationPrompt =>
@@ -427,7 +427,7 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get ipaqQ3 =>
-      'ಕಳೆದ 7 ದಿನಗಳಲ್ಲಿ, ಎಷ್ಟು ದಿನಗಳು ನೀವು ಮಧ್ಯಮ ದೈಹಿಕ ಚಟುವಟಿಕೆಗಳನ್ನು ಮಾಡಿದ್ದೀರಿ? ಉದಾ: ತೋಟಗಾರಿಕೆ, ಸ್ವಚ್ಛತೆ, ಸಾಮಾನ್ಯ ವೇಗದಲ್ಲಿ ಸೈಕ್ಲಿಂಗ್, ಈಜು ಅಥವಾ ಇತರ ಫಿಟ್ನೆಸ್ ಚಟುವಟಿಕೆಗಳು. (ಕನಿಷ್ಠ 10 ನಿಮಿಷಗಳು. ನಡೆಯುವಿಕೆಯನ್ನು ಸೇರಿಸಬೇಡಿ.)';
+      'ಕಳೆದ ೭ ದಿನಗಳಲ್ಲಿ, ಎಷ್ಟು ದಿನಗಳು ನೀವು ಮಧ್ಯಮ ದೈಹಿಕ ಚಟುವಟಿಕೆಗಳನ್ನು ಮಾಡಿದ್ದೀರಿ? ಉದಾ: ತೋಟಗಾರಿಕೆ, ಸ್ವಚ್ಛತೆ, ಸಾಮಾನ್ಯ ವೇಗದಲ್ಲಿ ಸೈಕ್ಲಿಂಗ್, ಈಜು ಅಥವಾ ಇತರ ಫಿಟ್ನೆಸ್ ಚಟುವಟಿಕೆಗಳು. (ಕನಿಷ್ಠ ೧೦ ನಿಮಿಷಗಳು. ನಡೆಯುವಿಕೆಯನ್ನು ಸೇರಿಸಬೇಡಿ.)';
 
   @override
   String get ipaqQ3DurationPrompt =>
@@ -435,7 +435,7 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get ipaqQ4 =>
-      'ಕಳೆದ 7 ದಿನಗಳಲ್ಲಿ, ಎಷ್ಟು ದಿನಗಳು ನೀವು ತೀವ್ರ ದೈಹಿಕ ಚಟುವಟಿಕೆಗಳನ್ನು ಮಾಡಿದ್ದೀರಿ? ಉದಾ: ಭಾರ ಎತ್ತುವುದು, ಭಾರೀ ತೋಟಗಾರಿಕೆ/ನಿರ್ಮಾಣ ಕೆಲಸ, ಮರ ಕಡಿಯುವುದು, ಏರೋಬಿಕ್ಸ್, ಜಾಗಿಂಗ್/ಓಟ, ಅಥವಾ ವೇಗವಾಗಿ ಸೈಕ್ಲಿಂಗ್. (ಕನಿಷ್ಠ 10 ನಿಮಿಷಗಳು.)';
+      'ಕಳೆದ ೭ ದಿನಗಳಲ್ಲಿ, ಎಷ್ಟು ದಿನಗಳು ನೀವು ತೀವ್ರ ದೈಹಿಕ ಚಟುವಟಿಕೆಗಳನ್ನು ಮಾಡಿದ್ದೀರಿ? ಉದಾ: ಭಾರ ಎತ್ತುವುದು, ಭಾರೀ ತೋಟಗಾರಿಕೆ/ನಿರ್ಮಾಣ ಕೆಲಸ, ಮರ ಕಡಿಯುವುದು, ಏರೋಬಿಕ್ಸ್, ಜಾಗಿಂಗ್/ಓಟ, ಅಥವಾ ವೇಗವಾಗಿ ಸೈಕ್ಲಿಂಗ್. (ಕನಿಷ್ಠ ೧೦ ನಿಮಿಷಗಳು.)';
 
   @override
   String get ipaqQ4DurationPrompt =>
@@ -443,7 +443,7 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get ipaqQ5 =>
-      'ಕಳೆದ 7 ದಿನಗಳಲ್ಲಿ, ಎಷ್ಟು ದಿನಗಳು ನೀವು ಕನಿಷ್ಠ 10 ನಿಮಿಷಗಳ ಕಾಲ ನಡೆದಿದ್ದೀರಿ? (ಸ್ಥಳದಿಂದ ಸ್ಥಳಕ್ಕೆ ಪ್ರಯಾಣಿಸಲು ಅಥವಾ ಕೇವಲ ಮನರಂಜನೆ, ಕ್ರೀಡೆ, ವ್ಯಾಯಾಮ ಅಥವಾ ವಿರಾಮಕ್ಕಾಗಿ ನಡೆಯುವಿಕೆ.)';
+      'ಕಳೆದ ೭ ದಿನಗಳಲ್ಲಿ, ಎಷ್ಟು ದಿನಗಳು ನೀವು ಕನಿಷ್ಠ ೧೦ ನಿಮಿಷಗಳ ಕಾಲ ನಡೆದಿದ್ದೀರಿ? (ಸ್ಥಳದಿಂದ ಸ್ಥಳಕ್ಕೆ ಪ್ರಯಾಣಿಸಲು ಅಥವಾ ಕೇವಲ ಮನರಂಜನೆ, ಕ್ರೀಡೆ, ವ್ಯಾಯಾಮ ಅಥವಾ ವಿರಾಮಕ್ಕಾಗಿ ನಡೆಯುವಿಕೆ.)';
 
   @override
   String get ipaqQ5DurationPrompt =>
@@ -455,7 +455,7 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get ipaqQ7 =>
-      'ಕಳೆದ 7 ದಿನಗಳಲ್ಲಿ, ವಾರದ ದಿನದಂದು (ಸೋಮವಾರ–ಶುಕ್ರವಾರ), ಎಷ್ಟು ಸಮಯ ಕುಳಿತುಕೊಳ್ಳುತ್ತೀರಿ?';
+      'ಕಳೆದ ೭ ದಿನಗಳಲ್ಲಿ, ವಾರದ ದಿನದಂದು (ಸೋಮವಾರ–ಶುಕ್ರವಾರ), ಎಷ್ಟು ಸಮಯ ಕುಳಿತುಕೊಳ್ಳುತ್ತೀರಿ?';
 
   @override
   String get ipaqResultTitle => 'ಐಪಿಎಕ್ಯೂ-ಇ ದಾಖಲಿಸಲಾಗಿದೆ';
@@ -590,13 +590,13 @@ class AppLocalizationsKn extends AppLocalizations {
   String get bladderDiaryTitle => 'ಮೂತ್ರಕೋಶ ಡೈರಿ';
 
   @override
-  String get day1 => 'ದಿನ 1';
+  String get day1 => 'ದಿನ ೧';
 
   @override
-  String get day2 => 'ದಿನ 2';
+  String get day2 => 'ದಿನ ೨';
 
   @override
-  String get day3 => 'ದಿನ 3';
+  String get day3 => 'ದಿನ ೩';
 
   @override
   String get bed => 'ಮಲಗು';
@@ -629,7 +629,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get code => 'ಕೋಡ್';
 
   @override
-  String get tapToSelect => 'ಆಯ್ಕೆಮಾಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ (0–4)';
+  String get tapToSelect => 'ಆಯ್ಕೆಮಾಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ (೦–೪)';
 
   @override
   String get pad => 'ಪ್ಯಾಡ್';
@@ -657,7 +657,7 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get diarySubmittedMessage =>
-      'ನಿಮ್ಮ 3-ದಿನಗಳ ಮೂತ್ರಕೋಶ ಡೈರಿಯನ್ನು ಯಶಸ್ವಿಯಾಗಿ ದಾಖಲಿಸಲಾಗಿದೆ.';
+      'ನಿಮ್ಮ ೩-ದಿನಗಳ ಮೂತ್ರಕೋಶ ಡೈರಿಯನ್ನು ಯಶಸ್ವಿಯಾಗಿ ದಾಖಲಿಸಲಾಗಿದೆ.';
 
   @override
   String get diarySaveFailed =>
@@ -705,94 +705,94 @@ class AppLocalizationsKn extends AppLocalizations {
   String get retry => 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ';
 
   @override
-  String get submitDiary => '3-ದಿನಗಳ ಡೈರಿ ಸಲ್ಲಿಸು';
+  String get submitDiary => '೩-ದಿನಗಳ ಡೈರಿ ಸಲ್ಲಿಸು';
 
   @override
-  String get sensation0 => '0 – ಯಾವುದೇ ಪ್ರಚೋದನೆ ಇಲ್ಲ, ಸಾಮಾಜಿಕ ಕಾರಣ';
+  String get sensation0 => '೦ – ಯಾವುದೇ ಪ್ರಚೋದನೆ ಇಲ್ಲ, ಸಾಮಾಜಿಕ ಕಾರಣ';
 
   @override
-  String get sensation1 => '1 – ಸಾಮಾನ್ಯ ಇಚ್ಛೆ, ತುರ್ತು ಇಲ್ಲ';
+  String get sensation1 => '೧ – ಸಾಮಾನ್ಯ ಇಚ್ಛೆ, ತುರ್ತು ಇಲ್ಲ';
 
   @override
-  String get sensation2 => '2 – ತುರ್ತು, ಶೌಚಾಲಯಕ್ಕೆ ತಲುಪುವ ಮೊದಲೇ ಹೋಯಿತು';
+  String get sensation2 => '೨ – ತುರ್ತು, ಶೌಚಾಲಯಕ್ಕೆ ತಲುಪುವ ಮೊದಲೇ ಹೋಯಿತು';
 
   @override
-  String get sensation3 => '3 – ತುರ್ತು, ಶೌಚಾಲಯ ತಲುಪಿದೆ, ಸೋರಿಕೆ ಇಲ್ಲ';
+  String get sensation3 => '೩ – ತುರ್ತು, ಶೌಚಾಲಯ ತಲುಪಿದೆ, ಸೋರಿಕೆ ಇಲ್ಲ';
 
   @override
-  String get sensation4 => '4 – ತುರ್ತು, ಶೌಚಾಲಯ ತಲುಪಲಾಗಲಿಲ್ಲ, ಸೋರಿಕೆಯಾಯಿತು';
+  String get sensation4 => '೪ – ತುರ್ತು, ಶೌಚಾಲಯ ತಲುಪಲಾಗಲಿಲ್ಲ, ಸೋರಿಕೆಯಾಯಿತು';
 
   @override
-  String get time6am => '6am';
+  String get time6am => '೬am';
 
   @override
-  String get time7am => '7am';
+  String get time7am => '೭am';
 
   @override
-  String get time8am => '8am';
+  String get time8am => '೮am';
 
   @override
-  String get time9am => '9am';
+  String get time9am => '೯am';
 
   @override
-  String get time10am => '10am';
+  String get time10am => '೧೦am';
 
   @override
-  String get time11am => '11am';
+  String get time11am => '೧೧am';
 
   @override
   String get timeMidday => 'ಮಧ್ಯಾಹ್ನ';
 
   @override
-  String get time1pm => '1pm';
+  String get time1pm => '೧pm';
 
   @override
-  String get time2pm => '2pm';
+  String get time2pm => '೨pm';
 
   @override
-  String get time3pm => '3pm';
+  String get time3pm => '೩pm';
 
   @override
-  String get time4pm => '4pm';
+  String get time4pm => '೪pm';
 
   @override
-  String get time5pm => '5pm';
+  String get time5pm => '೫pm';
 
   @override
-  String get time6pm => '6pm';
+  String get time6pm => '೬pm';
 
   @override
-  String get time7pm => '7pm';
+  String get time7pm => '೭pm';
 
   @override
-  String get time8pm => '8pm';
+  String get time8pm => '೮pm';
 
   @override
-  String get time9pm => '9pm';
+  String get time9pm => '೯pm';
 
   @override
-  String get time10pm => '10pm';
+  String get time10pm => '೧೦pm';
 
   @override
-  String get time11pm => '11pm';
+  String get time11pm => '೧೧pm';
 
   @override
   String get timeMidnight => 'ಮಧ್ಯರಾತ್ರಿ';
 
   @override
-  String get time1am => '1am';
+  String get time1am => '೧am';
 
   @override
-  String get time2am => '2am';
+  String get time2am => '೨am';
 
   @override
-  String get time3am => '3am';
+  String get time3am => '೩am';
 
   @override
-  String get time4am => '4am';
+  String get time4am => '೪am';
 
   @override
-  String get time5am => '5am';
+  String get time5am => '೫am';
 
   @override
   String get name => 'ಹೆಸರು';
@@ -927,7 +927,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get iqol_about_q6 => 'ನೀವು ಎಷ್ಟು ಬಾರಿ ಮೂತ್ರ ಸೋರಿಕೆ ಅನುಭವಿಸುತ್ತೀರಿ?';
 
   @override
-  String get iqolScoreOutOf100 => '100ರಲ್ಲಿ ಸ್ಕೋರ್';
+  String get iqolScoreOutOf100 => '೧೦೦ರಲ್ಲಿ ಸ್ಕೋರ್';
 
   @override
   String get ipaq_q1 => 'ಕುಳಿತುಕೊಳ್ಳುವ ಸಮಯ';
@@ -1031,11 +1031,11 @@ class AppLocalizationsKn extends AppLocalizations {
   String get childrenAgesLabel => 'ಮಕ್ಕಳ ವಯಸ್ಸು';
 
   @override
-  String get childrenAgesHint => 'ಉದಾಹರಣೆ: 3, 7';
+  String get childrenAgesHint => 'ಉದಾಹರಣೆ: ೩, ೭';
 
   @override
   String childbirthPainLevel(Object level) {
-    return 'ಹೆರಿಗೆ ಸಂಬಂಧಿತ ನೋವಿನ ಮಟ್ಟ: $level / 10';
+    return 'ಹೆರಿಗೆ ಸಂಬಂಧಿತ ನೋವಿನ ಮಟ್ಟ: $level / ೧೦';
   }
 
   @override
@@ -1094,7 +1094,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get yearLabel => 'ವರ್ಷ';
 
   @override
-  String get passwordMinEight => 'ಪಾಸ್‌ವರ್ಡ್ ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳಿರಬೇಕು';
+  String get passwordMinEight => 'ಪಾಸ್‌ವರ್ಡ್ ಕನಿಷ್ಠ ೮ ಅಕ್ಷರಗಳಿರಬೇಕು';
 
   @override
   String get passwordNeedsSpecial =>
@@ -1224,17 +1224,17 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get durationOutOfRange =>
-      '0 ರಿಂದ 1200 ರವರೆಗಿನ ತಿಂಗಳುಗಳ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ';
+      '೦ ರಿಂದ ೧೨೦೦ ರವರೆಗಿನ ತಿಂಗಳುಗಳ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ';
 
   @override
-  String get enterValidNumber => 'ಒಂದು ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ, ಉದಾಹರಣೆಗೆ 62.5';
+  String get enterValidNumber => 'ಒಂದು ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ, ಉದಾಹರಣೆಗೆ ೬೨.೫';
 
   @override
   String get heightOutOfRange =>
-      '50 ರಿಂದ 250 ಸೆಂ.ಮೀ. ವರೆಗಿನ ಎತ್ತರವನ್ನು ನಮೂದಿಸಿ';
+      '೫೦ ರಿಂದ ೨೫೦ ಸೆಂ.ಮೀ. ವರೆಗಿನ ಎತ್ತರವನ್ನು ನಮೂದಿಸಿ';
 
   @override
-  String get weightOutOfRange => '20 ರಿಂದ 300 ಕೆ.ಜಿ. ವರೆಗಿನ ತೂಕವನ್ನು ನಮೂದಿಸಿ';
+  String get weightOutOfRange => '೨೦ ರಿಂದ ೩೦೦ ಕೆ.ಜಿ. ವರೆಗಿನ ತೂಕವನ್ನು ನಮೂದಿಸಿ';
 
   @override
   String get profileLoadFailed => 'ನಿಮ್ಮ ವ್ಯಕ್ತಿಚಿತ್ರವನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.';
@@ -1261,17 +1261,17 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String iqolItemScore(int value) {
-    return 'ಅಂಕ: $value / 5';
+    return 'ಅಂಕ: $value / ೫';
   }
 
   @override
-  String get ipaqWholeNumber => 'ಪೂರ್ಣ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ, ಉದಾಹರಣೆಗೆ 30';
+  String get ipaqWholeNumber => 'ಪೂರ್ಣ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ, ಉದಾಹರಣೆಗೆ ೩೦';
 
   @override
-  String get ipaqHoursRange => '0 ರಿಂದ 16 ರವರೆಗಿನ ಗಂಟೆಗಳನ್ನು ನಮೂದಿಸಿ';
+  String get ipaqHoursRange => '೦ ರಿಂದ ೧೬ ರವರೆಗಿನ ಗಂಟೆಗಳನ್ನು ನಮೂದಿಸಿ';
 
   @override
-  String get ipaqMinutesRange => '0 ರಿಂದ 59 ರವರೆಗಿನ ನಿಮಿಷಗಳನ್ನು ನಮೂದಿಸಿ';
+  String get ipaqMinutesRange => '೦ ರಿಂದ ೫೯ ರವರೆಗಿನ ನಿಮಿಷಗಳನ್ನು ನಮೂದಿಸಿ';
 
   @override
   String get iqolLessThanAMonth => 'ಒಂದು ತಿಂಗಳಿಗಿಂತ ಕಡಿಮೆ';

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/locale/digits.dart';
 import '../../../l10n/app_localizations.dart';
 import '../diary_draft_store.dart';
 
@@ -489,7 +490,10 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
                       fieldKey: 'amountMlCups-$day-$slot',
                       label: l10n.amountMlCups,
                       value: entry.fluidAmount,
-                      onChanged: (v) => _edit(() => entry.fluidAmount = v),
+                      // Stored with ASCII digits, whichever the patient
+                      // typed.
+                      onChanged: (v) =>
+                          _edit(() => entry.fluidAmount = toAsciiDigits(v)),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -527,7 +531,8 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
                       label: l10n.mlOrLeak,
                       value: entry.urineOutput,
                       enabled: !entry.cantMeasure,
-                      onChanged: (v) => _edit(() => entry.urineOutput = v),
+                      onChanged: (v) =>
+                          _edit(() => entry.urineOutput = toAsciiDigits(v)),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -599,7 +604,10 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
                                 Expanded(
                                   child: Text(
                                     entry.bladderSensation != null
-                                        ? '${l10n.code} ${entry.bladderSensation}'
+                                        ? localDigits(
+                                            context,
+                                            '${l10n.code} ${entry.bladderSensation}',
+                                          )
                                         : l10n.tapToSelect,
                                     style: GoogleFonts.poppins(
                                       fontSize: 12,
@@ -653,15 +661,21 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
     // The stored marker is a code ('BED' / 'WOKE'); show its label.
     if (marker != null) parts.add(marker == 'BED' ? l10n.bed : l10n.woke);
     if (entry.fluidAmount.isNotEmpty || entry.fluidType.isNotEmpty) {
-      parts.add('💧 ${entry.fluidAmount} ${entry.fluidType}'.trim());
+      // The volume in the locale's digits; the drink's name as typed.
+      parts.add(
+        '💧 ${localDigits(context, entry.fluidAmount)} ${entry.fluidType}'
+            .trim(),
+      );
     }
     if (entry.cantMeasure) {
       parts.add('🚽 ✓');
     } else if (entry.urineOutput.isNotEmpty) {
-      parts.add('🚽 ${entry.urineOutput}');
+      parts.add('🚽 ${localDigits(context, entry.urineOutput)}');
     }
     if (entry.bladderSensation != null) {
-      parts.add('${l10n.sensationAbbr}${entry.bladderSensation}');
+      parts.add(
+        localDigits(context, '${l10n.sensationAbbr}${entry.bladderSensation}'),
+      );
     }
     if (entry.pad) parts.add('🟦 ${l10n.pad}');
 

@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../locale/digits.dart';
 
 /// Teal gradient background container — used as the Scaffold body background.
 class GlassBackground extends StatelessWidget {
@@ -210,6 +211,9 @@ class GlassLabeledSlider extends StatelessWidget {
   /// "Please answer all questions" while the Next button worked fine.
   final bool isAnswered;
 
+  /// The value and scale-end labels. They hold computed numbers and
+  /// translated words, never anything the patient typed, so they are shown
+  /// in the locale's digits.
   final String currentLabel;
   final String minLabel;
   final String maxLabel;
@@ -284,7 +288,9 @@ class GlassLabeledSlider extends StatelessWidget {
   }
 
   Widget _buildValueBadge(BuildContext context) {
-    final displayText = currentLabel.isEmpty ? '--' : currentLabel;
+    final displayText = currentLabel.isEmpty
+        ? '--'
+        : localDigits(context, currentLabel);
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
       child: BackdropFilter(
@@ -352,7 +358,7 @@ class GlassLabeledSlider extends StatelessWidget {
         children: [
           Flexible(
             child: Text(
-              minLabel,
+              localDigits(context, minLabel),
               style: Theme.of(
                 context,
               ).textTheme.bodySmall?.copyWith(color: Colors.white70),
@@ -361,7 +367,7 @@ class GlassLabeledSlider extends StatelessWidget {
           ),
           Flexible(
             child: Text(
-              maxLabel,
+              localDigits(context, maxLabel),
               style: Theme.of(
                 context,
               ).textTheme.bodySmall?.copyWith(color: Colors.white70),

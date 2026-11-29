@@ -1,3 +1,4 @@
+import '../../../core/locale/digits.dart';
 import '../../../core/utils/supabase_row.dart';
 
 enum IPAQActivityLevel { low, moderate, high }
@@ -61,8 +62,11 @@ class IPAQModel {
 
   // Whole numbers only. This used to be `int.tryParse(raw) ?? 0`, which
   // stored "1.5" — or anything else it could not read — as 0 without a word.
+  //
+  // Kannada digits are read as the same numbers, so a patient on a Kannada
+  // keyboard can answer; the value stored is the plain int either way.
   static IpaqTimeInput _parseTime(String raw, int max) {
-    final text = raw.trim();
+    final text = toAsciiDigits(raw).trim();
     if (text.isEmpty) return const IpaqTimeInput.valid(0);
     final value = int.tryParse(text);
     if (value == null) {
