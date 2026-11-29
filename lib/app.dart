@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'core/locale/app_localizations_delegates.dart';
 import 'core/locale/locale_notifier.dart';
 import 'core/routing/redirect_policy.dart';
 import 'features/assessment/notifiers/assessment_summary_notifier.dart';
@@ -122,7 +123,8 @@ class _TelerehabAppState extends State<TelerehabApp> {
       onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
       theme: AppTheme.lightTheme,
       routerConfig: _router,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      // The generated delegates, except that Kannada shows Kannada digits.
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
     );
   }
