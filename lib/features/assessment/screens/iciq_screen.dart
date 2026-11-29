@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/locale/digits.dart';
 import '../../../core/theme/glass_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../dashboard/dashboard_notifier.dart';
@@ -491,7 +492,7 @@ class _ResultStep extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                notifier.score.toString(),
+                localDigits(context, notifier.score),
                 style: Theme.of(context).textTheme.displayMedium?.copyWith(
                   color: const Color(0xFF80CBC4),
                   fontWeight: FontWeight.w800,

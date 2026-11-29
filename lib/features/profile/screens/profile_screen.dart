@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../core/locale/digits.dart';
 import '../../../core/locale/locale_notifier.dart';
 import '../../auth/auth_notifier.dart';
 import '../../assessment/notifiers/assessment_summary_notifier.dart';
@@ -135,21 +136,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         label: l10n.weekLabel,
                         value: dashboard == null
                             ? '--'
-                            : '${dashboard.currentWeek}',
+                            : localDigits(context, dashboard.currentWeek),
                       ),
                       const SizedBox(width: 12),
                       _StatCard(
                         label: l10n.adherence,
                         value: dashboard == null
                             ? '--'
-                            : '${dashboard.adherencePercentage.toStringAsFixed(0)}%',
+                            : localDigits(
+                                context,
+                                '${dashboard.adherencePercentage.toStringAsFixed(0)}%',
+                              ),
                       ),
                       const SizedBox(width: 12),
                       _StatCard(
                         label: l10n.exercises,
                         value: dashboard == null
                             ? '--'
-                            : '${dashboard.exercisesCompletedThisWeek}',
+                            : localDigits(
+                                context,
+                                dashboard.exercisesCompletedThisWeek,
+                              ),
                       ),
                     ],
                   ),
@@ -181,7 +188,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         _InfoRow(
                           icon: Icons.cake_outlined,
                           label: l10n.age,
-                          value: displayAge?.toString() ?? l10n.notProvided,
+                          value: displayAge == null
+                              ? l10n.notProvided
+                              : localDigits(context, displayAge),
                         ),
                         _InfoRow(
                           icon: Icons.person_outline,
@@ -238,7 +247,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           label: l10n.symptomDuration,
                           value: profile == null
                               ? l10n.notProvided
-                              : '${profile.symptomDurationMonths} ${l10n.months}',
+                              : localDigits(
+                                  context,
+                                  '${profile.symptomDurationMonths} ${l10n.months}',
+                                ),
                         ),
                         _InfoRow(
                           icon: Icons.local_hospital_outlined,
@@ -258,17 +270,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         _InfoRow(
                           icon: Icons.height_outlined,
                           label: l10n.heightCm,
-                          value: _orNotProvided(
-                            _formatMeasurement(profile?.heightCm),
-                            l10n,
+                          value: localDigits(
+                            context,
+                            _orNotProvided(
+                              _formatMeasurement(profile?.heightCm),
+                              l10n,
+                            ),
                           ),
                         ),
                         _InfoRow(
                           icon: Icons.monitor_weight_outlined,
                           label: l10n.weightKg,
-                          value: _orNotProvided(
-                            _formatMeasurement(profile?.weightKg),
-                            l10n,
+                          value: localDigits(
+                            context,
+                            _orNotProvided(
+                              _formatMeasurement(profile?.weightKg),
+                              l10n,
+                            ),
                           ),
                         ),
                       ],
@@ -310,13 +328,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           _InfoRow(
                             icon: Icons.escalator_warning_outlined,
                             label: l10n.childrenAgesLabel,
-                            value: _orNotProvided(profile?.childrenAges, l10n),
+                            // Ages, so shown in the locale's digits like the
+                            // patient's own age above.
+                            value: localDigits(
+                              context,
+                              _orNotProvided(profile?.childrenAges, l10n),
+                            ),
                           ),
                           if (profile?.childbirthPainLevel != null)
                             _InfoRow(
                               icon: Icons.healing_outlined,
                               label: l10n.childbirthPain,
-                              value: '${profile!.childbirthPainLevel} / 10',
+                              value: localDigits(
+                                context,
+                                '${profile!.childbirthPainLevel} / 10',
+                              ),
                             ),
                         ],
                       ],

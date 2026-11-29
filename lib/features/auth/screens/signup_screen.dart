@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../../../core/locale/digits.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/calendar.dart';
 import '../../../l10n/app_localizations.dart';
@@ -204,7 +205,9 @@ class _SignupScreenState extends State<SignupScreen> {
                                       )
                                         DropdownMenuItem<int>(
                                           value: day,
-                                          child: Text(day.toString()),
+                                          child: Text(
+                                            localDigits(context, day),
+                                          ),
                                         ),
                                     ],
                                     onChanged: authNotifier.isLoading
@@ -264,7 +267,9 @@ class _SignupScreenState extends State<SignupScreen> {
                                       )
                                         DropdownMenuItem<int>(
                                           value: year,
-                                          child: Text(year.toString()),
+                                          child: Text(
+                                            localDigits(context, year),
+                                          ),
                                         ),
                                     ],
                                     onChanged: authNotifier.isLoading
@@ -331,7 +336,8 @@ class _SignupScreenState extends State<SignupScreen> {
       _nameController.text.trim(),
       email,
       _passwordController.text,
-      _phoneController.text.trim(),
+      // Stored with ASCII digits, whichever the patient typed.
+      toAsciiDigits(_phoneController.text.trim()),
       _ageFromDateOfBirth(_selectedDob!),
       dob: _selectedDob != null
           ? '${_selectedDob!.day.toString().padLeft(2, '0')}/${_selectedDob!.month.toString().padLeft(2, '0')}/${_selectedDob!.year}'

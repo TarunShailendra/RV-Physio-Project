@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:percent_indicator/circular_percent_indicator.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/locale/digits.dart';
 import '../../../core/theme/glass_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../dashboard/dashboard_notifier.dart';
@@ -351,7 +352,9 @@ class _QuestionPage extends StatelessWidget {
                       ),
                     ),
                     child: Text(
-                      _currentLabel.isEmpty ? '--' : _currentLabel,
+                      _currentLabel.isEmpty
+                          ? '--'
+                          : localDigits(context, _currentLabel),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         color: Colors.white,
                         fontWeight: FontWeight.w700,
@@ -622,7 +625,7 @@ class _IqolResultPage extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                score.toStringAsFixed(1),
+                localDigits(context, score.toStringAsFixed(1)),
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 32,

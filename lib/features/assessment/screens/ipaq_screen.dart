@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/locale/digits.dart';
 import '../../../core/theme/glass_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../dashboard/dashboard_notifier.dart';
@@ -561,7 +562,8 @@ class _IpaqResultStep extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              '${l10n.totalMetMinutes}: ${notifier.model.totalMetMinutes.toStringAsFixed(1)}',
+              '${l10n.totalMetMinutes}: '
+              '${localDigits(context, notifier.model.totalMetMinutes.toStringAsFixed(1))}',
               style: const TextStyle(color: Colors.white70, fontSize: 14),
             ),
           ],

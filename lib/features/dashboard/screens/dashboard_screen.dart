@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/locale/digits.dart';
 import '../../../core/theme/glass_theme.dart';
 import '../../../core/widgets/app_bottom_navigation.dart';
 import '../../../l10n/app_localizations.dart';
@@ -131,8 +132,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         Expanded(
                           child: _StatCard(
                             label: l10n.adherence,
-                            value:
-                                '${data.adherencePercentage.toStringAsFixed(0)}%',
+                            value: localDigits(
+                              context,
+                              '${data.adherencePercentage.toStringAsFixed(0)}%',
+                            ),
                             icon: Icons.trending_up,
                           ),
                         ),
@@ -358,6 +361,27 @@ class _WeeklyAdherenceChart extends StatelessWidget {
                   ),
                 ),
                 borderData: FlBorderData(show: false),
+                // fl_chart's own tooltip, with its digits in the locale's.
+                barTouchData: BarTouchData(
+                  touchTooltipData: BarTouchTooltipData(
+                    getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                      final item = defaultBarTooltipItem(
+                        group,
+                        groupIndex,
+                        rod,
+                        rodIndex,
+                      );
+                      if (item == null) return null;
+                      return BarTooltipItem(
+                        localDigits(context, item.text),
+                        item.textStyle,
+                        textAlign: item.textAlign,
+                        textDirection: item.textDirection,
+                        children: item.children,
+                      );
+                    },
+                  ),
+                ),
                 titlesData: FlTitlesData(
                   topTitles: const AxisTitles(
                     sideTitles: SideTitles(showTitles: false),
@@ -372,7 +396,7 @@ class _WeeklyAdherenceChart extends StatelessWidget {
                       interval: 25,
                       getTitlesWidget: (value, meta) {
                         return Text(
-                          '${value.toInt()}%',
+                          localDigits(context, '${value.toInt()}%'),
                           style: const TextStyle(
                             color: Colors.white54,
                             fontSize: 11,

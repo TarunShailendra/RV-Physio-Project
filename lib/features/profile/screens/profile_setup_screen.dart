@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/locale/digits.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/auth_notifier.dart';
@@ -259,7 +260,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                           child: Text(
                             _dateOfBirth == null
                                 ? l10n.notProvided
-                                : _formatDob(_dateOfBirth!),
+                                : localDigits(
+                                    context,
+                                    _formatDob(_dateOfBirth!),
+                                  ),
                           ),
                         ),
                       ),
@@ -534,7 +538,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     // The form owns these now. Falling back to the session user kept a stale
     // null in play whenever the profile row had lost its date of birth.
     final parsedDob = _dateOfBirth ?? currentUser.dateOfBirth;
-    final phone = _phoneController.text.trim();
+    // Stored with ASCII digits, whichever the patient typed.
+    final phone = toAsciiDigits(_phoneController.text.trim());
 
     // Map selected key back to English value for storage
     final incontinenceTypeValue = _getEnglishIncontinenceType(
@@ -545,7 +550,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     // Switching children off hides them but kept their values, which were
     // then saved as if answered.
     final hasChildren = _hasChildren == true;
-    final childrenAges = _childrenAgesController.text.trim();
+    final childrenAges = toAsciiDigits(_childrenAgesController.text.trim());
 
     final profileNotifier = context.read<ProfileNotifier>();
     final loaded = profileNotifier.profile;
@@ -560,7 +565,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       city: _cityController.text.trim(),
       occupation: _occupationController.text.trim(),
       incontinenceType: incontinenceTypeValue,
-      symptomDurationMonths: int.parse(_symptomDurationController.text.trim()),
+      // The validator has refused anything unreadable by now.
+      symptomDurationMonths: parseSymptomDuration(
+        _symptomDurationController.text,
+      )!,
       hasSoughtTreatment: _hasSoughtTreatment,
       fullName: _fullNameController.text.trim(),
       phone: phone.isEmpty ? currentUser.phone : phone,

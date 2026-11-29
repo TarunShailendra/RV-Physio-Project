@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/locale/digits.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../content/exercise_content.dart';
@@ -192,7 +193,7 @@ class _ExerciseDetailState extends State<_ExerciseDetail> {
                   SizedBox(
                     width: 24,
                     child: Text(
-                      '${i + 1}.',
+                      localDigits(context, '${i + 1}.'),
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
@@ -332,17 +333,27 @@ class _Timer extends StatelessWidget {
               // the readout shows a dash rather than a number that stands still.
               ValueListenableBuilder<int>(
                 valueListenable: notifier.secondsRemaining,
-                builder: (context, seconds, _) => Text(
-                  isMoving ? '–' : l10n.seconds(seconds),
-                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                    color: AppTheme.primaryColor,
-                    fontWeight: FontWeight.w700,
+                // Scaled down to one line: the Kannada readout,
+                // "೧೦ ಸೆಕೆಂಡುಗಳು", is wider than the circle and wrapped
+                // until the column overflowed it.
+                builder: (context, seconds, _) => FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    isMoving ? '–' : l10n.seconds(seconds),
+                    maxLines: 1,
+                    style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                      color: AppTheme.primaryColor,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
               if (notifier.currentRep > 0 && session.reps != null)
                 Text(
-                  '${notifier.currentRep} / ${session.reps}',
+                  localDigits(
+                    context,
+                    '${notifier.currentRep} / ${session.reps}',
+                  ),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               // Most items are "reps x sets", and the rep count restarts each
