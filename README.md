@@ -1,190 +1,225 @@
-# TeleRehab App
+# RV Physio
 
-A Flutter-based telerehabilitation platform designed to support pelvic floor and postpartum physiotherapy. Built on a Supabase backend, the application guides patients through a clinically structured protocol — encompassing validated intake assessments, a supervised 7-day exercise programme, and outcome-based reassessment — with all data persisted and restored across sessions.
-
----
-
-## Table of Contents
-
-- [Features](#features)
-- [Tech Stack](#tech-stack)
-- [Getting Started](#getting-started)
-- [Project Structure](#project-structure)
-- [Assessment Flow](#assessment-flow)
-- [Changelog](#changelog)
-- [Roadmap](#roadmap)
-- [Contributing](#contributing)
-- [License](#license)
+A Flutter app that guides women with urinary incontinence through an 8-week,
+home-based pelvic floor exercise programme. Patients fill in three standard
+questionnaires, get a programme matched to their answers, follow animated
+exercise videos with a built-in timer, and keep a bladder diary. Everything is
+saved to Supabase. The app is in English and Kannada.
 
 ---
 
-## Features
+**Why it exists:** pelvic floor muscle training works, but patients doing it
+alone at home don't know if they're doing it right, and don't stick with it.
+The app gives them a programme sized to their condition, shows every exercise,
+times every hold, and records what they actually did, so a physiotherapist
+can follow their progress.
 
-- **Authenticated access** — Only the sign-in and sign-up screens are reachable without a session. Every other route, including all six questionnaire paths, requires a signed-in patient; the guard re-runs on sign-in, sign-out and protocol progress
-- **Clinically gated assessment flow** — Patients progress through a sequenced set of validated questionnaires, with each stage unlocking only upon completion of its prerequisite:
-  - **ICIQ** (International Consultation on Incontinence Questionnaire) — entry point; always accessible
-  - **IPAQ** (International Physical Activity Questionnaire) — unlocked after ICIQ completion
-  - **IQOL** (Incontinence Quality of Life) — unlocked after ICIQ + IPAQ, a completed exercise week, and seven elapsed days since the protocol began
-- **Exercise protocol tracking** — Records exercise logs to Supabase (`exercise_logs`), derives the protocol start date from the earliest completed session, cues each repetition's hold and rest, and gates I-QOL eligibility on both completion and elapsed time
-- **Assessment-driven start week** — ICIQ severity, IPAQ activity level and I-QOL score select the week a patient begins at, so a milder, more active patient skips the beginner weeks
-- **Bladder diary** — Three days of entries kept on the device as they are typed and restored on reopen, then submitted to Supabase. A failed submission says so and keeps the entries rather than reporting success
-- **Route-level access control** — A single policy in `lib/core/routing/redirect_policy.dart` decides every route, evaluated as authentication first and the assessment sequence second
-- **Session persistence** — Assessment results and exercise progress are restored from Supabase on startup and login, ensuring continuity across sessions
-- **Profile management** — Patient profiles are persisted to Supabase with conditional fields (e.g. pain-level input displayed only when clinically indicated)
-- **Authentication** — Email and password. A real address is required: password reset and confirmation depend on it
-- **Bilingual** — English and Kannada throughout, with an in-app language picker on the profile screen
-- **Education module** — In-app educational content gated to appropriately progressed patients
+**Status:** a working pilot. All features below are built and tested. See
+[section 8](#8-before-a-public-release) for what's left before a public
+release.
 
 ---
 
-## Tech Stack
+## 1. Run it
 
-| Layer            | Technology                                                   |
-|------------------|--------------------------------------------------------------|
-| Framework        | [Flutter](https://flutter.dev/) (stable channel)            |
-| Routing          | [GoRouter](https://pub.dev/packages/go_router)              |
-| State Management | [Provider](https://pub.dev/packages/provider)               |
-| UI               | Material 3 — custom teal theme with glassmorphism accents   |
-| Backend          | [Supabase](https://supabase.com/) (Auth + PostgreSQL)       |
+**First time? Follow [docs/SETUP.md](docs/SETUP.md).** It goes step by step
+from installing Flutter to running on Chrome, Android, iPhone or Windows,
+including setting up your own Supabase database.
 
----
+Already set up:
 
-## Getting Started
+```bash
+flutter pub get
+flutter run -d chrome --web-port 3000 --dart-define-from-file=supabase.env.json
+```
 
-### Prerequisites
-
-- [Flutter SDK](https://docs.flutter.dev/get-started/install) — stable channel recommended
-- A configured [Supabase](https://supabase.com/) project (URL and anon key required)
-
-### Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/TarunShailendra/RV-Physio-Project.git
-   cd RV-Physio-Project
-   ```
-
-2. **Install dependencies**
-   ```bash
-   flutter pub get
-   ```
-
-3. **Configure Supabase credentials**
-   Credentials are supplied at build time and are not committed. Copy the
-   example file and fill it in:
-   ```bash
-   cp supabase.env.example.json supabase.env.json
-   ```
-   `supabase.env.json` is gitignored.
-
-4. **Apply database migrations**
-   ```bash
-   # Using the Supabase CLI
-   supabase db push
-   ```
-   Migration files are located in `supabase/migrations/` and cover every table
-   the app reads or writes. They are idempotent, so they are safe to re-run.
-
-   Pushing to a project whose migration history predates these files may need
-   `supabase db push --include-all`, because `20260525082000_create_profiles.sql`
-   is dated before an existing migration that alters the table it creates.
-
-5. **Run the application**
-   ```bash
-   ./run.sh          # macOS / Linux, defaults to Chrome
-   .un.ps1         # Windows PowerShell
-   ```
-   Any extra arguments pass straight through, so `./run.sh -d windows` works.
-
-   These wrappers exist because the credentials must be supplied at build
-   time. A bare `flutter run` starts without them and `main.dart` throws
-   `Bad state: Missing Supabase credentials` — the same trap catches everyone
-   once. To run Flutter directly, pass the flag yourself:
-   ```bash
-   flutter run -d chrome --dart-define-from-file=supabase.env.json
-   ```
-   VS Code users can also press F5; `.vscode/launch.json` passes the flag.
-
-6. **Run the tests**
-   ```bash
-   flutter test
-   ```
+`supabase.env.json` holds the database URL and key. It is gitignored: never
+commit it. To test every flow by hand, follow **[TESTING.md](TESTING.md)**.
 
 ---
 
-## Project Structure
+## 2. What a patient does
+
+```
+Sign up → Profile → ICIQ → IPAQ → Exercise programme (8 weeks) → I-QOL after week 1
+                                         │
+                       Dashboard · Bladder diary · Education
+```
+
+| Step | Screen | What happens |
+|---|---|---|
+| 1 | Sign up / Log in | Email and password. A new patient goes on to profile setup. |
+| 2 | Profile setup | Name, date of birth, health history. Required before anything else. |
+| 3 | **ICIQ-UI SF** | Leak frequency, amount and impact give a score from 0 to 21, banded as mild (0–7), moderate (8–14) or severe (15–21). |
+| 4 | **IPAQ** | Physical activity gives a MET total, banded as low, moderate or high. |
+| 5 | Exercise | The ICIQ band and IPAQ level pick 1 of 7 programmes. Each day is a checklist; each exercise has a video, instructions and a timer. Finishing a week unlocks the next. |
+| 6 | **I-QOL** | Quality-of-life questionnaire, opened once week 1 is complete. |
+| — | Dashboard | Adherence, the current week and scores. |
+| — | Bladder diary | Three days of fluid intake, voids and leaks. |
+| — | Education | Six short articles. |
+
+**Who can see which screen** is decided in one place:
+`lib/core/routing/redirect_policy.dart`. It checks, in order: signed in? →
+profile done? → ICIQ done? → IPAQ done? → I-QOL due?
+
+---
+
+## 3. Folder map
 
 ```
 lib/
-├── app.dart                    # App entry point; GoRouter configuration and redirect logic
-├── screens/
-│   ├── assessment_screen.dart  # Assessment flow UI with lock/completed status tiles
-│   ├── exercise_screen.dart    # Exercise protocol UI and progress display
-│   ├── dashboard_screen.dart   # Patient dashboard with progress-aware state
-│   ├── bladder_diary_screen.dart
-│   └── profile_screen.dart
-├── providers/
-│   └── exercise_notifier.dart  # Protocol start date tracking and IQOL eligibility logic
-├── models/                     # Data models (assessment payloads, profile, exercise logs)
-└── services/                   # Supabase service layer (auth, CRUD operations)
+  main.dart            Starts Supabase, creates every notifier, wires sign-in/sign-out
+  app.dart             Routes (GoRouter) and theme
+  core/
+    routing/           redirect_policy.dart — who may go where
+    locale/            English / Kannada switch (saved on the device)
+    theme/             Colours, glass-style widgets
+    widgets/           Bottom navigation bar
+    utils/             Small helpers (dates, reading Supabase rows)
+  features/            One folder per part of the app
+    auth/              Login, sign-up, session, error messages
+    profile/           Profile setup, profile page, validation
+    assessment/        ICIQ, IPAQ, I-QOL screens, scoring models, results loader
+    exercise/          The programme (see below)
+    dashboard/         Progress and adherence
+    bladder_diary/     Diary screen and the on-device draft
+    education/         Articles
+    reassessment/      Placeholder for the end-of-programme reassessment
+  l10n/                app_en.arb and app_kn.arb, every on-screen string in both languages
 
-supabase/
-└── migrations/                 # Versioned database schema and migration files
+assets/videos/         20 exercise demonstration videos (MP4, about 1.4 MB in all)
+supabase/schema.sql    The whole database in one file (use this for a new project)
+supabase/migrations/   The history of database changes, in order
+tool/                  Python scripts that generate code and videos (section 5)
+test/                  Automated tests (340), plus fakes in test/support/
+docs/superpowers/      Design notes and plans for the protocol and video work
 ```
 
+Each feature follows the same pattern:
+- **models/** hold the data and the scoring.
+- **a notifier** holds the state and talks to Supabase.
+- **screens/** show it.
+
+State is shared with [Provider](https://pub.dev/packages/provider).
+
+### The exercise feature
+
+| File | Job |
+|---|---|
+| `protocols/protocol_tables.dart` | The 7 programmes, week by week. **Generated, do not edit.** |
+| `protocols/protocol_lookup.dart` | ICIQ band + IPAQ level → programme |
+| `protocols/exercise_catalogue.dart` | The 16 exercises |
+| `content/exercise_content.dart` | Written steps, do's and don'ts for each exercise |
+| `exercise_notifier.dart` | Builds each week, runs the rep timer, saves completed items |
+| `exercise_log_store.dart` | Reads and writes `exercise_logs` (swapped for a fake in tests) |
+| `protocol_adoption.dart` | Switches the patient onto their programme once their results load |
+| `videos/` | Which video belongs to which exercise, and the playback timings |
+| `screens/` | The day checklist, the exercise sheet and the video player |
+
+Progress is stored as rows of completed items (week, day, item number). The
+weekly plan is rebuilt from those rows, so a restart or a programme change
+never loses ticks.
+
 ---
 
-## Assessment Flow
+## 4. Database (Supabase)
 
-The application enforces a strict clinical progression via route-level guards:
+| Table | Holds |
+|---|---|
+| `profiles` | One row per patient, created automatically on sign-up |
+| `iciq_results`, `ipaq_results`, `iqol_results` | One row per questionnaire taken; the newest counts |
+| `exercise_logs` | One row per completed exercise item (unique per patient, week, day and item) |
+| `bladder_diaries` | Diary entries, stored as JSON |
 
+- **Access rules:** every table only lets a patient read, add and update
+  their own rows. There are no deletes.
+- **Scores are computed by the database.** `iciq_score`, `severity`,
+  `total_met`, `activity_level` and `iqol_score` are generated columns: the
+  app writes the answers, and Postgres works out the totals.
+- **New database:** run [`supabase/schema.sql`](supabase/schema.sql) once in
+  the SQL Editor (see [docs/SETUP.md](docs/SETUP.md), step 3). The
+  `migrations/` folder is the change history and does not rebuild everything
+  on its own.
+- **Changing the schema:** add a new file to `supabase/migrations/`, run
+  `supabase db push --linked`, **and** update `schema.sql` to match. Never edit
+  a migration that has already been applied.
+
+---
+
+## 5. Generated files
+
+Two things are produced by scripts. Change the source and re-run the script;
+never hand-edit the output.
+
+| Output | Source | Command |
+|---|---|---|
+| `protocol_tables.dart` | `App protocols with description.docx` | `python tool/parse_protocols.py` then `python tool/generate_protocol_tables.py` |
+| `assets/videos/*.mp4` and `videos/exercise_videos.g.dart` | `tool/exercise_videos/exercises/*.py` | `python tool/exercise_videos/render.py` (needs `pip install pillow imageio-ffmpeg`) |
+
+`python tool/exercise_videos/contact_sheet.py` makes a picture of key frames
+from every video, for checking them at a glance.
+
+---
+
+## 6. Tests
+
+```bash
+flutter analyze    # must say "No issues found"
+flutter test       # must say "All tests passed"
 ```
-ICIQ  ──►  IPAQ  ──►  7-Day Exercise Protocol  ──►  IQOL (Reassessment)
- ▲
- │
-Always accessible (entry point)
-```
 
-| Stage                  | Prerequisite                        | Gates Access To                                          |
-|------------------------|-------------------------------------|----------------------------------------------------------|
-| ICIQ                   | None                                | IPAQ                                                     |
-| IPAQ                   | ICIQ completed                      | Dashboard, Exercise, Bladder Diary, Education            |
-| 7-Day Exercise Protocol| ICIQ + IPAQ completed               | IQOL availability                                        |
-| IQOL                   | ICIQ + IPAQ + 7-day protocol elapsed| Reassessment and outcome tracking                        |
+Run both before every commit. Tests never touch the real database: they use
+the fakes in `test/support/`.
 
 ---
 
-## Changelog
+## 7. Contributing
 
-### Recent Updates
+### How we work
 
-- **Supabase persistence for assessments** — ICIQ, IPAQ, and IQOL results are now inserted/upserted to Supabase with corrected schema-aligned payloads; completed assessment state is restored on startup and login
-- **Exercise log persistence** — Daily exercise progress is loaded from and upserted to the `exercise_logs` table; dashboard state updates dynamically based on completed exercise days
-- **Bladder diary persistence** — Diary entries are fully saved to and loaded from Supabase
-- **Profile enhancements** — Optional gender field added to the profile model and persisted accordingly
-- **Assessment query fix** — `checkCompletedAssessments()` corrected to use `limit(1)` for accurate single-record retrieval
-- **iOS and static analysis fixes** — Resolved iOS-specific build issues and addressed Flutter analyzer warnings
-- **Merge conflict resolution** — Conflicts resolved while preserving local UI rewrites
-- **Navigation improvements** — Updated navigation flows across assessment and exercise screens; back buttons migrated to `context.pop()`
-- **UI and model refinements** — Multiple updates across the dashboard, profile, assessment, exercise, and bladder diary modules
+1. Branch off `master` (`git checkout -b my-change`). Never commit to
+   `master` directly.
+2. Write a failing test first, then the fix or feature.
+3. `flutter analyze` and `flutter test` must both pass before every commit.
+4. Push the branch and open a pull request to `master`.
+
+### Things that aren't obvious from the code
+
+- **ICIQ bands are deliberately not the published ones.** The app uses
+  0–7 / 8–14 / 15–21 to map onto the protocol document's three severity
+  levels. See `docs/superpowers/specs/2026-09-15-exercise-protocols-design.md`.
+- **The protocol document is the source of truth.** Programmes, reps, holds
+  and the written instructions come from *App protocols with
+  description.docx*. Where the app and the document disagree, the document
+  wins.
+- **A "day" is a programme day, not a calendar day.** Nothing in the app is
+  locked by the calendar; weeks unlock by completing the previous week.
+- **Exercise videos contain no text,** so they work in both languages. Labels
+  and counters come from the app.
+- **Every patient-data notifier must be reset on sign-out.** If you add one,
+  add its `reset` to `onSessionEnded` in `main.dart`. Otherwise the next person
+  on the device sees the previous patient's data.
+
+### Common changes
+
+| I want to… | Do this |
+|---|---|
+| Add or change on-screen text | Add the key to **both** `lib/l10n/app_en.arb` and `app_kn.arb`, run `flutter gen-l10n`, then use `AppLocalizations.of(context)!.yourKey`. Never hard-code English. |
+| Change a programme (reps, holds, days) | Edit the protocol document, then re-run the two scripts in section 5. `test/protocol_tables_test.dart` checks the result. |
+| Change an exercise's written steps | `lib/features/exercise/content/exercise_content.dart` |
+| Change an exercise video | Edit its file in `tool/exercise_videos/exercises/`, re-render (section 5), and check the contact sheet |
+| Add a screen | Add it under its feature's `screens/`, register the path in `lib/app.dart`, and decide in `redirect_policy.dart` who may see it |
+| Change the database | See section 4: a new migration **and** an update to `schema.sql` |
 
 ---
 
-## Roadmap
+## 8. Before a public release
 
-- [ ] Admin login and role-based access control
-- [ ] "Change email" functionality for authenticated users
-- [ ] Extended outcome tracking and clinical reporting views
-- [ ] Offline mode with local-first sync
-
----
-
-## Contributing
-
-Contributions are welcome. Please open an issue to discuss any significant changes prior to submitting a pull request. For bug reports, include steps to reproduce and relevant logs.
-
----
-
-## License
-
-This project is licensed under the [MIT License](LICENSE).
+Still to do:
+- **Release identity:** set the app id (still `com.example.telerehab_app`) and a release signing key.
+- **Required features:** in-app account deletion, a privacy policy with
+  consent, and "forgot password".
+- **Supabase setup:** custom SMTP for emails, and a paid plan for backups and no pausing.
+- **Reviews:** a physiotherapist approves the videos and instructions; a
+  Kannada speaker reviews the translations.
+- **Monitoring:** crash reporting, and running the tests automatically on every push.

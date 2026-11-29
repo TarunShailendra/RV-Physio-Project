@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/locale/digits.dart';
 import '../../../core/theme/glass_theme.dart';
 import '../../../core/widgets/app_bottom_navigation.dart';
 import '../../../l10n/app_localizations.dart';
@@ -18,19 +19,61 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
+  late final AssessmentSummaryNotifier _summary;
+
+  /// What the last load was for. The summary notifies for things the
+  /// dashboard does not show, such as the I-QOL, and those need no reload.
+  String? _loadedFor;
+
+  String get _summaryKey =>
+      '${_summary.assessmentsLoaded}|${_summary.protocol.id}|'
+      '${_summary.iciq?.iciqScore}';
+
   @override
   void initState() {
     super.initState();
+    _summary = context.read<AssessmentSummaryNotifier>();
+    // The first load can run before the questionnaires arrive, on the severe
+    // fallback, and it used to be the only one: the dashboard then measured
+    // the patient against a protocol that was not theirs until they left the
+    // screen and came back.
+    _summary.addListener(_reloadIfChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      // Hand the recommendation and the intake score straight in. Every
-      // assessment screen calls applyAssessmentSummary before this notifier
-      // has any data, so passing them here is what actually makes them land.
-      final summary = context.read<AssessmentSummaryNotifier>();
-      context.read<DashboardNotifier>().loadDashboard(
-        protocol: summary.protocol,
-        iciqScorePre: summary.iciq?.iciqScore,
-      );
+      // A load that failed at sign-in — an offline launch — is not retried
+      // by anything else, and until it works the dashboard measures the
+      // patient against the severe fallback. A retry that lands reloads the
+      // dashboard through _reloadIfChanged.
+      _summary.retryLoadIfFailed();
+      _load();
     });
+  }
+
+  /// The Retry button: the connection is presumably back for both.
+  void _retry() {
+    _summary.retryLoadIfFailed();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _summary.removeListener(_reloadIfChanged);
+    super.dispose();
+  }
+
+  void _reloadIfChanged() {
+    if (_loadedFor != null && _summaryKey != _loadedFor) _load();
+  }
+
+  void _load() {
+    if (!mounted) return;
+    _loadedFor = _summaryKey;
+    // Hand the protocol and the intake score straight in. Every assessment
+    // screen calls applyAssessmentSummary before this notifier has any data,
+    // so passing them here is what actually makes them land.
+    context.read<DashboardNotifier>().loadDashboard(
+      protocol: _summary.protocol,
+      iciqScorePre: _summary.iciq?.iciqScore,
+    );
   }
 
   @override
@@ -46,10 +89,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
         foregroundColor: Colors.white,
       ),
       bottomNavigationBar: const AppBottomNavigation(),
-      body: data == null && notifier.isLoading
-          ? const Center(child: CircularProgressIndicator())
+      // Only a load that actually failed is reported as one. isLoading starts
+      // false, so keying the message on missing data alone flashed it for a
+      // frame on every first visit.
+      body: data == null && notifier.loadFailed && !notifier.isLoading
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(l10n.dashboardLoadFailed, textAlign: TextAlign.center),
+                    const SizedBox(height: 12),
+                    FilledButton(onPressed: _retry, child: Text(l10n.retry)),
+                  ],
+                ),
+              ),
+            )
           : data == null
-          ? const Center(child: Text('Failed to load dashboard'))
+          ? const Center(child: CircularProgressIndicator())
           : GlassBackground(
               child: SafeArea(
                 child: ListView(
@@ -62,8 +120,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         Expanded(
                           child: _StatCard(
                             label: l10n.thisWeek,
-                            value:
-                                '${data.exercisesCompletedThisWeek}/${data.exercisesTargetThisWeek} ${l10n.exercises}',
+                            // Both numbers count days, not exercises.
+                            value: l10n.daysOfTotal(
+                              data.exercisesCompletedThisWeek,
+                              data.exercisesTargetThisWeek,
+                            ),
                             icon: Icons.fitness_center,
                           ),
                         ),
@@ -71,8 +132,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         Expanded(
                           child: _StatCard(
                             label: l10n.adherence,
-                            value:
-                                '${data.adherencePercentage.toStringAsFixed(0)}%',
+                            value: localDigits(
+                              context,
+                              '${data.adherencePercentage.toStringAsFixed(0)}%',
+                            ),
                             icon: Icons.trending_up,
                           ),
                         ),
@@ -298,6 +361,27 @@ class _WeeklyAdherenceChart extends StatelessWidget {
                   ),
                 ),
                 borderData: FlBorderData(show: false),
+                // fl_chart's own tooltip, with its digits in the locale's.
+                barTouchData: BarTouchData(
+                  touchTooltipData: BarTouchTooltipData(
+                    getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                      final item = defaultBarTooltipItem(
+                        group,
+                        groupIndex,
+                        rod,
+                        rodIndex,
+                      );
+                      if (item == null) return null;
+                      return BarTooltipItem(
+                        localDigits(context, item.text),
+                        item.textStyle,
+                        textAlign: item.textAlign,
+                        textDirection: item.textDirection,
+                        children: item.children,
+                      );
+                    },
+                  ),
+                ),
                 titlesData: FlTitlesData(
                   topTitles: const AxisTitles(
                     sideTitles: SideTitles(showTitles: false),
@@ -312,7 +396,7 @@ class _WeeklyAdherenceChart extends StatelessWidget {
                       interval: 25,
                       getTitlesWidget: (value, meta) {
                         return Text(
-                          '${value.toInt()}%',
+                          localDigits(context, '${value.toInt()}%'),
                           style: const TextStyle(
                             color: Colors.white54,
                             fontSize: 11,

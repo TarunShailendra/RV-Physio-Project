@@ -27,6 +27,10 @@ class IqolNotifier extends ChangeNotifier {
     model = model.copyWith(
       durationYears: durationYears,
       durationMonths: durationMonths,
+      // Moving either duration slider answers the question, 0 included.
+      durationAnswered: durationYears != null || durationMonths != null
+          ? true
+          : null,
       severity: severity,
       stressLeak: stressLeak,
       urgeLeak: urgeLeak,

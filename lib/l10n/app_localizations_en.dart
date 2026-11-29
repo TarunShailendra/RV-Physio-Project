@@ -853,7 +853,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String assessmentStep(Object step, Object total) {
-    return 'Step $step of $total';
+    return 'Question $step of $total';
   }
 
   @override
@@ -1191,4 +1191,94 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get returnToStart => 'Return to start';
+
+  @override
+  String get exerciseSaveFailed =>
+      'This exercise could not be saved. Please check your connection and try again.';
+
+  @override
+  String get exerciseProgressLoadFailed =>
+      'Could not load your exercise progress. Please check your connection and try again.';
+
+  @override
+  String daysOfTotal(int done, int total) {
+    return '$done/$total days';
+  }
+
+  @override
+  String setOfTotal(int current, int total) {
+    return 'Set $current / $total';
+  }
+
+  @override
+  String get confirmEmailTitle => 'Confirm your email';
+
+  @override
+  String confirmEmailMessage(String email) {
+    return 'We have sent a confirmation link to $email. Open it to confirm your account, then log in.';
+  }
+
+  @override
+  String get emailNotConfirmed =>
+      'Please confirm your email address first. Open the link we sent you, then log in.';
+
+  @override
+  String get weakPassword =>
+      'That password is too easy to guess. Please choose a stronger one.';
+
+  @override
+  String get tooManyAttempts =>
+      'Too many attempts. Please wait a few minutes and try again.';
+
+  @override
+  String get durationOutOfRange => 'Enter a number of months from 0 to 1200';
+
+  @override
+  String get enterValidNumber => 'Enter a number, for example 62.5';
+
+  @override
+  String get heightOutOfRange => 'Enter a height from 50 to 250 cm';
+
+  @override
+  String get weightOutOfRange => 'Enter a weight from 20 to 300 kg';
+
+  @override
+  String get profileLoadFailed => 'We could not load your profile.';
+
+  @override
+  String get assessmentLoadFailed =>
+      'We could not load your questionnaire results. Check your connection and try again.';
+
+  @override
+  String get exercisePlanNeedsAssessments =>
+      'We could not load your questionnaire results, so your exercise plan cannot be shown yet. Check your connection and try again.';
+
+  @override
+  String get ipaqWalkingExamples =>
+      'Examples: walking for transport, work, or recreation.';
+
+  @override
+  String get ipaqModerateExamples =>
+      'Examples: brisk cycling, cleaning, gardening, or swimming.';
+
+  @override
+  String get ipaqVigorousExamples =>
+      'Examples: running, aerobics, heavy lifting, or fast cycling.';
+
+  @override
+  String iqolItemScore(int value) {
+    return 'Score: $value / 5';
+  }
+
+  @override
+  String get ipaqWholeNumber => 'Enter a whole number, for example 30';
+
+  @override
+  String get ipaqHoursRange => 'Enter hours from 0 to 16';
+
+  @override
+  String get ipaqMinutesRange => 'Enter minutes from 0 to 59';
+
+  @override
+  String get iqolLessThanAMonth => 'Less than a month';
 }

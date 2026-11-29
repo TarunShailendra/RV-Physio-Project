@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -43,6 +45,15 @@ Map<String, dynamic> buildProfileUpsertRow(
     'gender': p.gender,
   };
 
+  // The childbirth answers belong to a patient with children. Written for
+  // anyone else they are stale answers from before has_children was turned
+  // off, so they are cleared rather than kept.
+  if (p.hasChildren != true) {
+    row['delivery_type'] = null;
+    row['children_ages'] = null;
+    row['childbirth_pain_level'] = null;
+  }
+
   // Signup owns full_name, phone, email and date_of_birth; profile setup only
   // passes them back through. Sending them as null would blank out what
   // signup wrote, which is how patients ended up with no phone number and no
@@ -55,12 +66,48 @@ Map<String, dynamic> buildProfileUpsertRow(
   return row;
 }
 
+/// Why the last profile load or save failed, so the screen can say something
+/// a patient can act on. [ProfileNotifier.errorMessage] used to go straight
+/// to a snackbar, which put Postgres codes and RLS policy names in front of
+/// patients.
+enum ProfileFailure { none, network, unknown }
+
 class ProfileNotifier extends ChangeNotifier {
   SupabaseClient get _supabase => Supabase.instance.client;
 
   ProfileModel? profile;
   bool isLoading = false;
+
+  /// The raw error, for logs only. Show [failure] instead.
   String? errorMessage;
+
+  /// Kind of the last failure, or [ProfileFailure.none].
+  ProfileFailure failure = ProfileFailure.none;
+
+  /// True when the last [loadProfile] failed, as opposed to finding no row.
+  /// Screens need to tell those apart: one is worth retrying, and showing
+  /// "Not provided" for every field after a failed load misled patients.
+  bool loadFailed = false;
+
+  @visibleForTesting
+  static ProfileFailure classify(Object error) {
+    final text = error.toString().toLowerCase();
+    if (error is TimeoutException ||
+        text.contains('socket') ||
+        text.contains('failed host lookup') ||
+        text.contains('clientexception') ||
+        text.contains('connection') ||
+        text.contains('timeout')) {
+      return ProfileFailure.network;
+    }
+    return ProfileFailure.unknown;
+  }
+
+  void _fail(Object error) {
+    debugPrint('profile request failed: $error');
+    errorMessage = error.toString();
+    failure = classify(error);
+  }
 
   /// Clears the loaded profile. Called when the session ends so the next
   /// patient to sign in on this device does not see the previous one's data.
@@ -68,6 +115,8 @@ class ProfileNotifier extends ChangeNotifier {
     profile = null;
     isLoading = false;
     errorMessage = null;
+    failure = ProfileFailure.none;
+    loadFailed = false;
     notifyListeners();
   }
 
@@ -77,6 +126,8 @@ class ProfileNotifier extends ChangeNotifier {
 
     isLoading = true;
     errorMessage = null;
+    failure = ProfileFailure.none;
+    loadFailed = false;
     notifyListeners();
 
     try {
@@ -89,7 +140,8 @@ class ProfileNotifier extends ChangeNotifier {
           .maybeSingle();
       profile = row == null ? null : ProfileModel.fromJson(row);
     } catch (e) {
-      errorMessage = e.toString();
+      _fail(e);
+      loadFailed = true;
     } finally {
       isLoading = false;
       notifyListeners();
@@ -99,10 +151,15 @@ class ProfileNotifier extends ChangeNotifier {
   Future<void> saveProfile(ProfileModel p) async {
     isLoading = true;
     errorMessage = null;
+    failure = ProfileFailure.none;
     notifyListeners();
 
     try {
-      final completedAt = p.profileCompletedAt ?? DateTime.now();
+      // Kept from the first completion when it is known, so an edit does not
+      // move it. Falls back to what was loaded for this patient, then to now.
+      final loaded = profile?.userId == p.userId ? profile : null;
+      final completedAt =
+          p.profileCompletedAt ?? loaded?.profileCompletedAt ?? DateTime.now();
       final row = buildProfileUpsertRow(p, completedAt);
 
       await _supabase.from('profiles').upsert(row, onConflict: 'id');
@@ -130,7 +187,7 @@ class ProfileNotifier extends ChangeNotifier {
         gender: p.gender,
       );
     } catch (e) {
-      errorMessage = e.toString();
+      _fail(e);
     } finally {
       isLoading = false;
       notifyListeners();

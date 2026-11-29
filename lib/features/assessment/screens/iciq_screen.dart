@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/locale/digits.dart';
 import '../../../core/theme/glass_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../dashboard/dashboard_notifier.dart';
@@ -261,7 +262,7 @@ class _FrequencyStep extends StatelessWidget {
       max: 5,
       showError: showError,
       isRequired: true,
-      errorMessage: 'Please answer all questions',
+      errorMessage: l10n.completeAllQuestions,
       isAnswered: notifier.model.hasLeakFrequency,
       currentLabel: _frequencyLabel(notifier.model.leakFrequency, l10n),
       minLabel: l10n.never,
@@ -304,7 +305,7 @@ class _AmountStep extends StatelessWidget {
       divisions: 3,
       showError: showError,
       isRequired: true,
-      errorMessage: 'Please answer all questions',
+      errorMessage: l10n.completeAllQuestions,
       isAnswered: notifier.model.hasLeakAmount,
       currentLabel: _amountLabel(notifier.model.leakAmount, l10n),
       minLabel: l10n.none,
@@ -339,7 +340,7 @@ class _InterferenceStep extends StatelessWidget {
       max: 10,
       showError: showError,
       isRequired: true,
-      errorMessage: 'Please answer all questions',
+      errorMessage: l10n.completeAllQuestions,
       isAnswered: notifier.model.hasLifeInterference,
       currentLabel: notifier.model.hasLifeInterference
           ? '${notifier.model.lifeInterference}'
@@ -413,11 +414,11 @@ class _WhenLeaksStep extends StatelessWidget {
           ),
         ),
         if (showError && notifier.model.whenLeaks.isEmpty)
-          const Padding(
-            padding: EdgeInsets.only(top: 12),
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
             child: Text(
-              'Please answer all questions',
-              style: TextStyle(color: Colors.redAccent, fontSize: 12),
+              l10n.completeAllQuestions,
+              style: const TextStyle(color: Colors.redAccent, fontSize: 12),
             ),
           ),
       ],
@@ -491,7 +492,7 @@ class _ResultStep extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                notifier.score.toString(),
+                localDigits(context, notifier.score),
                 style: Theme.of(context).textTheme.displayMedium?.copyWith(
                   color: const Color(0xFF80CBC4),
                   fontWeight: FontWeight.w800,

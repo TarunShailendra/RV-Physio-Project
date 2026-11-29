@@ -80,4 +80,26 @@ void main() {
       expect(row[column], isNull);
     }
   });
+
+  test('childbirth answers are cleared for a patient without children', () {
+    final row = buildProfileUpsertRow(
+      const ProfileModel(
+        userId: 'user-1',
+        city: 'Bengaluru',
+        occupation: 'Teacher',
+        incontinenceType: 'Stress',
+        symptomDurationMonths: 6,
+        hasSoughtTreatment: true,
+        hasChildren: false,
+        deliveryType: 'Caesarean section',
+        childrenAges: '4',
+        childbirthPainLevel: 6,
+      ),
+      completedAt,
+    );
+
+    expect(row['delivery_type'], isNull);
+    expect(row['children_ages'], isNull);
+    expect(row['childbirth_pain_level'], isNull);
+  });
 }

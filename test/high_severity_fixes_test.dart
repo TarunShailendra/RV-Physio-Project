@@ -7,6 +7,8 @@ import 'package:telerehab_app/features/assessment/notifiers/ipaq_notifier.dart';
 import 'package:telerehab_app/features/dashboard/dashboard_notifier.dart';
 import 'package:telerehab_app/features/exercise/exercise_notifier.dart';
 
+import 'support/fake_exercise_log_store.dart';
+
 void main() {
   group('C5 — the ICIQ total matches the ICIQ-SF instrument', () {
     test('the scale now reaches the published maximum of 21', () {
@@ -151,7 +153,7 @@ void main() {
       // that 35 sessions tapped through in minutes is not a week of exercise.
       // That was removed deliberately: the questionnaire now follows the work
       // rather than the calendar.
-      final notifier = ExerciseNotifier()
+      final notifier = ExerciseNotifier(store: FakeExerciseLogStore())
         ..loadWeek(1)
         ..protocolStartDate = DateTime.now();
 

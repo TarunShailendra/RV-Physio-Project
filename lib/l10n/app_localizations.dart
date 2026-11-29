@@ -1655,7 +1655,7 @@ abstract class AppLocalizations {
   /// No description provided for @assessmentStep.
   ///
   /// In en, this message translates to:
-  /// **'Step {step} of {total}'**
+  /// **'Question {step} of {total}'**
   String assessmentStep(Object step, Object total);
 
   /// No description provided for @dateOfBirth.
@@ -2287,6 +2287,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Return to start'**
   String get returnToStart;
+
+  /// Shown when marking an exercise as done fails to save
+  ///
+  /// In en, this message translates to:
+  /// **'This exercise could not be saved. Please check your connection and try again.'**
+  String get exerciseSaveFailed;
+
+  /// Shown on the exercise screen when saved progress could not be loaded
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your exercise progress. Please check your connection and try again.'**
+  String get exerciseProgressLoadFailed;
+
+  /// Days completed this week out of the days prescribed, on the dashboard
+  ///
+  /// In en, this message translates to:
+  /// **'{done}/{total} days'**
+  String daysOfTotal(int done, int total);
+
+  /// The set the patient is on, under the rep counter
+  ///
+  /// In en, this message translates to:
+  /// **'Set {current} / {total}'**
+  String setOfTotal(int current, int total);
+
+  /// No description provided for @confirmEmailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your email'**
+  String get confirmEmailTitle;
+
+  /// No description provided for @confirmEmailMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'We have sent a confirmation link to {email}. Open it to confirm your account, then log in.'**
+  String confirmEmailMessage(String email);
+
+  /// No description provided for @emailNotConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Please confirm your email address first. Open the link we sent you, then log in.'**
+  String get emailNotConfirmed;
+
+  /// No description provided for @weakPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'That password is too easy to guess. Please choose a stronger one.'**
+  String get weakPassword;
+
+  /// No description provided for @tooManyAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Please wait a few minutes and try again.'**
+  String get tooManyAttempts;
+
+  /// No description provided for @durationOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number of months from 0 to 1200'**
+  String get durationOutOfRange;
+
+  /// No description provided for @enterValidNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number, for example 62.5'**
+  String get enterValidNumber;
+
+  /// No description provided for @heightOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a height from 50 to 250 cm'**
+  String get heightOutOfRange;
+
+  /// No description provided for @weightOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a weight from 20 to 300 kg'**
+  String get weightOutOfRange;
+
+  /// No description provided for @profileLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not load your profile.'**
+  String get profileLoadFailed;
+
+  /// No description provided for @assessmentLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not load your questionnaire results. Check your connection and try again.'**
+  String get assessmentLoadFailed;
+
+  /// No description provided for @exercisePlanNeedsAssessments.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not load your questionnaire results, so your exercise plan cannot be shown yet. Check your connection and try again.'**
+  String get exercisePlanNeedsAssessments;
+
+  /// No description provided for @ipaqWalkingExamples.
+  ///
+  /// In en, this message translates to:
+  /// **'Examples: walking for transport, work, or recreation.'**
+  String get ipaqWalkingExamples;
+
+  /// No description provided for @ipaqModerateExamples.
+  ///
+  /// In en, this message translates to:
+  /// **'Examples: brisk cycling, cleaning, gardening, or swimming.'**
+  String get ipaqModerateExamples;
+
+  /// No description provided for @ipaqVigorousExamples.
+  ///
+  /// In en, this message translates to:
+  /// **'Examples: running, aerobics, heavy lifting, or fast cycling.'**
+  String get ipaqVigorousExamples;
+
+  /// The answer to one I-QOL item, on its 1 to 5 scale
+  ///
+  /// In en, this message translates to:
+  /// **'Score: {value} / 5'**
+  String iqolItemScore(int value);
+
+  /// No description provided for @ipaqWholeNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a whole number, for example 30'**
+  String get ipaqWholeNumber;
+
+  /// No description provided for @ipaqHoursRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter hours from 0 to 16'**
+  String get ipaqHoursRange;
+
+  /// No description provided for @ipaqMinutesRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter minutes from 0 to 59'**
+  String get ipaqMinutesRange;
+
+  /// No description provided for @iqolLessThanAMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Less than a month'**
+  String get iqolLessThanAMonth;
 }
 
 class _AppLocalizationsDelegate

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/locale/digits.dart';
 import '../../../core/theme/glass_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../dashboard/dashboard_notifier.dart';
@@ -27,20 +28,123 @@ class _IpaqScreenState extends State<IpaqScreen> {
   /// so a double tap would otherwise store the same answers twice.
   bool _isSubmitting = false;
 
+  /// The hours and minutes typed for each activity.
+  ///
+  /// Held here, one pair per activity, rather than inside the fields. The
+  /// three activity steps used to be the same unkeyed widget in the same
+  /// place, and each field read its value once, so after Next or Back the
+  /// fields showed the previous activity's numbers while the model held this
+  /// one's. Owning the text here also keeps input that is not valid yet —
+  /// "1.5", say — on screen with its error, rather than losing it.
+  late final Map<IpaqQuestion, _TimeControllers> _time;
+
+  @override
+  void initState() {
+    super.initState();
+    final model = context.read<IpaqNotifier>().model;
+    _time = {
+      IpaqQuestion.walking: _TimeControllers(model.walkHours, model.walkMins),
+      IpaqQuestion.moderate: _TimeControllers(
+        model.moderateHours,
+        model.moderateMins,
+      ),
+      IpaqQuestion.vigorous: _TimeControllers(
+        model.vigorousHours,
+        model.vigorousMins,
+      ),
+    };
+  }
+
+  @override
+  void dispose() {
+    for (final controllers in _time.values) {
+      controllers.dispose();
+    }
+    super.dispose();
+  }
+
+  /// Whether the hours and minutes typed for [question] can be stored. Not
+  /// checked when no days were chosen: the fields are hidden then.
+  bool _timesValid(IpaqQuestion question, int days) {
+    if (days == 0) return true;
+    final time = _time[question]!;
+    return IPAQModel.parseHours(time.hours.text).isValid &&
+        IPAQModel.parseMinutes(time.mins.text).isValid;
+  }
+
   bool _isCurrentStepAnswered(IpaqNotifier notifier) {
     // Answered, not non-zero. Zero days of activity is a valid response.
+    final model = notifier.model;
     switch (_step) {
       case 0:
         return notifier.isAnswered(IpaqQuestion.sitting);
       case 1:
-        return notifier.isAnswered(IpaqQuestion.walking);
+        return notifier.isAnswered(IpaqQuestion.walking) &&
+            _timesValid(IpaqQuestion.walking, model.walkDays);
       case 2:
-        return notifier.isAnswered(IpaqQuestion.moderate);
+        return notifier.isAnswered(IpaqQuestion.moderate) &&
+            _timesValid(IpaqQuestion.moderate, model.moderateDays);
       case 3:
-        return notifier.isAnswered(IpaqQuestion.vigorous);
+        return notifier.isAnswered(IpaqQuestion.vigorous) &&
+            _timesValid(IpaqQuestion.vigorous, model.vigorousDays);
       default:
         return true;
     }
+  }
+
+  /// Stores a typed hours or minutes value once it is a whole number in
+  /// range. Anything else stays in the field with its error and is not
+  /// stored: `int.tryParse("1.5") ?? 0` used to save it as 0.
+  void _onTimeChanged(
+    IpaqQuestion question,
+    String raw, {
+    required bool isHours,
+  }) {
+    final parsed = isHours
+        ? IPAQModel.parseHours(raw)
+        : IPAQModel.parseMinutes(raw);
+    // Rebuild for the error message even when nothing is stored.
+    setState(() {});
+    final value = parsed.value;
+    if (value == null) return;
+
+    final notifier = context.read<IpaqNotifier>();
+    final update = switch (question) {
+      IpaqQuestion.walking => notifier.updateWalking,
+      IpaqQuestion.moderate => notifier.updateModerate,
+      IpaqQuestion.vigorous => notifier.updateVigorous,
+      IpaqQuestion.sitting => throw ArgumentError.value(question),
+    };
+    if (isHours) {
+      update(hours: value);
+    } else {
+      update(mins: value);
+    }
+  }
+
+  Widget _activityStep(
+    IpaqQuestion question, {
+    required String label,
+    required int days,
+    required bool answered,
+    required void Function({int? days, int? hours, int? mins}) onChanged,
+  }) {
+    final time = _time[question]!;
+    return _ActivityStep(
+      // One widget per activity. Unkeyed, the three steps were taken for one
+      // widget whose inputs changed, and its state carried across.
+      key: ValueKey(question),
+      question: question,
+      label: label,
+      days: days,
+      hours: time.hours,
+      mins: time.mins,
+      showError: _triedToAdvance,
+      answered: answered,
+      onDaysChanged: (value) => onChanged(days: value),
+      onHoursChanged: (raw) => _onTimeChanged(question, raw, isHours: true),
+      onMinsChanged: (raw) => _onTimeChanged(question, raw, isHours: false),
+    );
   }
 
   void _handleNext(IpaqNotifier notifier) {
@@ -75,33 +179,24 @@ class _IpaqScreenState extends State<IpaqScreen> {
     final notifier = context.watch<IpaqNotifier>();
     final steps = [
       _SittingStep(notifier: notifier, showError: _triedToAdvance),
-      _ActivityStep(
-        label:
-            '${l10n.ipaq_q2}\nExamples: walking for transport, work, or recreation.',
+      _activityStep(
+        IpaqQuestion.walking,
+        label: '${l10n.ipaq_q2}\n${l10n.ipaqWalkingExamples}',
         days: notifier.model.walkDays,
-        hours: notifier.model.walkHours,
-        mins: notifier.model.walkMins,
-        showError: _triedToAdvance,
         answered: notifier.isAnswered(IpaqQuestion.walking),
         onChanged: notifier.updateWalking,
       ),
-      _ActivityStep(
-        label:
-            '${l10n.ipaq_q3}\nExamples: brisk cycling, cleaning, gardening, or swimming.',
+      _activityStep(
+        IpaqQuestion.moderate,
+        label: '${l10n.ipaq_q3}\n${l10n.ipaqModerateExamples}',
         days: notifier.model.moderateDays,
-        hours: notifier.model.moderateHours,
-        mins: notifier.model.moderateMins,
-        showError: _triedToAdvance,
         answered: notifier.isAnswered(IpaqQuestion.moderate),
         onChanged: notifier.updateModerate,
       ),
-      _ActivityStep(
-        label:
-            '${l10n.ipaq_q4}\nExamples: running, aerobics, heavy lifting, or fast cycling.',
+      _activityStep(
+        IpaqQuestion.vigorous,
+        label: '${l10n.ipaq_q4}\n${l10n.ipaqVigorousExamples}',
         days: notifier.model.vigorousDays,
-        hours: notifier.model.vigorousHours,
-        mins: notifier.model.vigorousMins,
-        showError: _triedToAdvance,
         answered: notifier.isAnswered(IpaqQuestion.vigorous),
         onChanged: notifier.updateVigorous,
       ),
@@ -265,11 +360,11 @@ class _SittingStep extends StatelessWidget {
           onChanged: (value) => notifier.updateSitting(mins: value),
         ),
         if (showError && !_answered)
-          const Padding(
-            padding: EdgeInsets.only(top: 12),
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
             child: Text(
-              'Please answer all questions',
-              style: TextStyle(color: Colors.redAccent, fontSize: 12),
+              l10n.completeAllQuestions,
+              style: const TextStyle(color: Colors.redAccent, fontSize: 12),
             ),
           ),
       ],
@@ -277,24 +372,60 @@ class _SittingStep extends StatelessWidget {
   }
 }
 
+/// The hours and minutes fields' text for one activity.
+class _TimeControllers {
+  _TimeControllers(int hours, int mins)
+    : hours = TextEditingController(text: hours == 0 ? '' : '$hours'),
+      mins = TextEditingController(text: mins == 0 ? '' : '$mins');
+
+  final TextEditingController hours;
+  final TextEditingController mins;
+
+  void dispose() {
+    hours.dispose();
+    mins.dispose();
+  }
+}
+
+/// The localized message for a time field, or null when it is valid.
+String? _timeErrorText(
+  IpaqTimeInput input,
+  AppLocalizations l10n, {
+  required bool isHours,
+}) {
+  return switch (input.error) {
+    null => null,
+    IpaqTimeInputError.notWholeNumber => l10n.ipaqWholeNumber,
+    IpaqTimeInputError.outOfRange =>
+      isHours ? l10n.ipaqHoursRange : l10n.ipaqMinutesRange,
+  };
+}
+
 class _ActivityStep extends StatelessWidget {
   const _ActivityStep({
+    super.key,
+    required this.question,
     required this.label,
     required this.days,
     required this.hours,
     required this.mins,
     required this.showError,
     required this.answered,
-    required this.onChanged,
+    required this.onDaysChanged,
+    required this.onHoursChanged,
+    required this.onMinsChanged,
   });
 
+  final IpaqQuestion question;
   final String label;
   final bool answered;
   final int days;
-  final int hours;
-  final int mins;
+  final TextEditingController hours;
+  final TextEditingController mins;
   final bool showError;
-  final void Function({int? days, int? hours, int? mins}) onChanged;
+  final ValueChanged<int> onDaysChanged;
+  final ValueChanged<String> onHoursChanged;
+  final ValueChanged<String> onMinsChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -320,30 +451,40 @@ class _ActivityStep extends StatelessWidget {
           currentLabel: days == 0 ? '' : '$days ${l10n.days}',
           minLabel: l10n.noDays,
           maxLabel: l10n.allSevenDays,
-          onChanged: (value) => onChanged(days: value),
+          onChanged: onDaysChanged,
         ),
         if (days > 0) ...[
           const SizedBox(height: 20),
           _NumberField(
+            key: ValueKey('ipaq-${question.name}-hours'),
             label: l10n.hours,
-            initialValue: hours,
-            showError: false,
-            onChanged: (value) => onChanged(hours: value),
+            controller: hours,
+            errorText: _timeErrorText(
+              IPAQModel.parseHours(hours.text),
+              l10n,
+              isHours: true,
+            ),
+            onChanged: onHoursChanged,
           ),
           const SizedBox(height: 12),
           _NumberField(
+            key: ValueKey('ipaq-${question.name}-mins'),
             label: l10n.minutes,
-            initialValue: mins,
-            showError: false,
-            onChanged: (value) => onChanged(mins: value),
+            controller: mins,
+            errorText: _timeErrorText(
+              IPAQModel.parseMinutes(mins.text),
+              l10n,
+              isHours: false,
+            ),
+            onChanged: onMinsChanged,
           ),
         ],
         if (showError && !answered)
-          const Padding(
-            padding: EdgeInsets.only(top: 12),
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
             child: Text(
-              'Please answer all questions',
-              style: TextStyle(color: Colors.redAccent, fontSize: 12),
+              l10n.completeAllQuestions,
+              style: const TextStyle(color: Colors.redAccent, fontSize: 12),
             ),
           ),
       ],
@@ -421,7 +562,8 @@ class _IpaqResultStep extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              '${l10n.totalMetMinutes}: ${notifier.model.totalMetMinutes.toStringAsFixed(1)}',
+              '${l10n.totalMetMinutes}: '
+              '${localDigits(context, notifier.model.totalMetMinutes.toStringAsFixed(1))}',
               style: const TextStyle(color: Colors.white70, fontSize: 14),
             ),
           ],
@@ -433,31 +575,36 @@ class _IpaqResultStep extends StatelessWidget {
 
 class _NumberField extends StatelessWidget {
   const _NumberField({
+    super.key,
     required this.label,
-    required this.initialValue,
-    required this.showError,
+    required this.controller,
+    required this.errorText,
     required this.onChanged,
   });
 
   final String label;
-  final int initialValue;
-  final bool showError;
-  final ValueChanged<int> onChanged;
+  final TextEditingController controller;
+
+  /// Why the text cannot be stored, or null when it can.
+  final String? errorText;
+  final ValueChanged<String> onChanged;
 
   @override
   Widget build(BuildContext context) {
     return GlassCard(
-      hasError: showError,
+      hasError: errorText != null,
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       borderRadius: 14,
       opacity: 0.12,
       child: TextFormField(
-        initialValue: initialValue == 0 ? null : initialValue.toString(),
+        controller: controller,
         keyboardType: TextInputType.number,
         style: const TextStyle(color: Colors.white),
         decoration: InputDecoration(
           labelText: label,
           labelStyle: const TextStyle(color: Colors.white70),
+          errorText: errorText,
+          errorStyle: const TextStyle(color: Colors.redAccent),
           border: const OutlineInputBorder(borderSide: BorderSide.none),
           enabledBorder: const OutlineInputBorder(borderSide: BorderSide.none),
           focusedBorder: OutlineInputBorder(
@@ -471,7 +618,7 @@ class _NumberField extends StatelessWidget {
             vertical: 14,
           ),
         ),
-        onChanged: (value) => onChanged(int.tryParse(value) ?? 0),
+        onChanged: onChanged,
       ),
     );
   }

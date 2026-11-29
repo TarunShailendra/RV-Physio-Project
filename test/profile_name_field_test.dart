@@ -23,7 +23,12 @@ void main() {
       contains('_fullNameController'),
       reason: 'the form must collect a name, not just read one back',
     );
-    expect(source, contains('l10n.enterYourName'));
+    // The rule itself lives with the other profile validators.
+    expect(source, contains('validateProfileName'));
+    expect(
+      File('lib/features/profile/profile_validators.dart').readAsStringSync(),
+      contains('l10n.enterYourName'),
+    );
   });
 
   test('profile setup saves the typed name, not the session fallback', () {

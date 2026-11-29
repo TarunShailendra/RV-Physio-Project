@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'models/user_model.dart';
@@ -10,7 +11,16 @@ import 'models/user_model.dart';
 /// errorMessage used to carry `e.toString()` straight to a snackbar, which put
 /// Postgres codes and RLS policy names in front of patients and made a network
 /// timeout indistinguishable from a wrong password.
-enum AuthFailure { none, invalidCredentials, network, unknown }
+enum AuthFailure {
+  none,
+  invalidCredentials,
+  emailNotConfirmed,
+  weakPassword,
+  rateLimited,
+  emailAlreadyRegistered,
+  network,
+  unknown,
+}
 
 class AuthNotifier extends ChangeNotifier {
   AuthNotifier({
@@ -48,20 +58,54 @@ class AuthNotifier extends ChangeNotifier {
   /// exception string instead.
   bool emailAlreadyRegistered = false;
 
+  /// The address of an account sign-up created but the server will not issue
+  /// a session for until it is confirmed, or null. The patient is not signed
+  /// in; the login screen pre-fills this for when they come back.
+  String? pendingConfirmationEmail;
+
   /// Kind of the last failure. [errorMessage] is kept for logs.
   AuthFailure failure = AuthFailure.none;
 
-  static AuthFailure _classify(Object error) {
-    if (error is AuthApiException) return AuthFailure.invalidCredentials;
+  /// Sorts an auth error by what the patient can do about it.
+  ///
+  /// Reads gotrue's error code. Every AuthApiException used to count as a
+  /// wrong password, so an unconfirmed address or a rate limit sent the
+  /// patient back to retyping a password that was right.
+  @visibleForTesting
+  static AuthFailure classifyAuthError(Object error) {
+    if (error is AuthWeakPasswordException) return AuthFailure.weakPassword;
     if (error is AuthRetryableFetchException) return AuthFailure.network;
+    if (error is AuthException) {
+      switch (error.code) {
+        case 'invalid_credentials':
+          return AuthFailure.invalidCredentials;
+        case 'email_not_confirmed':
+          return AuthFailure.emailNotConfirmed;
+        case 'weak_password':
+          return AuthFailure.weakPassword;
+        case 'over_email_send_rate_limit':
+        case 'over_request_rate_limit':
+        case 'over_sms_send_rate_limit':
+          return AuthFailure.rateLimited;
+        case 'user_already_exists':
+        case 'email_exists':
+          return AuthFailure.emailAlreadyRegistered;
+      }
+      if (error.statusCode == '429') return AuthFailure.rateLimited;
+    }
     final text = error.toString().toLowerCase();
-    if (text.contains('socket') ||
+    if (error is TimeoutException ||
+        text.contains('socket') ||
         text.contains('failed host lookup') ||
         text.contains('connection') ||
         text.contains('timeout')) {
       return AuthFailure.network;
     }
-    if (error is AuthException) return AuthFailure.invalidCredentials;
+    // A server old enough to send no code answers a wrong password with a
+    // bare 400, which is what this used to assume of every error.
+    if (error is AuthApiException && error.code == null) {
+      return AuthFailure.invalidCredentials;
+    }
     return AuthFailure.unknown;
   }
 
@@ -72,27 +116,105 @@ class AuthNotifier extends ChangeNotifier {
   /// the constructor: touching `Supabase.instance` there would make the class
   /// impossible to build before Supabase is initialised, which is the defect
   /// that currently makes AssessmentSummaryNotifier untestable.
-  Future<void> initialize() async {
+  ///
+  /// [profileReadTimeout] bounds the profile read made for a restored
+  /// session. If it is shorter than usual and the read runs out of time, the
+  /// read is tried again in the background with the usual bound, and the
+  /// profile is filled in when it lands.
+  Future<void> initialize({
+    Duration profileReadTimeout = _profileReadTimeout,
+  }) async {
     _authSubscription ??= _supabase.auth.onAuthStateChange.listen(
       _handleAuthStateChange,
     );
 
     final user = _supabase.auth.currentUser;
     if (user != null && currentUser == null) {
-      currentUser = await _buildUserFromProfile(user);
+      final (restored, timedOut) = await _readUserFromProfile(
+        user,
+        timeout: profileReadTimeout,
+      );
+      if (!_isSessionUser(user.id)) return;
+      currentUser = restored;
       notifyListeners();
-      await _loadSignedInData();
+      if (timedOut && profileReadTimeout < _profileReadTimeout) {
+        unawaited(refreshProfile());
+      }
+      await _loadSignedInData(user.id);
     }
   }
 
-  /// Runs the sign-in loaders, joining a run already in flight rather than
-  /// starting a second one. sign-in reaches here twice — once from login() or
-  /// signup(), once from the auth event they raise — and the two would
-  /// otherwise fetch everything twice over.
-  Future<void> _loadSignedInData() {
-    return _signedInDataLoad ??= _runSignedInLoaders().whenComplete(
-      () => _signedInDataLoad = null,
+  /// How long startup waits for the session to be adopted. See
+  /// [initializeForStartup].
+  static const startupLimit = Duration(seconds: 8);
+
+  /// How long the profile read may take during a startup that waits [limit]:
+  /// five eighths of it, so 5 s of the usual 8.
+  ///
+  /// Below [limit], so that a restored patient is always adopted before the
+  /// first frame. It was the general 15 s bound, longer than the startup
+  /// wait: on a stalled network the app started on the login form and jumped
+  /// to the dashboard when the read gave up seconds later. The rest of
+  /// [limit] covers recalling, from the device, whether setup was finished.
+  ///
+  /// Raising [startupLimit] past 15 s instead would have held the splash
+  /// screen that long on every stalled launch.
+  static Duration startupProfileReadTimeout([Duration limit = startupLimit]) =>
+      limit * 5 ~/ 8;
+
+  /// [initialize], waited on for at most [limit], for use before `runApp`.
+  ///
+  /// initialize() also awaits every sign-in loader, and none of them is
+  /// bounded, so awaiting it in full before the first frame let one stalled
+  /// request hold the splash screen indefinitely. Past [limit] the app starts
+  /// anyway and the rest carries on in the background: the router listens to
+  /// this notifier and to the assessment summary, and the screens to
+  /// exercise progress, so each takes effect when it arrives.
+  ///
+  /// [profileReadTimeout] defaults to [startupProfileReadTimeout] and must be
+  /// shorter than [limit].
+  Future<void> initializeForStartup({
+    Duration limit = startupLimit,
+    Duration? profileReadTimeout,
+  }) {
+    final readTimeout = profileReadTimeout ?? startupProfileReadTimeout(limit);
+    assert(readTimeout < limit);
+    return initialize(profileReadTimeout: readTimeout).timeout(
+      limit,
+      onTimeout: () =>
+          debugPrint('startup: session restore still running after $limit'),
     );
+  }
+
+  /// Whether [userId] is the patient Supabase currently has a session for.
+  ///
+  /// Checked after every await that started for a particular patient: the
+  /// session can end, and another patient sign in, while it is pending.
+  bool _isSessionUser(String userId) =>
+      _supabase.auth.currentUser?.id == userId;
+
+  /// Runs the sign-in loaders for [userId], joining a run already in flight
+  /// for the same patient rather than starting a second one. sign-in reaches
+  /// here twice — once from login() or signup(), once from the auth event
+  /// they raise — and the two would otherwise fetch everything twice over.
+  ///
+  /// A run for anyone else is never joined: the next patient on the device
+  /// used to inherit the previous one's load, still in flight when they
+  /// signed out, and so never had their own data loaded.
+  Future<void> _loadSignedInData(String userId) {
+    final inFlight = _signedInDataLoad;
+    if (inFlight != null && _signedInDataLoadUserId == userId) return inFlight;
+
+    late final Future<void> load;
+    load = _runSignedInLoaders().whenComplete(() {
+      if (identical(_signedInDataLoad, load)) {
+        _signedInDataLoad = null;
+        _signedInDataLoadUserId = null;
+      }
+    });
+    _signedInDataLoad = load;
+    _signedInDataLoadUserId = userId;
+    return load;
   }
 
   Future<void> _runSignedInLoaders() async {
@@ -110,6 +232,9 @@ class AuthNotifier extends ChangeNotifier {
   /// [_loadSignedInData].
   Future<void>? _signedInDataLoad;
 
+  /// Whose sign-in data [_signedInDataLoad] is loading.
+  String? _signedInDataLoadUserId;
+
   void _handleAuthStateChange(AuthState state) {
     switch (state.event) {
       case AuthChangeEvent.signedOut:
@@ -123,7 +248,11 @@ class AuthNotifier extends ChangeNotifier {
           // that a session which starts any other way still pulls the
           // patient's assessments and progress. Without them the route guard
           // never learns which questionnaires are done.
-          unawaited(_refreshCurrentUser(user).then((_) => _loadSignedInData()));
+          unawaited(
+            _refreshCurrentUser(user).then((_) {
+              if (_isSessionUser(user.id)) return _loadSignedInData(user.id);
+            }),
+          );
         }
         break;
       // initialSession is covered by initialize(), so that startup is
@@ -145,8 +274,10 @@ class AuthNotifier extends ChangeNotifier {
 
   Future<void> _refreshCurrentUser(User user) async {
     final refreshed = await _buildUserFromProfile(user);
-    // The session can end while the profile is loading.
-    if (_supabase.auth.currentUser == null) return;
+    // The session can end while the profile is loading, and someone else can
+    // sign in. Checking only that somebody was signed in let the previous
+    // patient's profile replace the next one's.
+    if (!_isSessionUser(user.id)) return;
     currentUser = refreshed;
     notifyListeners();
   }
@@ -172,6 +303,10 @@ class AuthNotifier extends ChangeNotifier {
 
   void _clearSession() {
     currentUser = null;
+    // A load still running belongs to the patient who just left. The next
+    // one to sign in must start their own rather than join it.
+    _signedInDataLoad = null;
+    _signedInDataLoadUserId = null;
     token = null;
     errorMessage = null;
     failure = AuthFailure.none;
@@ -194,17 +329,21 @@ class AuthNotifier extends ChangeNotifier {
       );
       final user = response.user;
       if (user != null) {
-        currentUser = await _buildUserFromProfile(
+        pendingConfirmationEmail = null;
+        final signedIn = await _buildUserFromProfile(
           user,
           fallbackEmail: email.trim(),
         );
+        // Signed out, or replaced by another patient, while that was loading.
+        if (!_isSessionUser(user.id)) return;
+        currentUser = signedIn;
 
-        await _loadSignedInData();
+        await _loadSignedInData(user.id);
       }
     } catch (e) {
       debugPrint('login failed: $e');
       errorMessage = e.toString();
-      failure = _classify(e);
+      failure = classifyAuthError(e);
     } finally {
       isLoading = false;
       notifyListeners();
@@ -222,6 +361,7 @@ class AuthNotifier extends ChangeNotifier {
     isLoading = true;
     errorMessage = null;
     emailAlreadyRegistered = false;
+    pendingConfirmationEmail = null;
     failure = AuthFailure.none;
     notifyListeners();
 
@@ -251,20 +391,24 @@ class AuthNotifier extends ChangeNotifier {
         return;
       }
 
+      if (user != null && response.session == null) {
+        // Email confirmation is on: the account exists but there is no
+        // session until the patient follows the link. They are not signed in,
+        // so nothing is written or loaded — a profile write here has no
+        // auth.uid() and RLS rejects it. The details travel in the auth
+        // metadata and seed the profile on first sign-in instead.
+        pendingConfirmationEmail = email.trim();
+        return;
+      }
+
       if (user != null) {
-        // With email confirmation on there is no session yet, so this write
-        // has no auth.uid() and RLS rejects it. The details are already in the
-        // auth record's metadata, so the row is created on first sign-in
-        // instead of failing here and being reported as a signup error.
-        if (response.session != null) {
-          await _supabase.from('profiles').upsert({
-            'id': user.id,
-            'full_name': fullName.trim(),
-            'phone': phone.trim(),
-            'email': email.trim(),
-            'date_of_birth': _dateOnly(parsedDob),
-          }, onConflict: 'id');
-        }
+        await _supabase.from('profiles').upsert({
+          'id': user.id,
+          'full_name': fullName.trim(),
+          'phone': phone.trim(),
+          'email': email.trim(),
+          'date_of_birth': _dateOnly(parsedDob),
+        }, onConflict: 'id');
 
         currentUser = UserModel(
           id: user.id,
@@ -276,28 +420,35 @@ class AuthNotifier extends ChangeNotifier {
           dateOfBirth: parsedDob,
         );
 
-        await _loadSignedInData();
+        await _loadSignedInData(user.id);
       }
     } on AuthException catch (e) {
-      // With enumeration protection off, it comes back as an error instead.
+      // With enumeration protection off, it comes back as an error instead:
+      // by code from current servers, by message from older ones.
       final message = e.message.toLowerCase();
-      if (message.contains('already registered') ||
+      final kind = classifyAuthError(e);
+      if (kind == AuthFailure.emailAlreadyRegistered ||
+          message.contains('already registered') ||
           message.contains('already been registered') ||
           message.contains('user already exists')) {
         emailAlreadyRegistered = true;
       } else {
         errorMessage = e.message;
-        failure = _classify(e);
+        failure = kind;
       }
     } catch (e) {
       debugPrint('signup failed: $e');
       errorMessage = e.toString();
-      failure = _classify(e);
+      failure = classifyAuthError(e);
     } finally {
       isLoading = false;
       notifyListeners();
     }
   }
+
+  /// How long a profile read may take before it counts as failed. Without a
+  /// bound a stalled request held sign-in, and startup, indefinitely.
+  static const _profileReadTimeout = Duration(seconds: 15);
 
   /// Builds the in-memory user from the auth record plus the patient's
   /// profile row. Shared by sign-in and by session restore so both produce
@@ -306,23 +457,82 @@ class AuthNotifier extends ChangeNotifier {
     User user, {
     String? fallbackEmail,
   }) async {
+    final (model, _) = await _readUserFromProfile(
+      user,
+      fallbackEmail: fallbackEmail,
+    );
+    return model;
+  }
+
+  /// [_buildUserFromProfile], also saying whether the profile read ran out
+  /// of time.
+  Future<(UserModel, bool)> _readUserFromProfile(
+    User user, {
+    String? fallbackEmail,
+    Duration timeout = _profileReadTimeout,
+  }) async {
     Map<String, dynamic>? profileRow;
     try {
       profileRow = await _supabase
           .from('profiles')
           .select('full_name, city, date_of_birth, phone, email')
           .eq('id', user.id)
-          .maybeSingle();
+          .maybeSingle()
+          .timeout(timeout);
     } catch (e) {
       // A readable session with an unreadable profile is still a signed-in
-      // patient — fall back to the auth record rather than reporting no user.
-      debugPrint('profile lookup failed during session restore: $e');
+      // patient. But a failed read says nothing about the row: it used to be
+      // taken for "no row", which seeded the row from sign-up metadata over
+      // any later edits and reported the profile incomplete, locking a
+      // patient who had finished setup onto the setup screen.
+      debugPrint('profile lookup failed: $e');
+      return (
+        await _userWhenProfileUnreadable(user, fallbackEmail),
+        e is TimeoutException,
+      );
     }
 
-    // No row yet: a signup that had to wait for email confirmation never got
-    // to write one. Seed it from the auth metadata captured at signup.
+    // The read succeeded and there is no row yet: a signup that had to wait
+    // for email confirmation never got to write one. Seed it from the auth
+    // metadata captured at signup.
     profileRow ??= await _createProfileFromMetadata(user);
 
+    final model = _userFromRow(
+      user,
+      profileRow,
+      fallbackEmail: fallbackEmail,
+      isProfileComplete: null,
+    );
+    await _rememberProfileComplete(user.id, model.isProfileComplete);
+    return (model, false);
+  }
+
+  /// The patient as best known when their profile cannot be read: as they
+  /// were a moment ago if this is the same patient, otherwise from the auth
+  /// record, with setup marked done if it was the last time it was read on
+  /// this device.
+  Future<UserModel> _userWhenProfileUnreadable(
+    User user,
+    String? fallbackEmail,
+  ) async {
+    final previous = currentUser;
+    if (previous != null && previous.id == user.id) return previous;
+    return _userFromRow(
+      user,
+      _metadataRow(user),
+      fallbackEmail: fallbackEmail,
+      isProfileComplete: await _recalledProfileComplete(user.id),
+    );
+  }
+
+  /// [isProfileComplete] overrides what the row says, for a row that is only
+  /// a stand-in for one that could not be read.
+  UserModel _userFromRow(
+    User user,
+    Map<String, dynamic>? profileRow, {
+    required String? fallbackEmail,
+    required bool? isProfileComplete,
+  }) {
     final fullName = profileRow?['full_name']?.toString().trim() ?? '';
     final city = profileRow?['city']?.toString().trim() ?? '';
     final resolvedEmail =
@@ -345,20 +555,45 @@ class AuthNotifier extends ChangeNotifier {
                 '${dateOfBirth.month.toString().padLeft(2, '0')}/'
                 '${dateOfBirth.year}',
       dateOfBirth: dateOfBirth,
-      isProfileComplete: fullName.isNotEmpty && city.isNotEmpty,
+      isProfileComplete:
+          isProfileComplete ?? (fullName.isNotEmpty && city.isNotEmpty),
     );
   }
 
-  /// Creates the patient's profile row from the metadata stored at signup.
-  /// Returns null if it cannot be written.
-  Future<Map<String, dynamic>?> _createProfileFromMetadata(User user) async {
+  static String _profileCompleteKey(String userId) =>
+      'auth.profile_complete.$userId';
+
+  /// Kept on the device so an offline launch does not send a patient who has
+  /// finished setup back to it. Only ever a hint: the next successful read
+  /// replaces it.
+  Future<void> _rememberProfileComplete(String userId, bool complete) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_profileCompleteKey(userId), complete);
+    } catch (e) {
+      debugPrint('could not remember profile completion: $e');
+    }
+  }
+
+  Future<bool> _recalledProfileComplete(String userId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(_profileCompleteKey(userId)) ?? false;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /// The profile row sign-up would have written, from the auth metadata.
+  /// Null when the metadata holds nothing worth writing.
+  Map<String, dynamic>? _metadataRow(User user) {
     final metadata = user.userMetadata ?? const <String, dynamic>{};
     final fullName = metadata['full_name']?.toString().trim() ?? '';
     final phone = metadata['phone']?.toString().trim() ?? '';
     final dateOfBirth = metadata['date_of_birth']?.toString().trim();
     if (fullName.isEmpty && phone.isEmpty && user.email == null) return null;
 
-    final row = {
+    return {
       'id': user.id,
       'full_name': fullName,
       'phone': phone,
@@ -370,6 +605,13 @@ class AuthNotifier extends ChangeNotifier {
           ? null
           : dateOfBirth,
     };
+  }
+
+  /// Creates the patient's profile row from the metadata stored at signup.
+  /// Returns null if it cannot be written.
+  Future<Map<String, dynamic>?> _createProfileFromMetadata(User user) async {
+    final row = _metadataRow(user);
+    if (row == null) return null;
     try {
       await _supabase.from('profiles').upsert(row, onConflict: 'id');
       return row;

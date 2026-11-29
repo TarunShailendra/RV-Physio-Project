@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/locale/digits.dart';
 import '../../../l10n/app_localizations.dart';
 import '../diary_draft_store.dart';
 
@@ -75,6 +76,25 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
   /// of readings: submit twice, or come back to a form still holding them.
   String? _diaryId;
 
+  /// Set while a submit is in flight. The button is disabled and a second
+  /// submit — a double tap, or the snackbar's Retry — returns at once.
+  /// Without it each one inserted another copy of the same three days.
+  bool _isSubmitting = false;
+
+  /// True until the stored diary — the device draft, or failing that the
+  /// server copy — has loaded or failed to.
+  ///
+  /// The form is not shown, and cannot be submitted, meanwhile. The server
+  /// copy can take a while to arrive, and a patient who typed first used to
+  /// lose it: either it replaced what they had typed, or (once that was
+  /// stopped) it was dropped along with its row id, and submit inserted a
+  /// second, partial diary beside it.
+  bool _restoring = true;
+
+  /// How long the server copy may take before the form opens without it. A
+  /// stalled request otherwise left the patient looking at a spinner.
+  static const _serverLoadTimeout = Duration(seconds: 15);
+
   @override
   void initState() {
     super.initState();
@@ -138,6 +158,16 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
   /// so a form refilled from an earlier diary stored those three days a
   /// second time. It carries the row's id now, and submit updates that row.
   Future<void> _restoreDraft() async {
+    try {
+      await _restore();
+    } catch (e) {
+      debugPrint('bladder diary restore failed: $e');
+    } finally {
+      if (mounted) setState(() => _restoring = false);
+    }
+  }
+
+  Future<void> _restore() async {
     final draft = await DiaryDraftStore.load();
 
     if (draft == null) {
@@ -190,8 +220,11 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
           .eq('user_id', userId)
           .order('submitted_at', ascending: false)
           .limit(1)
-          .maybeSingle();
+          .maybeSingle()
+          .timeout(_serverLoadTimeout);
 
+      // Nothing can have been typed meanwhile: the form opens once this is
+      // done. See [_restoring].
       final diary = row?['diary'] as Map<String, dynamic>?;
       if (diary == null || !mounted) return;
 
@@ -457,7 +490,10 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
                       fieldKey: 'amountMlCups-$day-$slot',
                       label: l10n.amountMlCups,
                       value: entry.fluidAmount,
-                      onChanged: (v) => _edit(() => entry.fluidAmount = v),
+                      // Stored with ASCII digits, whichever the patient
+                      // typed.
+                      onChanged: (v) =>
+                          _edit(() => entry.fluidAmount = toAsciiDigits(v)),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -487,11 +523,16 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
                 children: [
                   Expanded(
                     child: _miniField(
-                      fieldKey: 'mlOrLeak-$day-$slot',
+                      // Keyed on the tick as well: ticking clears the volume
+                      // in the entry, and the field reads its value only when
+                      // it is created, so it kept showing the old number —
+                      // and showed it again, unstored, once unticked.
+                      fieldKey: 'mlOrLeak-$day-$slot-${entry.cantMeasure}',
                       label: l10n.mlOrLeak,
                       value: entry.urineOutput,
                       enabled: !entry.cantMeasure,
-                      onChanged: (v) => _edit(() => entry.urineOutput = v),
+                      onChanged: (v) =>
+                          _edit(() => entry.urineOutput = toAsciiDigits(v)),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -563,7 +604,10 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
                                 Expanded(
                                   child: Text(
                                     entry.bladderSensation != null
-                                        ? '${l10n.code} ${entry.bladderSensation}'
+                                        ? localDigits(
+                                            context,
+                                            '${l10n.code} ${entry.bladderSensation}',
+                                          )
                                         : l10n.tapToSelect,
                                     style: GoogleFonts.poppins(
                                       fontSize: 12,
@@ -614,17 +658,24 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
   Widget _buildSlotSummary(BladderDiaryEntry entry, String? marker) {
     final l10n = AppLocalizations.of(context)!;
     final parts = <String>[];
-    if (marker != null) parts.add(marker);
+    // The stored marker is a code ('BED' / 'WOKE'); show its label.
+    if (marker != null) parts.add(marker == 'BED' ? l10n.bed : l10n.woke);
     if (entry.fluidAmount.isNotEmpty || entry.fluidType.isNotEmpty) {
-      parts.add('💧 ${entry.fluidAmount} ${entry.fluidType}'.trim());
+      // The volume in the locale's digits; the drink's name as typed.
+      parts.add(
+        '💧 ${localDigits(context, entry.fluidAmount)} ${entry.fluidType}'
+            .trim(),
+      );
     }
     if (entry.cantMeasure) {
       parts.add('🚽 ✓');
     } else if (entry.urineOutput.isNotEmpty) {
-      parts.add('🚽 ${entry.urineOutput}');
+      parts.add('🚽 ${localDigits(context, entry.urineOutput)}');
     }
     if (entry.bladderSensation != null) {
-      parts.add('${l10n.sensationAbbr}${entry.bladderSensation}');
+      parts.add(
+        localDigits(context, '${l10n.sensationAbbr}${entry.bladderSensation}'),
+      );
     }
     if (entry.pad) parts.add('🟦 ${l10n.pad}');
 
@@ -783,7 +834,28 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
     return diary;
   }
 
+  /// Inserts the diary as a new row and remembers its id.
+  Future<void> _insertDiary(String userId, Map<String, dynamic> payload) async {
+    // submitted_at is left to the column's `now()` default. It was sent
+    // as DateTime.now().toIso8601String(), which for a local DateTime
+    // carries no offset, so Postgres read the wall-clock reading as UTC
+    // and every diary was stamped a whole timezone into the future —
+    // +05:30 here, and whatever the patient's phone is set to elsewhere.
+    // The server's clock is the one that can be trusted anyway.
+    final row = await Supabase.instance.client
+        .from('bladder_diaries')
+        .insert({'user_id': userId, 'diary': payload})
+        .select('id')
+        .single();
+    _diaryId = row['id'] as String?;
+    debugPrint('Bladder diary saved as $_diaryId');
+  }
+
   Future<void> _submitDiary() async {
+    // Retry lives on a snackbar, which can outlive this screen.
+    if (!mounted || _isSubmitting) return;
+    setState(() => _isSubmitting = true);
+
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
 
@@ -802,25 +874,27 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
       } else if (_diaryId != null) {
         // Already submitted once: edit that diary rather than store a second
         // copy of the same three days.
-        await Supabase.instance.client
+        //
+        // An update that matches no row is not an error to PostgREST, so
+        // this used to report success for a diary that no longer existed —
+        // deleted since, or not visible to this patient — and the entries
+        // were stored nowhere. Asking for the updated ids shows whether
+        // anything was written. If not, there is no diary left to duplicate,
+        // so the entries are saved as a new one rather than lost.
+        final updated = await Supabase.instance.client
             .from('bladder_diaries')
             .update({'diary': payload})
-            .eq('id', _diaryId!);
-        debugPrint('Bladder diary $_diaryId updated');
+            .eq('id', _diaryId!)
+            .select('id');
+        if (updated.isEmpty) {
+          debugPrint('Bladder diary $_diaryId is gone; saving it anew');
+          _diaryId = null;
+          await _insertDiary(userId, payload);
+        } else {
+          debugPrint('Bladder diary $_diaryId updated');
+        }
       } else {
-        // submitted_at is left to the column's `now()` default. It was sent
-        // as DateTime.now().toIso8601String(), which for a local DateTime
-        // carries no offset, so Postgres read the wall-clock reading as UTC
-        // and every diary was stamped a whole timezone into the future —
-        // +05:30 here, and whatever the patient's phone is set to elsewhere.
-        // The server's clock is the one that can be trusted anyway.
-        final row = await Supabase.instance.client
-            .from('bladder_diaries')
-            .insert({'user_id': userId, 'diary': payload})
-            .select('id')
-            .single();
-        _diaryId = row['id'] as String?;
-        debugPrint('Bladder diary saved as $_diaryId');
+        await _insertDiary(userId, payload);
       }
       // The draft is deliberately kept. Clearing it on submit emptied the
       // form the next time the patient opened the diary, which read as three
@@ -833,6 +907,7 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
     }
 
     if (!mounted) return;
+    setState(() => _isSubmitting = false);
 
     if (failure != null) {
       // Say so, and stay put. Three days of entries are still on screen and
@@ -841,6 +916,9 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
         SnackBar(
           content: Text(failure),
           duration: const Duration(seconds: 8),
+          // The snackbar can still be up after the patient has left the
+          // diary; _submitDiary then returns at once rather than reaching
+          // for a context that is no longer in the tree.
           action: SnackBarAction(label: l10n.retry, onPressed: _submitDiary),
         ),
       );
@@ -933,14 +1011,16 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [_buildDayTab(0), _buildDayTab(1), _buildDayTab(2)],
-      ),
+      body: _restoring
+          ? const Center(child: CircularProgressIndicator())
+          : TabBarView(
+              controller: _tabController,
+              children: [_buildDayTab(0), _buildDayTab(1), _buildDayTab(2)],
+            ),
       bottomNavigationBar: Padding(
         padding: const EdgeInsets.all(16),
         child: ElevatedButton(
-          onPressed: _submitDiary,
+          onPressed: _isSubmitting || _restoring ? null : _submitDiary,
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFF00897B),
             padding: const EdgeInsets.symmetric(vertical: 16),

@@ -259,7 +259,7 @@
   "assessmentNext": "Next",
   "assessmentBack": "Back",
   "assessmentResult": "Result",
-  "assessmentStep": "Step {step} of {total}",
+  "assessmentStep": "Question {step} of {total}",
   "dateOfBirth": "Date of birth",
   "selectDateOfBirth": "Select date of birth",
   "gender": "Gender",
@@ -460,5 +460,72 @@
   "returnToStart": "Return to start",
   "@returnToStart": {
     "description": "Phase label while returning to the starting position"
-  }
+  },
+  "exerciseSaveFailed": "This exercise could not be saved. Please check your connection and try again.",
+  "@exerciseSaveFailed": {
+    "description": "Shown when marking an exercise as done fails to save"
+  },
+  "exerciseProgressLoadFailed": "Could not load your exercise progress. Please check your connection and try again.",
+  "@exerciseProgressLoadFailed": {
+    "description": "Shown on the exercise screen when saved progress could not be loaded"
+  },
+  "daysOfTotal": "{done}/{total} days",
+  "@daysOfTotal": {
+    "description": "Days completed this week out of the days prescribed, on the dashboard",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "setOfTotal": "Set {current} / {total}",
+  "@setOfTotal": {
+    "description": "The set the patient is on, under the rep counter",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "confirmEmailTitle": "Confirm your email",
+  "confirmEmailMessage": "We have sent a confirmation link to {email}. Open it to confirm your account, then log in.",
+  "@confirmEmailMessage": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "emailNotConfirmed": "Please confirm your email address first. Open the link we sent you, then log in.",
+  "weakPassword": "That password is too easy to guess. Please choose a stronger one.",
+  "tooManyAttempts": "Too many attempts. Please wait a few minutes and try again.",
+  "durationOutOfRange": "Enter a number of months from 0 to 1200",
+  "enterValidNumber": "Enter a number, for example 62.5",
+  "heightOutOfRange": "Enter a height from 50 to 250 cm",
+  "weightOutOfRange": "Enter a weight from 20 to 300 kg",
+  "profileLoadFailed": "We could not load your profile.",
+  "assessmentLoadFailed": "We could not load your questionnaire results. Check your connection and try again.",
+  "exercisePlanNeedsAssessments": "We could not load your questionnaire results, so your exercise plan cannot be shown yet. Check your connection and try again.",
+  "ipaqWalkingExamples": "Examples: walking for transport, work, or recreation.",
+  "ipaqModerateExamples": "Examples: brisk cycling, cleaning, gardening, or swimming.",
+  "ipaqVigorousExamples": "Examples: running, aerobics, heavy lifting, or fast cycling.",
+  "iqolItemScore": "Score: {value} / 5",
+  "@iqolItemScore": {
+    "description": "The answer to one I-QOL item, on its 1 to 5 scale",
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "ipaqWholeNumber": "Enter a whole number, for example 30",
+  "ipaqHoursRange": "Enter hours from 0 to 16",
+  "ipaqMinutesRange": "Enter minutes from 0 to 59",
+  "iqolLessThanAMonth": "Less than a month"
 }

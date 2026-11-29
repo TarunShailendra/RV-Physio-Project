@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../../../core/locale/digits.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/calendar.dart';
 import '../../../l10n/app_localizations.dart';
@@ -26,21 +28,6 @@ class _SignupScreenState extends State<SignupScreen> {
   int? _selectedYear;
   bool _emailTaken = false;
 
-  static const _months = [
-    (1, 'Jan'),
-    (2, 'Feb'),
-    (3, 'Mar'),
-    (4, 'Apr'),
-    (5, 'May'),
-    (6, 'Jun'),
-    (7, 'Jul'),
-    (8, 'Aug'),
-    (9, 'Sep'),
-    (10, 'Oct'),
-    (11, 'Nov'),
-    (12, 'Dec'),
-  ];
-
   @override
   void dispose() {
     _nameController.dispose();
@@ -54,6 +41,8 @@ class _SignupScreenState extends State<SignupScreen> {
   Widget build(BuildContext context) {
     final authNotifier = context.watch<AuthNotifier>();
     final l10n = AppLocalizations.of(context)!;
+    // Month names in the app's language. These were a fixed English list.
+    final monthFormat = DateFormat.MMM(l10n.localeName);
 
     return Scaffold(
       appBar: AppBar(
@@ -120,7 +109,7 @@ class _SignupScreenState extends State<SignupScreen> {
                           return l10n.enterValidEmail;
                         }
                         if (_emailTaken) {
-                          return 'This email is already registered';
+                          return l10n.emailAlreadyRegistered;
                         }
                         return null;
                       },
@@ -141,12 +130,12 @@ class _SignupScreenState extends State<SignupScreen> {
                           return l10n.enterPassword;
                         }
                         if (password.length < 8) {
-                          return 'Password must be at least 8 characters';
+                          return l10n.passwordMinEight;
                         }
                         if (!RegExp(
                           r'[!@#$%^&*(),.?":{}|<>_\-+=\[\]\\;/`~]',
                         ).hasMatch(password)) {
-                          return 'Password must contain at least one special character';
+                          return l10n.passwordNeedsSpecial;
                         }
                         return null;
                       },
@@ -202,7 +191,7 @@ class _SignupScreenState extends State<SignupScreen> {
                                 child: DropdownButtonHideUnderline(
                                   child: DropdownButton<int>(
                                     value: _selectedDay,
-                                    hint: const Text('Day'),
+                                    hint: Text(l10n.dayLabel),
                                     isExpanded: true,
                                     items: [
                                       // Only the days the chosen month has.
@@ -216,7 +205,9 @@ class _SignupScreenState extends State<SignupScreen> {
                                       )
                                         DropdownMenuItem<int>(
                                           value: day,
-                                          child: Text(day.toString()),
+                                          child: Text(
+                                            localDigits(context, day),
+                                          ),
                                         ),
                                     ],
                                     onChanged: authNotifier.isLoading
@@ -236,13 +227,17 @@ class _SignupScreenState extends State<SignupScreen> {
                                 child: DropdownButtonHideUnderline(
                                   child: DropdownButton<int>(
                                     value: _selectedMonth,
-                                    hint: const Text('Month'),
+                                    hint: Text(l10n.monthLabel),
                                     isExpanded: true,
                                     items: [
-                                      for (final month in _months)
+                                      for (var month = 1; month <= 12; month++)
                                         DropdownMenuItem<int>(
-                                          value: month.$1,
-                                          child: Text(month.$2),
+                                          value: month,
+                                          child: Text(
+                                            monthFormat.format(
+                                              DateTime(2000, month),
+                                            ),
+                                          ),
                                         ),
                                     ],
                                     onChanged: authNotifier.isLoading
@@ -262,7 +257,7 @@ class _SignupScreenState extends State<SignupScreen> {
                                 child: DropdownButtonHideUnderline(
                                   child: DropdownButton<int>(
                                     value: _selectedYear,
-                                    hint: const Text('Year'),
+                                    hint: Text(l10n.yearLabel),
                                     isExpanded: true,
                                     items: [
                                       for (
@@ -272,7 +267,9 @@ class _SignupScreenState extends State<SignupScreen> {
                                       )
                                         DropdownMenuItem<int>(
                                           value: year,
-                                          child: Text(year.toString()),
+                                          child: Text(
+                                            localDigits(context, year),
+                                          ),
                                         ),
                                     ],
                                     onChanged: authNotifier.isLoading
@@ -339,7 +336,8 @@ class _SignupScreenState extends State<SignupScreen> {
       _nameController.text.trim(),
       email,
       _passwordController.text,
-      _phoneController.text.trim(),
+      // Stored with ASCII digits, whichever the patient typed.
+      toAsciiDigits(_phoneController.text.trim()),
       _ageFromDateOfBirth(_selectedDob!),
       dob: _selectedDob != null
           ? '${_selectedDob!.day.toString().padLeft(2, '0')}/${_selectedDob!.month.toString().padLeft(2, '0')}/${_selectedDob!.year}'
@@ -351,6 +349,27 @@ class _SignupScreenState extends State<SignupScreen> {
       if (authNotifier.emailAlreadyRegistered) {
         setState(() => _emailTaken = true);
         _formKey.currentState!.validate();
+        return;
+      }
+      final pendingEmail = authNotifier.pendingConfirmationEmail;
+      if (pendingEmail != null) {
+        // The account exists but has no session until the address is
+        // confirmed, so there is nothing to set up yet. Profile setup used to
+        // open here, fail to save, and offer no way out.
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(l10n.confirmEmailTitle),
+            content: Text(l10n.confirmEmailMessage(pendingEmail)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: Text(l10n.ok),
+              ),
+            ],
+          ),
+        );
+        if (mounted) context.go('/login');
         return;
       }
       if (authNotifier.currentUser == null) {

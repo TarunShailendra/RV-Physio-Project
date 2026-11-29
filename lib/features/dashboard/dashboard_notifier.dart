@@ -1,7 +1,8 @@
 import 'package:flutter/foundation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../assessment/notifiers/assessment_summary_notifier.dart';
+import '../exercise/exercise_log_store.dart';
+import '../exercise/models/exercise_model.dart';
 import '../exercise/models/protocol.dart';
 import '../exercise/protocols/protocol_lookup.dart';
 import 'models/dashboard_model.dart';
@@ -81,7 +82,14 @@ double weekAdherence({
 }
 
 class DashboardNotifier extends ChangeNotifier {
-  DashboardNotifier();
+  DashboardNotifier({ExerciseLogStore store = const SupabaseExerciseLogStore()})
+    : _store = store;
+
+  final ExerciseLogStore _store;
+
+  /// Bumped by every load, so a slower earlier load cannot land on top of
+  /// a later one — loaded, say, for the protocol before the patient's own.
+  int _generation = 0;
 
   DashboardModel? data;
   bool isLoading = false;
@@ -101,60 +109,53 @@ class DashboardNotifier extends ChangeNotifier {
 
   Future<void> loadDashboard({Protocol? protocol, int? iciqScorePre}) async {
     if (protocol != null) _protocol = protocol;
+    final generation = ++_generation;
 
     isLoading = true;
     loadFailed = false;
     notifyListeners();
 
     try {
-      final client = Supabase.instance.client;
-      final userId = client.auth.currentUser?.id;
+      final userId = _store.currentUserId;
 
       if (userId == null) {
         data = null;
-        isLoading = false;
-        notifyListeners();
         return;
       }
 
       // One query. This used to fetch the same column again per active week,
       // plus once more for the current week — up to ten round trips for data
       // already in hand.
-      final rows = await client
-          .from('exercise_logs')
-          .select('week_number, day_number, session_number')
-          .eq('user_id', userId)
-          .eq('completed', true);
+      final rows = await _store.fetchCompleted(userId);
 
-      // week -> day -> completed session numbers
-      final byWeek = <int, Map<int, Set<int>>>{};
-      for (final row in rows) {
-        final week = row['week_number'] as int?;
-        final day = row['day_number'] as int?;
-        final session = row['session_number'] as int?;
-        if (week == null || day == null || session == null) continue;
-        if (week < 1 || week > totalWeeks) continue;
-        byWeek
-            .putIfAbsent(week, () => <int, Set<int>>{})
-            .putIfAbsent(day, () => <int>{})
-            .add(session);
-      }
+      // Superseded by a later load, or the patient signed out (or someone
+      // else signed in) while this was in flight. Either way it is not the
+      // dashboard to show.
+      if (generation != _generation || _store.currentUserId != userId) return;
 
-      /// Days where every prescribed item is done. Counting a day as
-      /// complete on a single session overstated adherence severalfold; the
-      /// threshold is the number of items that week actually prescribes,
-      /// which runs from six to fifteen.
-      int fullyCompletedDays(int week) {
-        final required = _protocol.blockForWeek(week).items.length;
-        return (byWeek[week] ?? const <int, Set<int>>{}).values
-            .where((sessions) => sessions.length >= required)
-            .length;
-      }
+      final byWeek = completedFromRows(rows);
+
+      /// Days where every prescribed item is done, laid out on the patient's
+      /// own plan for the week exactly as the exercise screen lays them out.
+      ///
+      /// This used to count any day with at least as many logged sessions as
+      /// the week prescribes items, which counted days past the week's own
+      /// three to five, and days made up of item numbers it does not have.
+      int fullyCompletedDays(int week) => WeeklyPlan.forProtocol(
+        _protocol,
+        week,
+        completed: byWeek[week] ?? const {},
+      ).completedDays;
+
+      final completedDays = {
+        for (var week = 1; week <= totalWeeks; week++)
+          week: fullyCompletedDays(week),
+      };
 
       final weeklyAdherence = <double>[
         for (var week = 1; week <= totalWeeks; week++)
           weekAdherence(
-            completedDays: fullyCompletedDays(week),
+            completedDays: completedDays[week]!,
             week: week,
             protocol: _protocol,
           ),
@@ -162,17 +163,14 @@ class DashboardNotifier extends ChangeNotifier {
 
       final currentWeek = resolveCurrentWeek(
         weeksTouched: byWeek.keys.toSet(),
-        completedDaysByWeek: {
-          for (var week = 1; week <= totalWeeks; week++)
-            week: fullyCompletedDays(week),
-        },
+        completedDaysByWeek: completedDays,
         protocol: _protocol,
       );
 
       data = DashboardModel(
         currentWeek: currentWeek,
         totalWeeks: totalWeeks,
-        exercisesCompletedThisWeek: fullyCompletedDays(currentWeek),
+        exercisesCompletedThisWeek: completedDays[currentWeek]!,
         exercisesTargetThisWeek: _protocol
             .blockForWeek(currentWeek)
             .daysPerWeek,
@@ -183,11 +181,15 @@ class DashboardNotifier extends ChangeNotifier {
       );
     } catch (e) {
       debugPrint('[loadDashboard] error: $e');
+      if (generation != _generation) return;
       loadFailed = true;
       data = null;
     } finally {
-      isLoading = false;
-      notifyListeners();
+      // A superseded load leaves the flags to the one that replaced it.
+      if (generation == _generation) {
+        isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -209,7 +211,9 @@ class DashboardNotifier extends ChangeNotifier {
   }
 
   void reset() {
+    _generation++;
     data = null;
+    isLoading = false;
     loadFailed = false;
     _protocol = protocolFor();
     notifyListeners();

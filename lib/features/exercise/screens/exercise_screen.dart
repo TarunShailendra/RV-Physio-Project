@@ -22,17 +22,21 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   @override
   void initState() {
     super.initState();
+    // The patient's protocol is adopted app-wide (see adoptPatientProtocol in
+    // main.dart), so this screen no longer does it. It used to be the only
+    // place that did, which left the severe fallback in place after a failed
+    // load was retried anywhere else.
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       try {
+        // A load that failed at sign-in — an offline launch — is not retried
+        // by anything else. Until it works this screen has no plan to show.
+        context.read<AssessmentSummaryNotifier>().retryLoadIfFailed();
         final exercise = context.read<ExerciseNotifier>();
         // Only place the patient if no week is open. This ran unconditionally,
         // so navigating to the dashboard and back always jumped to the highest
         // unlocked week and discarded their position.
         if (exercise.currentPlan != null) return;
-        final summary = context.read<AssessmentSummaryNotifier>();
-        exercise.applyProtocol(summary.protocol);
-        // applyProtocol only adopts the plan; it does not open a week, so the
-        // screen would sit on its spinner without this.
         exercise.loadWeek(exercise.highestUnlockedWeek);
       } catch (e) {
         debugPrint('Exercise init error: $e');
@@ -43,8 +47,26 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   @override
   Widget build(BuildContext context) {
     final notifier = context.watch<ExerciseNotifier>();
+    final summary = context.watch<AssessmentSummaryNotifier>();
     final plan = notifier.currentPlan;
     final l10n = AppLocalizations.of(context)!;
+
+    // Until the questionnaires have been read back the plan on offer is the
+    // severe fallback, not this patient's. Showing it let them work through
+    // a whole session of the wrong items, logged under the fallback's
+    // session numbers. While loading that lasts a moment; once a load has
+    // failed it lasts until the network is back, so say so instead.
+    final Widget body;
+    if (summary.assessmentsLoadFailed && !summary.assessmentsLoaded) {
+      body = _AssessmentsUnavailable(
+        onRetry: () =>
+            context.read<AssessmentSummaryNotifier>().retryLoadIfFailed(),
+      );
+    } else if (plan == null) {
+      body = const Center(child: CircularProgressIndicator());
+    } else {
+      body = _ExerciseContent(notifier: notifier, plan: plan);
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -64,9 +86,38 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
         ],
       ),
       bottomNavigationBar: const AppBottomNavigation(),
-      body: plan == null
-          ? const Center(child: CircularProgressIndicator())
-          : _ExerciseContent(notifier: notifier, plan: plan),
+      body: body,
+    );
+  }
+}
+
+/// Shown in place of the plan while the patient's questionnaires cannot be
+/// read, since without them there is no knowing which plan is theirs.
+class _AssessmentsUnavailable extends StatelessWidget {
+  const _AssessmentsUnavailable({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.cloud_off, size: 48, color: Colors.orange),
+            const SizedBox(height: 12),
+            Text(
+              l10n.exercisePlanNeedsAssessments,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            FilledButton(onPressed: onRetry, child: Text(l10n.retry)),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -159,6 +210,41 @@ class _ExerciseContent extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          // Without this a failed load showed an empty week as if it were the
+          // patient's real progress.
+          if (notifier.progressLoadFailed) ...[
+            Card(
+              color: Theme.of(context).colorScheme.errorContainer,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.exerciseProgressLoadFailed,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onErrorContainer,
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () {
+                          notifier.loadProgress();
+                          // The connection is presumably back for both.
+                          context
+                              .read<AssessmentSummaryNotifier>()
+                              .retryLoadIfFailed();
+                        },
+                        child: Text(l10n.retry),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           SizedBox(
             height: 48,
             child: ListView.separated(

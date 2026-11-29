@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/locale/digits.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/auth_notifier.dart';
 import '../models/profile_model.dart';
 import '../profile_labels.dart';
 import '../profile_notifier.dart';
+import '../profile_validators.dart';
 
 class ProfileSetupScreen extends StatefulWidget {
   const ProfileSetupScreen({super.key});
@@ -44,6 +46,11 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   @override
   void initState() {
     super.initState();
+    // Known before the profile loads, so the app bar is right from the first
+    // frame. Waiting for the load meant an early tap on back took an editing
+    // patient to /login as if this were first-time setup.
+    _isEditing =
+        context.read<AuthNotifier>().currentUser?.isProfileComplete ?? false;
     // Without this the form opens blank and saveProfile upserts the full
     // column set, so editing one field nulled out everything else.
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadExisting());
@@ -61,7 +68,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       // creates a stub holding only name, phone and email. Treat it as an
       // edit only once the form has actually been completed, otherwise a new
       // patient is sent to their profile instead of on to the assessment.
-      _isEditing = p.city.trim().isNotEmpty;
+      _isEditing = _isEditing || p.city.trim().isNotEmpty;
       final storedName = (p.fullName ?? '').trim();
       final storedEmail = (p.email ?? '').trim();
       _fullNameController.text = storedName.isEmpty || storedName == storedEmail
@@ -89,6 +96,17 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       _hasHypertension = p.hasHypertension;
       _gender = p.gender;
     });
+
+    // The profile is finished, but AuthNotifier could not read it at sign-in
+    // — a new device, offline — and so still says setup is not done. The
+    // route guard reads AuthNotifier: without this, Back to /profile was
+    // bounced straight back here. After the form is filled, so a slow read
+    // does not hold it blank.
+    final auth = context.read<AuthNotifier>();
+    if (p.city.trim().isNotEmpty &&
+        !(auth.currentUser?.isProfileComplete ?? false)) {
+      await auth.refreshProfile();
+    }
   }
 
   String _formatDob(DateTime value) =>
@@ -140,10 +158,20 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go(_isEditing ? '/profile' : '/login'),
-        ),
+        // Editing goes back to the profile. First-time setup has nowhere to
+        // go back to: /login bounces a signed-in patient straight here, so
+        // back did nothing. Signing out is the way out instead.
+        leading: _isEditing
+            ? IconButton(
+                icon: const Icon(Icons.arrow_back),
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                onPressed: () => context.go('/profile'),
+              )
+            : IconButton(
+                icon: const Icon(Icons.logout),
+                tooltip: l10n.logOut,
+                onPressed: _signOut,
+              ),
         title: Text(l10n.profileSetup),
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
@@ -164,6 +192,27 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 24),
+                    if (profileNotifier.loadFailed) ...[
+                      Card(
+                        child: ListTile(
+                          leading: const Icon(Icons.cloud_off_outlined),
+                          title: Text(l10n.profileLoadFailed),
+                          subtitle: Text(
+                            profileFailureMessage(
+                              profileNotifier.failure,
+                              l10n,
+                            ),
+                          ),
+                          trailing: TextButton(
+                            onPressed: profileNotifier.isLoading
+                                ? null
+                                : _loadExisting,
+                            child: Text(l10n.retry),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
                     // Signup asks for these three, but nothing asked for
                     // them again, so a patient whose row had lost them had no
                     // way to put them back and their profile showed no name,
@@ -176,14 +225,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                         labelText: l10n.name,
                         border: const OutlineInputBorder(),
                       ),
-                      validator: (value) {
-                        final name = value?.trim() ?? '';
-                        if (name.isEmpty) return l10n.enterYourName;
-                        if (!RegExp(r"^[A-Za-z .'-]+$").hasMatch(name)) {
-                          return l10n.invalidNameFormat;
-                        }
-                        return null;
-                      },
+                      validator: (value) => validateProfileName(value, l10n),
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
@@ -218,7 +260,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                           child: Text(
                             _dateOfBirth == null
                                 ? l10n.notProvided
-                                : _formatDob(_dateOfBirth!),
+                                : localDigits(
+                                    context,
+                                    _formatDob(_dateOfBirth!),
+                                  ),
                           ),
                         ),
                       ),
@@ -287,16 +332,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                         labelText: l10n.symptomDurationMonths,
                         border: const OutlineInputBorder(),
                       ),
-                      validator: (value) {
-                        final duration = int.tryParse(value?.trim() ?? '');
-                        if (duration == null) {
-                          return l10n.enterValidDuration;
-                        }
-                        if (duration < 0) {
-                          return l10n.durationCannotBeNegative;
-                        }
-                        return null;
-                      },
+                      validator: (value) =>
+                          validateSymptomDuration(value, l10n),
                     ),
                     const SizedBox(height: 16),
                     Card(
@@ -387,22 +424,30 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                         Expanded(
                           child: TextFormField(
                             controller: _heightController,
-                            keyboardType: TextInputType.number,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                             decoration: InputDecoration(
                               labelText: l10n.heightCmOptional,
                               border: const OutlineInputBorder(),
+                              errorMaxLines: 3,
                             ),
+                            validator: (value) => validateHeightCm(value, l10n),
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: TextFormField(
                             controller: _weightController,
-                            keyboardType: TextInputType.number,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                             decoration: InputDecoration(
                               labelText: l10n.weightKgOptional,
                               border: const OutlineInputBorder(),
+                              errorMaxLines: 3,
                             ),
+                            validator: (value) => validateWeightKg(value, l10n),
                           ),
                         ),
                       ],
@@ -443,7 +488,11 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                         backgroundColor: AppTheme.primaryColor,
                         foregroundColor: Colors.white,
                       ),
-                      onPressed: profileNotifier.isLoading
+                      // Not after a failed load: the form is blank then, and
+                      // saving it would null out every optional answer.
+                      onPressed:
+                          profileNotifier.isLoading ||
+                              profileNotifier.loadFailed
                           ? null
                           : _handleSubmit,
                       child: profileNotifier.isLoading
@@ -467,6 +516,11 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     );
   }
 
+  Future<void> _signOut() async {
+    await context.read<AuthNotifier>().signOut();
+    if (mounted) context.go('/login');
+  }
+
   Future<void> _handleSubmit() async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -476,9 +530,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     final currentUser = authNotifier.currentUser;
     if (currentUser == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Your session has expired. Please sign in again.'),
-        ),
+        SnackBar(content: Text(AppLocalizations.of(context)!.sessionExpired)),
       );
       context.go('/login');
       return;
@@ -486,19 +538,37 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     // The form owns these now. Falling back to the session user kept a stale
     // null in play whenever the profile row had lost its date of birth.
     final parsedDob = _dateOfBirth ?? currentUser.dateOfBirth;
-    final phone = _phoneController.text.trim();
+    // Stored with ASCII digits, whichever the patient typed.
+    final phone = toAsciiDigits(_phoneController.text.trim());
 
     // Map selected key back to English value for storage
     final incontinenceTypeValue = _getEnglishIncontinenceType(
       _selectedIncontinenceTypeKey!,
     );
 
+    // Delivery type, ages and pain are only asked of a patient with children.
+    // Switching children off hides them but kept their values, which were
+    // then saved as if answered.
+    final hasChildren = _hasChildren == true;
+    final childrenAges = toAsciiDigits(_childrenAgesController.text.trim());
+
+    final profileNotifier = context.read<ProfileNotifier>();
+    final loaded = profileNotifier.profile;
+
     final profile = ProfileModel(
       userId: currentUser.id,
+      // When setup was first finished. Passing nothing made every edit
+      // restamp it with the current time.
+      profileCompletedAt: loaded?.userId == currentUser.id
+          ? loaded?.profileCompletedAt
+          : null,
       city: _cityController.text.trim(),
       occupation: _occupationController.text.trim(),
       incontinenceType: incontinenceTypeValue,
-      symptomDurationMonths: int.parse(_symptomDurationController.text.trim()),
+      // The validator has refused anything unreadable by now.
+      symptomDurationMonths: parseSymptomDuration(
+        _symptomDurationController.text,
+      )!,
       hasSoughtTreatment: _hasSoughtTreatment,
       fullName: _fullNameController.text.trim(),
       phone: phone.isEmpty ? currentUser.phone : phone,
@@ -506,24 +576,25 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       dateOfBirth: parsedDob,
       maritalStatus: _maritalStatus,
       hasChildren: _hasChildren,
-      deliveryType: _deliveryType,
-      childrenAges: _childrenAgesController.text.trim().isEmpty
-          ? null
-          : _childrenAgesController.text.trim(),
+      deliveryType: hasChildren ? _deliveryType : null,
+      childrenAges: hasChildren && childrenAges.isNotEmpty
+          ? childrenAges
+          : null,
       childbirthPainLevel:
-          _hasChildren == true &&
+          hasChildren &&
               _deliveryType != null &&
               _deliveryType != 'Vaginal delivery'
           ? _childbirthPainLevel.round()
           : null,
-      heightCm: double.tryParse(_heightController.text.trim()),
-      weightKg: double.tryParse(_weightController.text.trim()),
+      // The validators have refused anything unreadable by now, so null here
+      // only ever means the patient left the field blank.
+      heightCm: parseMeasurement(_heightController.text),
+      weightKg: parseMeasurement(_weightController.text),
       hasDiabetes: _hasDiabetes,
       hasHypertension: _hasHypertension,
       gender: _gender,
     );
 
-    final profileNotifier = context.read<ProfileNotifier>();
     await profileNotifier.saveProfile(profile);
 
     // Refresh before navigating, so the guard sees the completed profile.
@@ -532,10 +603,18 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     await authNotifier.refreshProfile();
 
     if (mounted) {
-      if (profileNotifier.errorMessage != null) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(profileNotifier.errorMessage!)));
+      if (profileNotifier.failure != ProfileFailure.none) {
+        // Not errorMessage: that is the raw exception, Postgres codes and all.
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              profileFailureMessage(
+                profileNotifier.failure,
+                AppLocalizations.of(context)!,
+              ),
+            ),
+          ),
+        );
         return;
       }
       // Signup continues into the assessment; an edit goes back where it

@@ -31,15 +31,16 @@ void main() {
     expect(notifier.currentPlan!.days.first.sessions.length, 6);
   });
 
-  test('adopting a new protocol discards the plan built from the old one', () {
+  test('adopting a new protocol rebuilds the open week from it', () {
     final notifier = ExerciseNotifier();
     notifier.loadWeek(1);
     expect(notifier.currentPlan!.days.first.sessions.length, 6); // severe
     notifier.applyProtocol(
       protocolFor(severityBand: 'mild', activity: IPAQActivityLevel.high),
     );
-    expect(notifier.currentPlan, isNull);
-    notifier.loadWeek(1);
+    // The open week stays open: a null plan here left the exercise screen on
+    // its spinner for good.
+    expect(notifier.currentPlan!.weekNumber, 1);
     expect(notifier.currentPlan!.days.first.sessions.length, 12);
   });
 
