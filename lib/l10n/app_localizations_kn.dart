@@ -89,7 +89,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get selectAge => 'ನಿಮ್ಮ ವಯಸ್ಸನ್ನು ಆಯ್ಕೆಮಾಡಿ';
 
   @override
-  String get dashboard => 'ಡ್ಯಾಶ್ಬೋರ್ಡ್';
+  String get dashboard => 'ಮಾಹಿತಿ ಫಲಕ';
 
   @override
   String get thisWeek => 'ಈ ವಾರ';
@@ -679,7 +679,7 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get dashboardLoadFailed =>
-      'ನಿಮ್ಮ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ನಿಮ್ಮ ಸಂಪರ್ಕವನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+      'ನಿಮ್ಮ ಮಾಹಿತಿ ಫಲಕವನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ನಿಮ್ಮ ಸಂಪರ್ಕವನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
 
   @override
   String get dashboardNoData =>
@@ -816,7 +816,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get exercise => 'ವ್ಯಾಯಾಮ';
 
   @override
-  String get diary => 'ಡೈರಿ';
+  String get diary => 'ದಿನಚರಿ ದಾಖಲೆ';
 
   @override
   String get navAssessment => 'ಮೌಲ್ಯಮಾಪನ';
