@@ -131,7 +131,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get bengaluru => 'ಬೆಂಗಳೂರು';
 
   @override
-  String get profileDetails => 'ಪ್ರೊಫೈಲ್ ವಿವರಗಳು';
+  String get profileDetails => 'ವ್ಯಕ್ತಿಚಿತ್ರ ವಿವರಗಳು';
 
   @override
   String get healthInfo => 'ಆರೋಗ್ಯ ಮಾಹಿತಿ';
@@ -152,13 +152,13 @@ class AppLocalizationsKn extends AppLocalizations {
   String get no => 'ಇಲ್ಲ';
 
   @override
-  String get editProfile => 'ಪ್ರೊಫೈಲ್ ಸಂಪಾದಿಸಿ';
+  String get editProfile => 'ವ್ಯಕ್ತಿಚಿತ್ರ ಸಂಪಾದಿಸಿ';
 
   @override
   String get logOut => 'ಲಾಗ್ ಔಟ್';
 
   @override
-  String get profileSetup => 'ಪ್ರೊಫೈಲ್ ಸೆಟಪ್';
+  String get profileSetup => 'ವ್ಯಕ್ತಿಚಿತ್ರ ಸೆಟಪ್';
 
   @override
   String get profileStep1 => 'ಹಂತ 1 of 3: ನಿಮ್ಮ ಪ್ರೊಫೈಲ್';
@@ -822,7 +822,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get navAssessment => 'ಮೌಲ್ಯಮಾಪನ';
 
   @override
-  String get profile => 'ಪ್ರೊಫೈಲ್';
+  String get profile => 'ವ್ಯಕ್ತಿಚಿತ್ರ';
 
   @override
   String get pause => 'ವಿರಾಮ';
@@ -1237,7 +1237,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get weightOutOfRange => '20 ರಿಂದ 300 ಕೆ.ಜಿ. ವರೆಗಿನ ತೂಕವನ್ನು ನಮೂದಿಸಿ';
 
   @override
-  String get profileLoadFailed => 'ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಅನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.';
+  String get profileLoadFailed => 'ನಿಮ್ಮ ವ್ಯಕ್ತಿಚಿತ್ರವನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.';
 
   @override
   String get assessmentLoadFailed =>
