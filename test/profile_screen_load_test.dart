@@ -149,4 +149,29 @@ void main() {
     expect(tester.takeException(), isNull, reason: 'no RenderFlex overflow');
     expect(find.text(longOccupation), findsOneWidget);
   });
+
+  // Each value sat right after its own label, so a longer label pushed its
+  // value further right and the column zig-zagged on a wide screen.
+  testWidgets('values line up on the right edge, whatever the label', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1500, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    serve(profile: row());
+    await pumpProfile(tester);
+
+    final rights = [
+      'Teacher', // beside "Occupation", a long label
+      'Bengaluru', // beside "City", a short one
+      email,
+      '9999999999',
+    ].map((v) => tester.getBottomRight(find.text(v).last).dx).toList();
+    for (final r in rights) {
+      expect(r, moreOrLessEquals(rights.first, epsilon: 1));
+    }
+    // And against the card's right side, not somewhere in the middle.
+    expect(rights.first, greaterThan(1500 * 0.85));
+  });
 }

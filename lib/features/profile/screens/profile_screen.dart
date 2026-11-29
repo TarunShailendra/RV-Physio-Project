@@ -602,33 +602,38 @@ class _InfoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        children: [
-          Icon(icon, size: 20, color: const Color(0xFF00897B)),
-          const SizedBox(width: 12),
-          // Both sides share the row and wrap within it. The value sat beside
-          // a Spacer with no constraint of its own, so a long answer ran off
-          // the edge of the card.
-          Flexible(
-            child: Text(
-              label,
-              style: GoogleFonts.poppins(fontSize: 13, color: Colors.grey),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              softWrap: true,
-              style: GoogleFonts.poppins(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF1A2E2B),
+      // The label takes the free space and the value sits against the right
+      // edge, capped at 60% of the row so a long answer wraps instead of
+      // running off the card. Splitting the row half-and-half between label
+      // and value made each value start right after its own label, so the
+      // values zig-zagged down the card on a wide screen.
+      child: LayoutBuilder(
+        builder: (context, constraints) => Row(
+          children: [
+            Icon(icon, size: 20, color: const Color(0xFF00897B)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                label,
+                style: GoogleFonts.poppins(fontSize: 13, color: Colors.grey),
               ),
             ),
-          ),
-        ],
+            const SizedBox(width: 12),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.6),
+              child: Text(
+                value,
+                textAlign: TextAlign.end,
+                softWrap: true,
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFF1A2E2B),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
