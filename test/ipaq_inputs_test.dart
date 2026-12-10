@@ -191,4 +191,56 @@ void main() {
     expect(ipaq.model.walkHours, 0);
     expect(find.text('Enter a whole number, for example 30'), findsNothing);
   });
+
+  testWidgets('days chosen but no time given cannot move on', (tester) async {
+    // Most saved answers had days but 0 hours 0 minutes: the fields were
+    // optional, so tapping Next straight after the days slider scored the
+    // activity as nothing and put the patient in the low-activity programme.
+    final ipaq = await pump(tester);
+    await toWalkingWithDays(tester);
+    expect(ipaq.model.walkDays, greaterThan(0));
+
+    await tapText(tester, 'Next');
+    expect(find.text('Hours'), findsOneWidget, reason: 'still on walking');
+    expect(
+      find.text('Enter how long you spent on one of those days'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(field('Minutes'), '20');
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Enter how long you spent on one of those days'),
+      findsNothing,
+    );
+    await tapText(tester, 'Next');
+    expect(
+      find.text('Hours'),
+      findsNothing,
+      reason: 'on moderate, no days chosen yet',
+    );
+    expect(ipaq.model.walkMins, 20);
+  });
+
+  testWidgets('no days needs no time', (tester) async {
+    await pump(tester);
+    await answerFirstSlider(tester);
+    await tapText(tester, 'Next');
+    // Walking: drag the slider to "no days" (its far left).
+    final slider = find.byType(Slider).first;
+    await tester.tapAt(tester.getTopLeft(slider) + const Offset(2, 20));
+    await tester.pumpAndSettle();
+    expect(find.text('Hours'), findsNothing);
+    double progress() => tester
+        .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
+        .value!;
+    final before = progress();
+
+    await tapText(tester, 'Next');
+    expect(
+      find.text('Enter how long you spent on one of those days'),
+      findsNothing,
+    );
+    expect(progress(), greaterThan(before), reason: 'moved on');
+  });
 }

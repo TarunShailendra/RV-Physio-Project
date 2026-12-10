@@ -1280,5 +1280,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ipaqMinutesRange => 'Enter minutes from 0 to 59';
 
   @override
+  String get ipaqTimeRequired =>
+      'Enter how long you spent on one of those days';
+
+  @override
   String get iqolLessThanAMonth => 'Less than a month';
 }

@@ -63,13 +63,28 @@ class _IpaqScreenState extends State<IpaqScreen> {
     super.dispose();
   }
 
-  /// Whether the hours and minutes typed for [question] can be stored. Not
-  /// checked when no days were chosen: the fields are hidden then.
+  /// Whether the hours and minutes typed for [question] can be stored, and
+  /// add up to some time. Not checked when no days were chosen: the fields
+  /// are hidden then.
   bool _timesValid(IpaqQuestion question, int days) {
     if (days == 0) return true;
+    return _typedTimesReadable(question) && !_timeMissing(question, days);
+  }
+
+  bool _typedTimesReadable(IpaqQuestion question) {
     final time = _time[question]!;
     return IPAQModel.parseHours(time.hours.text).isValid &&
         IPAQModel.parseMinutes(time.mins.text).isValid;
+  }
+
+  /// Days were chosen but both fields are empty or 0. Most saved answers
+  /// looked like this, which scores the activity as nothing and puts the
+  /// patient in the low-activity programme.
+  bool _timeMissing(IpaqQuestion question, int days) {
+    if (days == 0 || !_typedTimesReadable(question)) return false;
+    final time = _time[question]!;
+    return IPAQModel.parseHours(time.hours.text).value! == 0 &&
+        IPAQModel.parseMinutes(time.mins.text).value! == 0;
   }
 
   bool _isCurrentStepAnswered(IpaqNotifier notifier) {
@@ -140,6 +155,7 @@ class _IpaqScreenState extends State<IpaqScreen> {
       hours: time.hours,
       mins: time.mins,
       showError: _triedToAdvance,
+      timeMissing: _triedToAdvance && _timeMissing(question, days),
       answered: answered,
       onDaysChanged: (value) => onChanged(days: value),
       onHoursChanged: (raw) => _onTimeChanged(question, raw, isHours: true),
@@ -410,6 +426,7 @@ class _ActivityStep extends StatelessWidget {
     required this.hours,
     required this.mins,
     required this.showError,
+    required this.timeMissing,
     required this.answered,
     required this.onDaysChanged,
     required this.onHoursChanged,
@@ -423,6 +440,7 @@ class _ActivityStep extends StatelessWidget {
   final TextEditingController hours;
   final TextEditingController mins;
   final bool showError;
+  final bool timeMissing;
   final ValueChanged<int> onDaysChanged;
   final ValueChanged<String> onHoursChanged;
   final ValueChanged<String> onMinsChanged;
@@ -478,6 +496,14 @@ class _ActivityStep extends StatelessWidget {
             ),
             onChanged: onMinsChanged,
           ),
+          if (timeMissing)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(
+                l10n.ipaqTimeRequired,
+                style: const TextStyle(color: Colors.redAccent, fontSize: 12),
+              ),
+            ),
         ],
         if (showError && !answered)
           Padding(

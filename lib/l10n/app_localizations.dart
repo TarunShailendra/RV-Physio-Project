@@ -2426,6 +2426,12 @@ abstract class AppLocalizations {
   /// **'Enter minutes from 0 to 59'**
   String get ipaqMinutesRange;
 
+  /// No description provided for @ipaqTimeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter how long you spent on one of those days'**
+  String get ipaqTimeRequired;
+
   /// No description provided for @iqolLessThanAMonth.
   ///
   /// In en, this message translates to:

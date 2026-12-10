@@ -1274,5 +1274,9 @@ class AppLocalizationsKn extends AppLocalizations {
   String get ipaqMinutesRange => '೦ ರಿಂದ ೫೯ ರವರೆಗಿನ ನಿಮಿಷಗಳನ್ನು ನಮೂದಿಸಿ';
 
   @override
+  String get ipaqTimeRequired =>
+      'ಆ ದಿನಗಳಲ್ಲಿ ಒಂದು ದಿನ ನೀವು ಎಷ್ಟು ಸಮಯ ಕಳೆದಿರಿ ಎಂದು ನಮೂದಿಸಿ';
+
+  @override
   String get iqolLessThanAMonth => 'ಒಂದು ತಿಂಗಳಿಗಿಂತ ಕಡಿಮೆ';
 }
