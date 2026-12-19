@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app.dart';
+import 'core/errors/error_reporting.dart';
 import 'core/locale/locale_notifier.dart';
 import 'features/assessment/notifiers/assessment_summary_notifier.dart';
 import 'features/assessment/notifiers/iciq_notifier.dart';
@@ -16,6 +17,9 @@ import 'features/profile/profile_notifier.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Before anything else can fail. See error_reporting.dart for plugging in
+  // a crash reporting service.
+  installErrorReporting();
 
   // Credentials come from the build, not from source. Copy
   // supabase.env.example.json to supabase.env.json (gitignored) and run:
