@@ -1279,4 +1279,59 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get iqolLessThanAMonth => 'ಒಂದು ತಿಂಗಳಿಗಿಂತ ಕಡಿಮೆ';
+
+  @override
+  String get forgotPassword => 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ?';
+
+  @override
+  String get resetPasswordTitle => 'ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸಿ';
+
+  @override
+  String get resetPasswordIntro =>
+      'ನಿಮ್ಮ ಖಾತೆಯ ಇಮೇಲ್ ನಮೂದಿಸಿ. ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ಆಯ್ಕೆಮಾಡಲು ನಾವು ಲಿಂಕ್ ಕಳುಹಿಸುತ್ತೇವೆ. ಆ ಲಿಂಕ್ ಅನ್ನು ಇದೇ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಅಥವಾ ಇದೇ ಸಾಧನದಲ್ಲಿ ತೆರೆಯಿರಿ.';
+
+  @override
+  String get sendResetLink => 'ಲಿಂಕ್ ಕಳುಹಿಸಿ';
+
+  @override
+  String get resetLinkSent =>
+      'ಆ ಇಮೇಲ್‌ಗೆ ಖಾತೆ ಇದ್ದರೆ, ಮರುಹೊಂದಿಸುವ ಲಿಂಕ್ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ.';
+
+  @override
+  String get cancel => 'ರದ್ದುಮಾಡಿ';
+
+  @override
+  String get newPasswordTitle => 'ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ಆಯ್ಕೆಮಾಡಿ';
+
+  @override
+  String get newPassword => 'ಹೊಸ ಪಾಸ್‌ವರ್ಡ್';
+
+  @override
+  String get confirmNewPassword => 'ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ದೃಢೀಕರಿಸಿ';
+
+  @override
+  String get passwordsDoNotMatch => 'ಪಾಸ್‌ವರ್ಡ್‌ಗಳು ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ';
+
+  @override
+  String get savePassword => 'ಪಾಸ್‌ವರ್ಡ್ ಉಳಿಸಿ';
+
+  @override
+  String get passwordUpdated => 'ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಯಿಸಲಾಗಿದೆ.';
+
+  @override
+  String get deleteAccount => 'ಖಾತೆ ಅಳಿಸಿ';
+
+  @override
+  String get deleteAccountTitle => 'ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಅಳಿಸುವುದೇ?';
+
+  @override
+  String get deleteAccountBody =>
+      'ಇದು ನಿಮ್ಮ ಖಾತೆ ಮತ್ತು ಅದರಲ್ಲಿ ಉಳಿಸಿದ ಎಲ್ಲವನ್ನೂ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸುತ್ತದೆ: ನಿಮ್ಮ ವಿವರಗಳು, ಪ್ರಶ್ನಾವಳಿಗಳು, ವ್ಯಾಯಾಮದ ಪ್ರಗತಿ ಮತ್ತು ದಿನಚರಿ ದಾಖಲೆಗಳು. ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲಾಗುವುದಿಲ್ಲ.';
+
+  @override
+  String get deleteAccountConfirm => 'ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಿ';
+
+  @override
+  String get deleteAccountFailed =>
+      'ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಅಳಿಸಲಾಗಲಿಲ್ಲ. ನಿಮ್ಮ ಸಂಪರ್ಕವನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
 }

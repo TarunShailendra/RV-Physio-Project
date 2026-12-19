@@ -104,4 +104,22 @@ void main() {
       expect(auth.errorMessage, isNotNull);
     });
   });
+
+  testWidgets('forgot password asks for an email before sending', (
+    tester,
+  ) async {
+    await pump(tester, const LoginScreen());
+
+    await tester.tap(find.text('Forgot password?'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reset your password'), findsOneWidget);
+
+    await tester.tap(find.text('Send link'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter your email'), findsOneWidget);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reset your password'), findsNothing);
+  });
 }

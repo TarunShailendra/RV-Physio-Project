@@ -528,5 +528,22 @@
   "ipaqHoursRange": "Enter hours from 0 to 16",
   "ipaqMinutesRange": "Enter minutes from 0 to 59",
   "ipaqTimeRequired": "Enter how long you spent on one of those days",
-  "iqolLessThanAMonth": "Less than a month"
+  "iqolLessThanAMonth": "Less than a month",
+  "forgotPassword": "Forgot password?",
+  "resetPasswordTitle": "Reset your password",
+  "resetPasswordIntro": "Enter your account's email and we'll send you a link to choose a new password. Open the link in this browser, or on this device.",
+  "sendResetLink": "Send link",
+  "resetLinkSent": "If an account uses that email, a reset link is on its way.",
+  "cancel": "Cancel",
+  "newPasswordTitle": "Choose a new password",
+  "newPassword": "New password",
+  "confirmNewPassword": "Confirm new password",
+  "passwordsDoNotMatch": "The passwords do not match",
+  "savePassword": "Save password",
+  "passwordUpdated": "Your password has been changed.",
+  "deleteAccount": "Delete account",
+  "deleteAccountTitle": "Delete your account?",
+  "deleteAccountBody": "This permanently deletes your account and everything saved in it: your details, questionnaires, exercise progress and bladder diaries. It cannot be undone.",
+  "deleteAccountConfirm": "Delete permanently",
+  "deleteAccountFailed": "Your account could not be deleted. Check your connection and try again."
 }

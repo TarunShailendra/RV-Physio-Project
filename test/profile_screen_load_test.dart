@@ -174,4 +174,40 @@ void main() {
     // And against the card's right side, not somewhere in the middle.
     expect(rights.first, greaterThan(1500 * 0.85));
   });
+
+  testWidgets('deleting the account asks first, then deletes and signs out', (
+    tester,
+  ) async {
+    serve();
+    await pumpProfile(tester);
+    final button = find.byKey(const ValueKey('delete-account'));
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.text('Delete your account?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(
+      backend.requestsTo('POST', '/rest/v1/rpc/delete_my_account'),
+      isEmpty,
+      reason: 'cancelled',
+    );
+
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete permanently'));
+    // The sign-out after the deletion goes through the fake backend's
+    // stream-based response, which needs real async to finish.
+    await tester.runAsync(() => settle());
+    await tester.pumpAndSettle();
+
+    expect(
+      backend.requestsTo('POST', '/rest/v1/rpc/delete_my_account'),
+      hasLength(1),
+    );
+    expect(find.text('at /login'), findsOneWidget);
+    expect(auth.currentUser, isNull);
+  });
 }

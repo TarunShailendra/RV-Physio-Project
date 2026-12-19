@@ -339,4 +339,50 @@ void main() {
       );
     });
   });
+
+  group('password reset', () {
+    String? forPath(String path, {required bool recovering}) =>
+        resolveRedirect(
+          path: path,
+          isSignedIn: true,
+          hasCompletedProfile: true,
+          assessmentsLoaded: true,
+          hasIciq: true,
+          hasIpaq: true,
+          hasIqol: true,
+          isIqolAvailable: true,
+          isRecoveringPassword: recovering,
+        );
+
+    test('a reset link holds the patient on the new-password screen', () {
+      for (final path in appRouteBuilders.keys) {
+        expect(
+          forPath(path, recovering: true),
+          path == resetPasswordRoute ? isNull : resetPasswordRoute,
+          reason: path,
+        );
+      }
+    });
+
+    test('the screen is closed once no reset is under way', () {
+      expect(forPath(resetPasswordRoute, recovering: false), signedInLanding);
+    });
+
+    test('signed out, the screen is not reachable', () {
+      expect(
+        resolveRedirect(
+          path: resetPasswordRoute,
+          isSignedIn: false,
+          hasCompletedProfile: false,
+          assessmentsLoaded: false,
+          hasIciq: false,
+          hasIpaq: false,
+          hasIqol: false,
+          isIqolAvailable: false,
+          isRecoveringPassword: true,
+        ),
+        signedOutLanding,
+      );
+    });
+  });
 }

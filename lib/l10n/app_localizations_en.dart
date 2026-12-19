@@ -1285,4 +1285,59 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get iqolLessThanAMonth => 'Less than a month';
+
+  @override
+  String get forgotPassword => 'Forgot password?';
+
+  @override
+  String get resetPasswordTitle => 'Reset your password';
+
+  @override
+  String get resetPasswordIntro =>
+      'Enter your account\'s email and we\'ll send you a link to choose a new password. Open the link in this browser, or on this device.';
+
+  @override
+  String get sendResetLink => 'Send link';
+
+  @override
+  String get resetLinkSent =>
+      'If an account uses that email, a reset link is on its way.';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get newPasswordTitle => 'Choose a new password';
+
+  @override
+  String get newPassword => 'New password';
+
+  @override
+  String get confirmNewPassword => 'Confirm new password';
+
+  @override
+  String get passwordsDoNotMatch => 'The passwords do not match';
+
+  @override
+  String get savePassword => 'Save password';
+
+  @override
+  String get passwordUpdated => 'Your password has been changed.';
+
+  @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteAccountTitle => 'Delete your account?';
+
+  @override
+  String get deleteAccountBody =>
+      'This permanently deletes your account and everything saved in it: your details, questionnaires, exercise progress and bladder diaries. It cannot be undone.';
+
+  @override
+  String get deleteAccountConfirm => 'Delete permanently';
+
+  @override
+  String get deleteAccountFailed =>
+      'Your account could not be deleted. Check your connection and try again.';
 }

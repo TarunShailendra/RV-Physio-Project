@@ -36,6 +36,77 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  /// Asks for the account's email and sends it a password-reset link.
+  Future<void> _showForgotPassword(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final auth = context.read<AuthNotifier>();
+    final messenger = ScaffoldMessenger.of(context);
+    final email = TextEditingController(text: _emailController.text.trim());
+    final formKey = GlobalKey<FormState>();
+    var sending = false;
+
+    final message = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          Future<void> send() async {
+            if (!formKey.currentState!.validate()) return;
+            setDialogState(() => sending = true);
+            final sent = await auth.requestPasswordReset(email.text);
+            if (!dialogContext.mounted) return;
+            Navigator.of(dialogContext).pop(
+              sent
+                  ? l10n.resetLinkSent
+                  : authFailureMessage(auth.failure, l10n),
+            );
+          }
+
+          return AlertDialog(
+            title: Text(l10n.resetPasswordTitle),
+            content: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(l10n.resetPasswordIntro),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    key: const ValueKey('reset-email'),
+                    controller: email,
+                    keyboardType: TextInputType.emailAddress,
+                    autofillHints: const [AutofillHints.email],
+                    decoration: InputDecoration(
+                      labelText: l10n.email,
+                      border: const OutlineInputBorder(),
+                    ),
+                    validator: (value) => validateEmailAddress(value, l10n),
+                    onFieldSubmitted: (_) => send(),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: sending
+                    ? null
+                    : () => Navigator.of(dialogContext).pop(),
+                child: Text(l10n.cancel),
+              ),
+              FilledButton(
+                onPressed: sending ? null : send,
+                child: Text(l10n.sendResetLink),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    email.dispose();
+    if (message != null) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthNotifier>();
@@ -160,7 +231,19 @@ class _LoginScreenState extends State<LoginScreen> {
                                   return null;
                                 },
                               ),
-                              const SizedBox(height: 28),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton(
+                                  onPressed: () => _showForgotPassword(context),
+                                  child: Text(
+                                    l10n.forgotPassword,
+                                    style: const TextStyle(
+                                      color: Colors.white70,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
                               SizedBox(
                                 width: double.infinity,
                                 child: Container(

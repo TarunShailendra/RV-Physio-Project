@@ -21,3 +21,24 @@ String authFailureMessage(AuthFailure failure, AppLocalizations l10n) {
       return l10n.somethingWentWrong;
   }
 }
+
+/// The sign-up rule for a new password, or null when [value] meets it. Shared
+/// by sign-up and the password reset, so a reset cannot set a password that
+/// sign-up would have refused.
+String? validateNewPassword(String? value, AppLocalizations l10n) {
+  final password = value ?? '';
+  if (password.isEmpty) return l10n.enterPassword;
+  if (password.length < 8) return l10n.passwordMinEight;
+  if (!RegExp(r'[!@#$%^&*(),.?":{}|<>_\-+=\[\]\\;/`~]').hasMatch(password)) {
+    return l10n.passwordNeedsSpecial;
+  }
+  return null;
+}
+
+/// Null when [value] looks like an email address, otherwise the message.
+String? validateEmailAddress(String? value, AppLocalizations l10n) {
+  final email = value?.trim() ?? '';
+  if (email.isEmpty) return l10n.enterYourEmail;
+  if (!email.contains('@') || !email.contains('.')) return l10n.enterValidEmail;
+  return null;
+}

@@ -14,6 +14,7 @@ import 'features/assessment/screens/iciq_screen.dart';
 import 'features/assessment/screens/ipaq_screen.dart';
 import 'features/assessment/screens/iqol_screen.dart';
 import 'features/auth/screens/login_screen.dart';
+import 'features/auth/screens/reset_password_screen.dart';
 import 'features/auth/screens/signup_screen.dart';
 import 'features/bladder_diary/screens/bladder_diary_screen.dart';
 import 'features/dashboard/screens/dashboard_screen.dart';
@@ -32,6 +33,7 @@ final Map<String, WidgetBuilder> appRouteBuilders = {
   '/': (context) => const DashboardScreen(),
   '/login': (context) => const LoginScreen(),
   '/signup': (context) => const SignupScreen(),
+  '/reset-password': (context) => const ResetPasswordScreen(),
   '/profile-setup': (context) => const ProfileSetupScreen(),
   '/ipaq': (context) => const IpaqScreen(),
   '/iciq': (context) => const IciqScreen(),
@@ -92,6 +94,7 @@ GoRouter createAppRouter(
         hasIpaq: summaryNotifier.ipaq != null,
         hasIqol: summaryNotifier.iqol != null,
         isIqolAvailable: exerciseNotifier.isIqolAvailable,
+        isRecoveringPassword: authNotifier.isRecoveringPassword,
       );
     },
   );

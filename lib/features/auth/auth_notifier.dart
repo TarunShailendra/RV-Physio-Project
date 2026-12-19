@@ -66,6 +66,11 @@ class AuthNotifier extends ChangeNotifier {
   /// Kind of the last failure. [errorMessage] is kept for logs.
   AuthFailure failure = AuthFailure.none;
 
+  /// Set when the patient arrived through a password-reset link. They are
+  /// signed in, but the route guard holds them on the new-password screen
+  /// until [updatePassword] succeeds or they sign out.
+  bool isRecoveringPassword = false;
+
   /// Sorts an auth error by what the patient can do about it.
   ///
   /// Reads gotrue's error code. Every AuthApiException used to count as a
@@ -240,6 +245,14 @@ class AuthNotifier extends ChangeNotifier {
       case AuthChangeEvent.signedOut:
         _clearSession();
         break;
+      case AuthChangeEvent.passwordRecovery:
+        // A reset link signs the patient in with this event rather than
+        // signedIn. It used to be ignored, so the link left them signed in
+        // to Supabase but not to the app, and never asked for a new password.
+        isRecoveringPassword = true;
+        notifyListeners();
+        continue signedIn;
+      signedIn:
       case AuthChangeEvent.signedIn:
       case AuthChangeEvent.userUpdated:
         final user = state.session?.user;
@@ -257,7 +270,7 @@ class AuthNotifier extends ChangeNotifier {
         break;
       // initialSession is covered by initialize(), so that startup is
       // deterministic rather than dependent on stream timing. tokenRefreshed
-      // and passwordRecovery do not change who is signed in.
+      // does not change who is signed in.
       default:
         break;
     }
@@ -310,6 +323,7 @@ class AuthNotifier extends ChangeNotifier {
     token = null;
     errorMessage = null;
     failure = AuthFailure.none;
+    isRecoveringPassword = false;
     for (final reset in _onSessionEnded) {
       reset();
     }
@@ -655,6 +669,73 @@ class AuthNotifier extends ChangeNotifier {
       return DateTime.tryParse(value);
     }
     return null;
+  }
+
+  /// Emails a password-reset link to [email]. Returns whether the request was
+  /// accepted; [failure] says why not.
+  ///
+  /// Supabase answers the same whether or not the address has an account, so
+  /// the screen must not claim one exists. The link has to be opened in the
+  /// same browser or on the same device that asked for it: the reset is a
+  /// code exchange whose secret half stays here.
+  Future<bool> requestPasswordReset(String email) async {
+    failure = AuthFailure.none;
+    try {
+      await _supabase.auth.resetPasswordForEmail(email.trim());
+      return true;
+    } catch (e) {
+      errorMessage = e.toString();
+      failure = classifyAuthError(e);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Sets the signed-in patient's password, ending a reset. Returns whether
+  /// it was saved; [failure] says why not.
+  Future<bool> updatePassword(String password) async {
+    isLoading = true;
+    failure = AuthFailure.none;
+    notifyListeners();
+    try {
+      await _supabase.auth.updateUser(UserAttributes(password: password));
+      isRecoveringPassword = false;
+      return true;
+    } catch (e) {
+      errorMessage = e.toString();
+      failure = classifyAuthError(e);
+      return false;
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Permanently deletes the signed-in patient's account and everything
+  /// stored for them, then ends the session on this device. Returns whether
+  /// the account was deleted; on failure nothing is removed and the patient
+  /// stays signed in.
+  ///
+  /// The database function `delete_my_account` removes the login, and every
+  /// table cascades from it.
+  Future<bool> deleteAccount() async {
+    if (_supabase.auth.currentUser == null) return false;
+    isLoading = true;
+    failure = AuthFailure.none;
+    notifyListeners();
+    try {
+      await _supabase.rpc('delete_my_account');
+    } catch (e) {
+      errorMessage = e.toString();
+      failure = classifyAuthError(e);
+      isLoading = false;
+      notifyListeners();
+      return false;
+    }
+    // The login no longer exists, so the server may refuse the sign-out;
+    // signOut() clears this device either way.
+    await signOut();
+    return true;
   }
 
   @override

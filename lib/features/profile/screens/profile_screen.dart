@@ -402,6 +402,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  Center(
+                    child: TextButton.icon(
+                      key: const ValueKey('delete-account'),
+                      onPressed: () => _confirmDeleteAccount(context),
+                      icon: const Icon(Icons.delete_forever_outlined),
+                      label: Text(l10n.deleteAccount),
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.red.shade700,
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 80),
                 ],
               ),
@@ -410,6 +422,41 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ],
       ),
     );
+  }
+
+  /// Asks before deleting the account for good, then deletes it.
+  Future<void> _confirmDeleteAccount(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final auth = context.read<AuthNotifier>();
+    final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.deleteAccountTitle),
+        content: Text(l10n.deleteAccountBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.deleteAccountConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    final deleted = await auth.deleteAccount();
+    if (!deleted) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.deleteAccountFailed)));
+      return;
+    }
+    router.go('/login');
   }
 
   /// The patient's name for the header.

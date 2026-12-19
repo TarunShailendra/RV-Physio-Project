@@ -33,6 +33,9 @@ const String signedInLanding = '/dashboard';
 /// Where a patient completes their details, before any questionnaire.
 const String profileSetupRoute = '/profile-setup';
 
+/// Where a patient who opened a password-reset link chooses a new password.
+const String resetPasswordRoute = '/reset-password';
+
 /// Returns the path to redirect to, or null to allow [path].
 ///
 /// Evaluated in two stages: authentication first, so no assessment rule can
@@ -46,19 +49,27 @@ String? resolveRedirect({
   required bool hasIpaq,
   required bool hasIqol,
   required bool isIqolAvailable,
+  bool isRecoveringPassword = false,
 }) {
   // 1. Authentication gate. Nothing below runs for a signed-out visitor.
   if (!isSignedIn) {
     return publicRoutes.contains(path) ? null : signedOutLanding;
   }
 
-  // 2. A signed-in patient has no reason to sit on login or signup.
+  // 2. A reset link signs the patient in. Until they have chosen a new
+  // password, that is the only place for them; afterwards it is closed.
+  if (isRecoveringPassword) {
+    return path == resetPasswordRoute ? null : resetPasswordRoute;
+  }
+  if (path == resetPasswordRoute) return signedInLanding;
+
+  // 3. A signed-in patient has no reason to sit on login or signup.
   if (publicRoutes.contains(path)) return signedInLanding;
 
-  // 3. Details before questionnaires.
+  // 4. Details before questionnaires.
   //
   // This has to live here rather than in the screens. The login and signup
-  // screens each navigated to profile setup themselves, but rule 2 combined
+  // screens each navigated to profile setup themselves, but rule 3 combined
   // with the router's refreshListenable moves a patient off the auth screen
   // the instant sign-in completes — before that navigation runs — so the
   // screen was unmounted and profile setup was never reached.
@@ -66,7 +77,7 @@ String? resolveRedirect({
     return path == profileSetupRoute ? null : profileSetupRoute;
   }
 
-  // 4. Assessment sequence.
+  // 5. Assessment sequence.
   if (assessmentExemptRoutes.contains(path)) return null;
 
   // Nothing below can tell a questionnaire that was never done from one that

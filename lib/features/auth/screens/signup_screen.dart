@@ -124,21 +124,7 @@ class _SignupScreenState extends State<SignupScreen> {
                         labelText: l10n.password,
                         border: const OutlineInputBorder(),
                       ),
-                      validator: (value) {
-                        final password = value ?? '';
-                        if (password.isEmpty) {
-                          return l10n.enterPassword;
-                        }
-                        if (password.length < 8) {
-                          return l10n.passwordMinEight;
-                        }
-                        if (!RegExp(
-                          r'[!@#$%^&*(),.?":{}|<>_\-+=\[\]\\;/`~]',
-                        ).hasMatch(password)) {
-                          return l10n.passwordNeedsSpecial;
-                        }
-                        return null;
-                      },
+                      validator: (value) => validateNewPassword(value, l10n),
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
