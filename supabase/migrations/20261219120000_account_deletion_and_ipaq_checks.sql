@@ -33,6 +33,11 @@ $$;
 revoke execute on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
 
+-- Dropped first so the file can safely be run again.
+alter table public.ipaq_results
+  drop constraint if exists ipaq_results_time_given,
+  drop constraint if exists ipaq_results_time_ranges;
+
 alter table public.ipaq_results
   add constraint ipaq_results_time_given check (
     (coalesce(walk_days, 0) = 0
