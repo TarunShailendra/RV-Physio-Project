@@ -8,8 +8,8 @@
 -- hand, so supabase/migrations/ on its own does not rebuild it (it lacks the
 -- computed score columns and the sign-up trigger). This file is a snapshot of
 -- the live schema taken on 2026-11-29, including the clean-up in migration
--- 20261128120000. When you change the schema, add a migration AND update
--- this file to match.
+-- 20261128120000 and the additions in 20261219120000. When you change the
+-- schema, add a migration AND update this file to match.
 --
 -- Score columns (iciq_score, severity, *_met, activity_level, iqol_score) are
 -- computed by the database from the answers; the app never writes them.
@@ -103,6 +103,16 @@ END) stored,
   constraint ipaq_results_moderate_days_check CHECK (((moderate_days >= 0) AND (moderate_days <= 7))),
   constraint ipaq_results_vigorous_days_check CHECK (((vigorous_days >= 0) AND (vigorous_days <= 7))),
   constraint ipaq_results_walk_days_check CHECK (((walk_days >= 0) AND (walk_days <= 7))),
+  -- Days chosen means some time given; times within a day. (NOT VALID on the
+  -- live database, where older rows predate them.)
+  constraint ipaq_results_time_given CHECK (
+    (coalesce(walk_days, 0) = 0 or coalesce(walk_hours, 0) * 60 + coalesce(walk_mins, 0) > 0)
+    and (coalesce(moderate_days, 0) = 0 or coalesce(moderate_hours, 0) * 60 + coalesce(moderate_mins, 0) > 0)
+    and (coalesce(vigorous_days, 0) = 0 or coalesce(vigorous_hours, 0) * 60 + coalesce(vigorous_mins, 0) > 0)),
+  constraint ipaq_results_time_ranges CHECK (
+    walk_hours between 0 and 16 and moderate_hours between 0 and 16 and vigorous_hours between 0 and 16
+    and walk_mins between 0 and 59 and moderate_mins between 0 and 59 and vigorous_mins between 0 and 59
+    and sitting_hours between 0 and 24 and sitting_mins between 0 and 59),
   constraint ipaq_results_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE
 );
 
@@ -198,6 +208,26 @@ revoke execute on function public.handle_new_user() from public, anon, authentic
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
+
+-- Lets a signed-in patient delete their own account (Profile tab). Every
+-- table cascades from auth.users, so all their data goes with it.
+create or replace function public.delete_my_account()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  caller uuid := (select auth.uid());
+begin
+  if caller is null then
+    raise exception 'Not signed in' using errcode = '42501';
+  end if;
+  delete from auth.users where id = caller;
+end;
+$$;
+revoke execute on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
 
 -- Keeps updated_at current on every table.
 create or replace function public.set_updated_at()
