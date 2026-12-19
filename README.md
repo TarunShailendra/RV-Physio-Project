@@ -48,7 +48,7 @@ Sign up → Profile → ICIQ → IPAQ → Exercise programme (8 weeks) → I-QOL
 
 | Step | Screen | What happens |
 |---|---|---|
-| 1 | Sign up / Log in | Email and password. A new patient goes on to profile setup. |
+| 1 | Sign up / Log in | Email and password. A new patient goes on to profile setup. "Forgot password?" emails a reset link. |
 | 2 | Profile setup | Name, date of birth, health history. Required before anything else. |
 | 3 | **ICIQ-UI SF** | Leak frequency, amount and impact give a score from 0 to 21, banded as mild (0–7), moderate (8–14) or severe (15–21). |
 | 4 | **IPAQ** | Physical activity gives a MET total, banded as low, moderate or high. |
@@ -72,13 +72,14 @@ lib/
   app.dart             Routes (GoRouter) and theme
   core/
     routing/           redirect_policy.dart — who may go where
+    errors/            error_reporting.dart — where uncaught errors go (crash reporting hook)
     locale/            English / Kannada switch (saved on the device)
     theme/             Colours, glass-style widgets
     widgets/           Bottom navigation bar
     utils/             Small helpers (dates, reading Supabase rows)
   features/            One folder per part of the app
-    auth/              Login, sign-up, session, error messages
-    profile/           Profile setup, profile page, validation
+    auth/              Login, sign-up, forgot password, session, error messages
+    profile/           Profile setup, profile page (incl. delete account), validation
     assessment/        ICIQ, IPAQ, I-QOL screens, scoring models, results loader
     exercise/          The programme (see below)
     dashboard/         Progress and adherence
@@ -90,8 +91,9 @@ lib/
 assets/videos/         20 exercise demonstration videos (MP4, about 1.4 MB in all)
 supabase/schema.sql    The whole database in one file (use this for a new project)
 supabase/migrations/   The history of database changes, in order
+.github/workflows/     ci.yml — analyze and test on every push and pull request
 tool/                  Python scripts that generate code and videos (section 5)
-test/                  Automated tests (340), plus fakes in test/support/
+test/                  Automated tests (389), plus fakes in test/support/
 docs/superpowers/      Design notes and plans for the protocol and video work
 ```
 
@@ -215,11 +217,19 @@ the fakes in `test/support/`.
 
 ## 8. Before a public release
 
-Still to do:
-- **Release identity:** set the app id (still `com.example.telerehab_app`) and a release signing key.
-- **Required features:** in-app account deletion, a privacy policy with
-  consent, and "forgot password".
-- **Supabase setup:** custom SMTP for emails, and a paid plan for backups and no pausing.
+The full checklist, with how to do each step, is in
+[docs/RELEASE.md](docs/RELEASE.md). In short:
+
+- **Database:** apply the two pending migrations (`supabase db push --linked`),
+  move to a paid plan with backups, and set up custom SMTP for emails.
+- **Release identity:** choose the app ID and create a signing key (the build
+  already picks the key up from `android/key.properties`).
+- **Still to build:** a privacy policy with consent at sign-up.
+- **Monitoring:** connect a crash reporting service to
+  `lib/core/errors/error_reporting.dart`.
 - **Reviews:** a physiotherapist approves the videos and instructions; a
   Kannada speaker reviews the translations.
-- **Monitoring:** crash reporting, and running the tests automatically on every push.
+
+Already done: forgot password, in-app account deletion, release signing
+setup, a single crash reporting hook, and automated test runs on GitHub
+(`.github/workflows/ci.yml`).
