@@ -2539,6 +2539,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your account could not be deleted. Check your connection and try again.'**
   String get deleteAccountFailed;
+
+  /// No description provided for @samePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a password different from your current one.'**
+  String get samePassword;
 }
 
 class _AppLocalizationsDelegate

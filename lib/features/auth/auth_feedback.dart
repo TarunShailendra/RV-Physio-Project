@@ -14,6 +14,8 @@ String authFailureMessage(AuthFailure failure, AppLocalizations l10n) {
       return l10n.tooManyAttempts;
     case AuthFailure.emailAlreadyRegistered:
       return l10n.emailAlreadyRegistered;
+    case AuthFailure.samePassword:
+      return l10n.samePassword;
     case AuthFailure.network:
       return l10n.networkUnavailable;
     case AuthFailure.none:

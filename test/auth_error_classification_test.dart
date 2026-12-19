@@ -83,6 +83,13 @@ void main() {
       );
     });
 
+    test('a reset to the password already in use', () {
+      expect(
+        classify(AuthApiException('x', code: 'same_password')),
+        AuthFailure.samePassword,
+      );
+    });
+
     test('an unrecognised code is not blamed on the password', () {
       expect(
         classify(AuthApiException('x', code: 'validation_failed')),

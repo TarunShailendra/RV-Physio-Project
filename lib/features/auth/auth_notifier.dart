@@ -18,6 +18,7 @@ enum AuthFailure {
   weakPassword,
   rateLimited,
   emailAlreadyRegistered,
+  samePassword,
   network,
   unknown,
 }
@@ -95,6 +96,8 @@ class AuthNotifier extends ChangeNotifier {
         case 'user_already_exists':
         case 'email_exists':
           return AuthFailure.emailAlreadyRegistered;
+        case 'same_password':
+          return AuthFailure.samePassword;
       }
       if (error.statusCode == '429') return AuthFailure.rateLimited;
     }

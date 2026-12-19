@@ -1340,4 +1340,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deleteAccountFailed =>
       'Your account could not be deleted. Check your connection and try again.';
+
+  @override
+  String get samePassword =>
+      'Choose a password different from your current one.';
 }
