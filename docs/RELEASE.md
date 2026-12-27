@@ -5,19 +5,17 @@ step. Items marked **(done)** are already in the code.
 
 ## 1. Database (Supabase)
 
-1. **Apply the pending migrations.** From the project folder:
-   ```
-   supabase db push --linked
-   ```
-   This applies, in order:
+1. **Migrations (done, applied 19 Dec 2026).** These two were applied
+   through the dashboard SQL Editor, and recorded in the migration history:
    - `20261128120000_tidy_policies_and_functions.sql`: one clean set of
      access rules per table, and a fixed search path on the two functions;
    - `20261219120000_account_deletion_and_ipaq_checks.sql`: the
      `delete_my_account` function, and checks that refuse impossible IPAQ
      answers.
 
-   Check with `supabase migration list --linked`: every row should have both
-   a Local and a Remote version.
+   Future migrations: `supabase db push --linked`, then check with
+   `supabase migration list --linked` that every row has both a Local and a
+   Remote version.
 2. **Paid plan.** Free projects pause after a week without use and keep few
    backups. Patient data needs the Pro plan with daily backups; add
    point-in-time recovery if you can.

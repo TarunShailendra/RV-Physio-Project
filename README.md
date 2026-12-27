@@ -11,8 +11,9 @@ saved to Supabase. The app is in English and Kannada.
 **Why it exists:** pelvic floor muscle training works, but patients doing it
 alone at home don't know if they're doing it right, and don't stick with it.
 The app gives them a programme sized to their condition, shows every exercise,
-times every hold, and records what they actually did, so a physiotherapist
-can follow their progress.
+times every hold, and records what they actually did. A view for the
+physiotherapist to follow each patient's progress is planned; it isn't built
+yet.
 
 **Status:** a working pilot. All features below are built and tested. See
 [section 8](#8-before-a-public-release) for what's left before a public
@@ -220,8 +221,9 @@ the fakes in `test/support/`.
 The full checklist, with how to do each step, is in
 [docs/RELEASE.md](docs/RELEASE.md). In short:
 
-- **Database:** apply the two pending migrations (`supabase db push --linked`),
-  move to a paid plan with backups, and set up custom SMTP for emails.
+- **Database:** the two latest migrations (20261128120000 and 20261219120000)
+  were applied on 19 Dec 2026. Still to do: move to a paid plan with backups,
+  and set up custom SMTP for emails.
 - **Release identity:** choose the app ID and create a signing key (the build
   already picks the key up from `android/key.properties`).
 - **Still to build:** a privacy policy with consent at sign-up.
