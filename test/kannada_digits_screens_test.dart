@@ -124,7 +124,8 @@ void main() {
         find.byWidgetPredicate(
           (w) =>
               w is Text &&
-              RegExp(r'^[೦-೯]+ ಸೆಕೆಂಡುಗಳು$').hasMatch(w.data ?? ''),
+              RegExp(r'^[೦-೯]+$').hasMatch(w.data ?? '') &&
+              (w.semanticsLabel ?? '').endsWith(' ಸೆಕೆಂಡುಗಳು'),
         ),
         findsOneWidget,
         reason: 'the countdown',

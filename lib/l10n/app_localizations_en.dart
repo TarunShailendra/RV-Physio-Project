@@ -31,7 +31,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Reassessment is currently unavailable.';
 
   @override
-  String get appTitle => 'Telerehab App';
+  String get appTitle => 'RV Physio';
 
   @override
   String get welcomeBack => 'Welcome back';
@@ -116,7 +116,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adherence => 'Adherence';
 
   @override
-  String get exercises => 'exercises';
+  String get daysDone => 'Days done';
 
   @override
   String get logBladderDiary => 'Log Bladder Diary';
@@ -1176,9 +1176,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeDark => 'Dark';
 
   @override
-  String get languageSystem => 'Use device language';
-
-  @override
   String dayNumber(int day) {
     return 'Day $day';
   }
@@ -1191,6 +1188,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String daysDoneOfTotal(int done, int total) {
     return '$done of $total days completed';
+  }
+
+  @override
+  String weeksDoneOfTotal(int done, int total) {
+    return '$done of $total weeks completed';
   }
 
   @override
@@ -1404,4 +1406,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get samePassword =>
       'Choose a password different from your current one.';
+
+  @override
+  String dayDoneTitle(int day) {
+    return 'Day $day done!';
+  }
+
+  @override
+  String weekDoneTitle(int week) {
+    return 'Week $week done!';
+  }
+
+  @override
+  String get dayDoneBody => 'Well done. Take some rest now.';
+
+  @override
+  String get groupPelvicFloor => 'Pelvic floor';
+
+  @override
+  String get groupBreathing => 'Breathing';
+
+  @override
+  String get groupStrength => 'Strength and movement';
 }

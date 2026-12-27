@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One-colour flower for Android 13 themed icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- The 200 x 200 logo, shrunk to stay inside the adaptive icon's safe
+         circle: 54 - 100 x 0.36 = 18. -->
+    <group
+        android:scaleX="0.36"
+        android:scaleY="0.36"
+        android:translateX="18"
+        android:translateY="18">
+        <group android:pivotX="100" android:pivotY="100" android:rotation="0">
+            <path android:fillColor="#FFFFFF" android:pathData="M100,82C79,66 80,40 100,20C120,40 121,66 100,82Z" />
+        </group>
+        <group android:pivotX="100" android:pivotY="100" android:rotation="45">
+            <path android:fillColor="#FFFFFF" android:pathData="M100,82C79,66 80,40 100,20C120,40 121,66 100,82Z" />
+        </group>
+        <group android:pivotX="100" android:pivotY="100" android:rotation="90">
+            <path android:fillColor="#FFFFFF" android:pathData="M100,82C79,66 80,40 100,20C120,40 121,66 100,82Z" />
+        </group>
+        <group android:pivotX="100" android:pivotY="100" android:rotation="135">
+            <path android:fillColor="#FFFFFF" android:pathData="M100,82C79,66 80,40 100,20C120,40 121,66 100,82Z" />
+        </group>
+        <group android:pivotX="100" android:pivotY="100" android:rotation="180">
+            <path android:fillColor="#FFFFFF" android:pathData="M100,82C79,66 80,40 100,20C120,40 121,66 100,82Z" />
+        </group>
+        <group android:pivotX="100" android:pivotY="100" android:rotation="225">
+            <path android:fillColor="#FFFFFF" android:pathData="M100,82C79,66 80,40 100,20C120,40 121,66 100,82Z" />
+        </group>
+        <group android:pivotX="100" android:pivotY="100" android:rotation="270">
+            <path android:fillColor="#FFFFFF" android:pathData="M100,82C79,66 80,40 100,20C120,40 121,66 100,82Z" />
+        </group>
+        <group android:pivotX="100" android:pivotY="100" android:rotation="315">
+            <path android:fillColor="#FFFFFF" android:pathData="M100,82C79,66 80,40 100,20C120,40 121,66 100,82Z" />
+        </group>
+    </group>
+</vector>

@@ -72,6 +72,7 @@ lib/
   main.dart            Starts Supabase, creates every notifier, wires sign-in/sign-out
   app.dart             Routes (GoRouter) and theme
   core/
+    brand/             The logo and the opening animation (splash_gate.dart)
     routing/           redirect_policy.dart — who may go where
     errors/            error_reporting.dart — where uncaught errors go (crash reporting hook)
     locale/            English / Kannada switch (saved on the device)
@@ -90,6 +91,7 @@ lib/
   l10n/                app_en.arb and app_kn.arb, every on-screen string in both languages
 
 assets/videos/         20 exercise demonstration videos (MP4, about 1.4 MB in all)
+assets/thumbs/         A still from each video, for the day's list
 supabase/schema.sql    The whole database in one file (use this for a new project)
 supabase/migrations/   The history of database changes, in order
 .github/workflows/     ci.yml — analyze and test on every push and pull request
@@ -160,6 +162,7 @@ never hand-edit the output.
 |---|---|---|
 | `protocol_tables.dart` | `App protocols with description.docx` | `python tool/parse_protocols.py` then `python tool/generate_protocol_tables.py` |
 | `assets/videos/*.mp4` and `videos/exercise_videos.g.dart` | `tool/exercise_videos/exercises/*.py` | `python tool/exercise_videos/render.py` (needs `pip install pillow imageio-ffmpeg`) |
+| `assets/thumbs/*.webp` | The videos above | `python tool/exercise_videos/thumbnails.py`, after re-rendering a video |
 
 `python tool/exercise_videos/contact_sheet.py` makes a picture of key frames
 from every video, for checking them at a glance.

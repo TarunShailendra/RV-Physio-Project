@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/brand/rv_physio_logo.dart';
 import '../../../core/theme/patient_colors.dart';
 import '../../../core/widgets/patient_feedback.dart';
 import '../../../l10n/app_localizations.dart';
@@ -8,6 +9,7 @@ import '../../assessment/notifiers/assessment_summary_notifier.dart';
 import '../content/exercise_content.dart';
 import '../exercise_notifier.dart';
 import '../models/exercise_model.dart';
+import '../protocols/exercise_catalogue.dart';
 import 'exercise_detail_sheet.dart';
 
 class ExerciseScreen extends StatefulWidget {
@@ -202,11 +204,53 @@ void _showSafety(BuildContext context) {
   );
 }
 
-class _ExerciseContent extends StatelessWidget {
+class _ExerciseContent extends StatefulWidget {
   const _ExerciseContent({required this.notifier, required this.plan});
 
   final ExerciseNotifier notifier;
   final WeeklyPlan plan;
+
+  @override
+  State<_ExerciseContent> createState() => _ExerciseContentState();
+}
+
+class _ExerciseContentState extends State<_ExerciseContent> {
+  final _scroll = ScrollController();
+
+  /// The day on screen at the last build, and whether it was finished.
+  (int, int)? _day;
+  bool _dayDone = false;
+
+  ExerciseNotifier get notifier => widget.notifier;
+  WeeklyPlan get plan => widget.plan;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Finishing a day leaves the patient at the bottom of the list, below the
+  /// card that celebrates it. Bring that card into view.
+  void _showCelebration(DayPlan day) {
+    final id = (plan.weekNumber, day.dayNumber);
+    final justFinished = id == _day && !_dayDone && day.isCompleted;
+    _day = id;
+    _dayDone = day.isCompleted;
+    if (!justFinished) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _scroll.jumpTo(0);
+      } else {
+        _scroll.animateTo(
+          0,
+          duration: const Duration(milliseconds: 450),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -217,6 +261,7 @@ class _ExerciseContent extends StatelessWidget {
     if (currentDay == null) {
       return Center(child: CircularProgressIndicator(color: palette.teal));
     }
+    _showCelebration(currentDay);
 
     return SafeArea(
       top: false,
@@ -227,6 +272,7 @@ class _ExerciseContent extends StatelessWidget {
               .clamp(16.0, double.infinity)
               .toDouble();
           return ListView(
+            controller: _scroll,
             padding: EdgeInsets.fromLTRB(inset, 12, inset, 28),
             children: [
               if (notifier.progressLoadFailed) ...[
@@ -290,33 +336,136 @@ class _ExerciseContent extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              Material(
-                color: palette.surface,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  side: BorderSide(color: palette.border),
+              if (currentDay.isCompleted) ...[
+                _DayDoneCard(
+                  key: ValueKey((plan.weekNumber, currentDay.dayNumber)),
+                  day: currentDay,
+                  plan: plan,
                 ),
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  children: [
-                    for (
-                      var index = 0;
-                      index < currentDay.sessions.length;
-                      index++
-                    )
-                      _ItemRow(
-                        session: currentDay.sessions[index],
-                        dayIndex: notifier.currentDayIndex,
-                        sessionIndex: index,
-                        isLast: index == currentDay.sessions.length - 1,
-                      ),
-                  ],
-                ),
-              ),
+                const SizedBox(height: 14),
+              ],
+              _DayItems(day: currentDay, dayIndex: notifier.currentDayIndex),
             ],
           );
         },
       ),
+    );
+  }
+}
+
+/// Congratulates the patient on a finished day, or on the whole week when this
+/// day was the last of it.
+class _DayDoneCard extends StatelessWidget {
+  const _DayDoneCard({required this.day, required this.plan, super.key});
+
+  final DayPlan day;
+  final WeeklyPlan plan;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: palette.celebration,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            const CelebrationFlower(size: 64),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    plan.isCompleted
+                        ? l10n.weekDoneTitle(plan.weekNumber)
+                        : l10n.dayDoneTitle(day.dayNumber),
+                    style: TextStyle(
+                      color: palette.ink,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(l10n.dayDoneBody, style: TextStyle(color: palette.ink)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The day's items, in the document's order, under a heading for each group.
+class _DayItems extends StatelessWidget {
+  const _DayItems({required this.day, required this.dayIndex});
+
+  final DayPlan day;
+  final int dayIndex;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final groups = <ExerciseGroup, List<int>>{};
+    for (var index = 0; index < day.sessions.length; index++) {
+      groups
+          .putIfAbsent(
+            exerciseGroupOf(day.sessions[index].exerciseKey),
+            () => [],
+          )
+          .add(index);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final MapEntry(key: group, value: items) in groups.entries) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+            child: Semantics(
+              header: true,
+              child: Text(
+                switch (group) {
+                  ExerciseGroup.pelvicFloor => l10n.groupPelvicFloor,
+                  ExerciseGroup.breathing => l10n.groupBreathing,
+                  ExerciseGroup.strength => l10n.groupStrength,
+                },
+                style: TextStyle(
+                  color: palette.muted,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+          Material(
+            color: palette.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: BorderSide(color: palette.border),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (final index in items)
+                  _ItemRow(
+                    session: day.sessions[index],
+                    dayIndex: dayIndex,
+                    sessionIndex: index,
+                    isLast: index == items.last,
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ],
     );
   }
 }
@@ -528,18 +677,7 @@ class _ItemRow extends StatelessWidget {
             horizontal: 16,
             vertical: 6,
           ),
-          leading: CircleAvatar(
-            backgroundColor: session.isCompleted ? palette.tint : palette.page,
-            foregroundColor: palette.accent,
-            child: Icon(
-              session.isCompleted
-                  ? Icons.check_rounded
-                  : Icons.play_arrow_rounded,
-              semanticLabel: session.isCompleted
-                  ? l10n.exerciseCompleted
-                  : null,
-            ),
-          ),
+          leading: _ItemPicture(session: session, sessionIndex: sessionIndex),
           title: Text(
             session.exerciseName,
             style: TextStyle(color: palette.ink, fontWeight: FontWeight.w600),
@@ -555,7 +693,7 @@ class _ItemRow extends StatelessWidget {
               showExerciseDetail(context, session, dayIndex, sessionIndex),
         ),
         if (!isLast)
-          Divider(height: 1, indent: 72, endIndent: 16, color: palette.border),
+          Divider(height: 1, indent: 104, endIndent: 16, color: palette.border),
       ],
     );
   }
@@ -567,5 +705,63 @@ class _ItemRow extends StatelessWidget {
     if (reps == null) return '';
     final hold = session.holdSeconds;
     return hold == null ? l10n.repsOnly(reps) : l10n.repsAndHold(reps, hold);
+  }
+}
+
+/// A still of the exercise, ticked once it is done.
+class _ItemPicture extends StatelessWidget {
+  const _ItemPicture({required this.session, required this.sessionIndex});
+
+  final ExerciseSession session;
+  final int sessionIndex;
+
+  static const double _width = 72;
+  static const double _height = 54;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final notifier = context.read<ExerciseNotifier>();
+    final video = notifier.videoLookup(
+      session.exerciseKey,
+      notifier.protocol.blockForWeek(session.week).positionAt(sessionIndex),
+    );
+    final blank = ColoredBox(
+      color: palette.tint,
+      child: Icon(Icons.play_arrow_rounded, color: palette.accent),
+    );
+
+    return SizedBox(
+      width: _width,
+      height: _height,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (video == null)
+              blank
+            else
+              Image.asset(
+                video.thumbnail,
+                fit: BoxFit.cover,
+                excludeFromSemantics: true,
+                errorBuilder: (_, _, _) => blank,
+              ),
+            if (session.isCompleted)
+              ColoredBox(
+                color: PatientColors.forest.withValues(alpha: 0.62),
+                child: Icon(
+                  Icons.check_rounded,
+                  color: Colors.white,
+                  size: 28,
+                  semanticLabel: l10n.exerciseCompleted,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }

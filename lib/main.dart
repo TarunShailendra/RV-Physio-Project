@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app.dart';
+import 'core/brand/splash_gate.dart';
 import 'core/errors/error_reporting.dart';
 import 'core/locale/locale_notifier.dart';
 import 'core/theme/theme_preference.dart';
@@ -16,7 +17,7 @@ import 'features/exercise/exercise_notifier.dart';
 import 'features/exercise/protocol_adoption.dart';
 import 'features/profile/profile_notifier.dart';
 
-void main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
   // Before anything else can fail. See error_reporting.dart for plugging in
   // a crash reporting service.
@@ -35,7 +36,19 @@ void main() async {
     );
   }
 
-  await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
+  // The splash plays while _startApp does its work, instead of the patient
+  // looking at a blank screen until it is done.
+  runApp(
+    SplashGate(
+      start: () => _startApp(url: supabaseUrl, anonKey: supabaseAnonKey),
+    ),
+  );
+}
+
+/// Connects to Supabase, restores what is stored on the device, and returns
+/// the app ready to show.
+Future<Widget> _startApp({required String url, required String anonKey}) async {
+  await Supabase.initialize(url: url, anonKey: anonKey);
 
   final localeNotifier = LocaleNotifier();
   final themePreference = ThemePreference();
@@ -89,20 +102,18 @@ void main() async {
   // expired. Bounded, so a stalled request cannot keep the app from starting.
   await authNotifier.initializeForStartup();
 
-  runApp(
-    AppProviders(
-      localeNotifier: localeNotifier,
-      themePreference: themePreference,
-      authNotifier: authNotifier,
-      profileNotifier: profileNotifier,
-      dashboardNotifier: dashboardNotifier,
-      exerciseNotifier: exerciseNotifier,
-      assessmentSummaryNotifier: assessmentSummaryNotifier,
-      iciqNotifier: iciqNotifier,
-      ipaqNotifier: ipaqNotifier,
-      iqolNotifier: iqolNotifier,
-      child: const TelerehabApp(),
-    ),
+  return AppProviders(
+    localeNotifier: localeNotifier,
+    themePreference: themePreference,
+    authNotifier: authNotifier,
+    profileNotifier: profileNotifier,
+    dashboardNotifier: dashboardNotifier,
+    exerciseNotifier: exerciseNotifier,
+    assessmentSummaryNotifier: assessmentSummaryNotifier,
+    iciqNotifier: iciqNotifier,
+    ipaqNotifier: ipaqNotifier,
+    iqolNotifier: iqolNotifier,
+    child: const TelerehabApp(),
   );
 }
 

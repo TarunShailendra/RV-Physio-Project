@@ -66,6 +66,39 @@ void main() {
 
   Finder markAsDone() => find.widgetWithText(FilledButton, 'Mark as done');
 
+  testWidgets('Mark as done is in reach as soon as the sheet opens', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await openSheet(tester, 3);
+
+    expect(markAsDone().hitTestable(), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(markAsDone().hitTestable(), findsOneWidget);
+
+    await tester.tap(markAsDone());
+    await tester.pumpAndSettle();
+    expect(store.saved, hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a short sheet keeps Mark as done at the end of the list', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await openSheet(tester, 3);
+
+    expect(markAsDone(), findsNothing);
+    await scrollTo(tester, markAsDone());
+    expect(markAsDone(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a double tap saves once and closes the sheet once', (
     tester,
   ) async {

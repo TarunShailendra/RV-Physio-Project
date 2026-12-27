@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- PatientColors.forest in lib/core/theme/patient_colors.dart. -->
+    <color name="brand_forest">#143E32</color>
+</resources>

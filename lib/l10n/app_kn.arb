@@ -7,7 +7,7 @@
   "navLearn": "ಕಲಿಕೆ",
   "reassessmentTitle": "ಮರುಮೌಲ್ಯಮಾಪನ",
   "reassessmentUnavailable": "ಮರುಮೌಲ್ಯಮಾಪನ ಸದ್ಯಕ್ಕೆ ಲಭ್ಯವಿಲ್ಲ.",
-  "appTitle": "ಟೆಲಿರಿಹ್ಯಾಬ್ ಅಪ್ಲಿಕೇಶನ್",
+  "appTitle": "RV Physio",
   "welcomeBack": "ಮರಳಿ ಸ್ವಾಗತ",
   "signInToContinue": "ಮುಂದುವರಿಯಲು ಸೈನ್ ಇನ್ ಮಾಡಿ",
   "email": "ಇಮೇಲ್",
@@ -35,7 +35,7 @@
   "dashboard": "ಮಾಹಿತಿ ಫಲಕ",
   "thisWeek": "ಈ ವಾರ",
   "adherence": "ಅನುಸರಣೆ",
-  "exercises": "ವ್ಯಾಯಾಮಗಳು",
+  "daysDone": "ಮುಗಿದ ದಿನಗಳು",
   "logBladderDiary": "ಮೂತ್ರಕೋಶ ಡೈರಿ ದಾಖಲಿಸಿ",
   "startExercise": "ವ್ಯಾಯಾಮ ಮುಂದುವರಿಸಿ",
   "weeklyAdherence": "ಸಾಪ್ತಾಹಿಕ ಅನುಸರಣೆ",
@@ -363,7 +363,6 @@
   "themeFollowDevice": "ಸಾಧನದ ಸೆಟ್ಟಿಂಗ್ ಅನುಸರಿಸಿ",
   "themeLight": "ತಿಳಿ",
   "themeDark": "ಗಾಢ",
-  "languageSystem": "ಸಾಧನದ ಭಾಷೆ ಬಳಸಿ",
   "dayNumber": "ದಿನ {day}",
   "@dayNumber": {
     "description": "Day {day}",
@@ -388,6 +387,18 @@
   "daysDoneOfTotal": "{total} ದಿನಗಳಲ್ಲಿ {done} ಮುಗಿದಿದೆ",
   "@daysDoneOfTotal": {
     "description": "{done} of {total} days completed",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "weeksDoneOfTotal": "{total} ವಾರಗಳಲ್ಲಿ {done} ಮುಗಿದಿದೆ",
+  "@weeksDoneOfTotal": {
+    "description": "{done} of {total} weeks completed",
     "placeholders": {
       "done": {
         "type": "int"
@@ -550,5 +561,27 @@
   "deleteAccountBody": "ಇದು ನಿಮ್ಮ ಖಾತೆ ಮತ್ತು ಅದರಲ್ಲಿ ಉಳಿಸಿದ ಎಲ್ಲವನ್ನೂ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸುತ್ತದೆ: ನಿಮ್ಮ ವಿವರಗಳು, ಪ್ರಶ್ನಾವಳಿಗಳು, ವ್ಯಾಯಾಮದ ಪ್ರಗತಿ ಮತ್ತು ದಿನಚರಿ ದಾಖಲೆಗಳು. ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲಾಗುವುದಿಲ್ಲ.",
   "deleteAccountConfirm": "ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಿ",
   "deleteAccountFailed": "ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಅಳಿಸಲಾಗಲಿಲ್ಲ. ನಿಮ್ಮ ಸಂಪರ್ಕವನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
-  "samePassword": "ನಿಮ್ಮ ಈಗಿನ ಪಾಸ್‌ವರ್ಡ್‌ಗಿಂತ ಬೇರೆ ಪಾಸ್‌ವರ್ಡ್ ಆಯ್ಕೆಮಾಡಿ."
+  "samePassword": "ನಿಮ್ಮ ಈಗಿನ ಪಾಸ್‌ವರ್ಡ್‌ಗಿಂತ ಬೇರೆ ಪಾಸ್‌ವರ್ಡ್ ಆಯ್ಕೆಮಾಡಿ.",
+  "dayDoneTitle": "ದಿನ {day} ಮುಗಿದಿದೆ!",
+  "@dayDoneTitle": {
+    "description": "Day {day} done!",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "weekDoneTitle": "ವಾರ {week} ಮುಗಿದಿದೆ!",
+  "@weekDoneTitle": {
+    "description": "Week {week} done!",
+    "placeholders": {
+      "week": {
+        "type": "int"
+      }
+    }
+  },
+  "dayDoneBody": "ಚೆನ್ನಾಗಿ ಮಾಡಿದ್ದೀರಿ. ಈಗ ಸ್ವಲ್ಪ ವಿಶ್ರಾಂತಿ ಪಡೆಯಿರಿ.",
+  "groupPelvicFloor": "ಪೆಲ್ವಿಕ್ ಫ್ಲೋರ್",
+  "groupBreathing": "ಉಸಿರಾಟ",
+  "groupStrength": "ಶಕ್ತಿ ಮತ್ತು ಚಲನೆ"
 }

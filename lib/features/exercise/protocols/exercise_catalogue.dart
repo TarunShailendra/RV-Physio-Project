@@ -22,6 +22,16 @@ const Map<String, String> exerciseCatalogue = {
   'leg_scissors': 'Leg scissors',
 };
 
+/// The headings a day's items are listed under. The document lists pelvic floor
+/// work first, then breathing, then the rest, so grouping never reorders it.
+enum ExerciseGroup { pelvicFloor, breathing, strength }
+
+ExerciseGroup exerciseGroupOf(String key) {
+  if (isPfmt(key)) return ExerciseGroup.pelvicFloor;
+  if (key == 'diaphragmatic_breathing') return ExerciseGroup.breathing;
+  return ExerciseGroup.strength;
+}
+
 /// Whether [key] is one of the two pelvic floor training items, which carry a
 /// body position and a relax time that the general exercises do not.
 bool isPfmt(String key) => key == 'pfmt_slow' || key == 'pfmt_quick';

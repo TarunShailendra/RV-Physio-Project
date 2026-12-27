@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:telerehab_app/core/brand/rv_physio_logo.dart';
 import 'package:telerehab_app/features/assessment/models/iciq_model.dart';
 import 'package:telerehab_app/features/assessment/models/ipaq_model.dart';
 import 'package:telerehab_app/features/assessment/notifiers/assessment_summary_notifier.dart';
@@ -139,6 +140,49 @@ void main() {
     },
   );
 
+  testWidgets('the app name is at the top of the dashboard', (tester) async {
+    await pumpScreen(tester);
+
+    final bar = find.byType(AppBar);
+    expect(
+      find.descendant(of: bar, matching: find.text('RV Physio')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: bar, matching: find.byType(RvPhysioLogo)),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a petal fills for each completed week', (tester) async {
+    await pumpScreen(tester);
+    summary.arrive(iciq: _mild, ipaq: const IPAQModel());
+    await tester.pumpAndSettle();
+    List<bool> petals() =>
+        tester.widget<WeekFlower>(find.byType(WeekFlower)).weeksDone;
+
+    // One day of week 1 is done, which is not yet a week.
+    expect(petals(), List.filled(8, false));
+    expect(find.text('0 of 8 weeks completed'), findsOneWidget);
+
+    final week = mildLow.blockForWeek(1);
+    store.rows
+      ..clear()
+      ..addAll(
+        completedRows(
+          week: 1,
+          days: week.daysPerWeek,
+          itemsPerDay: week.items.length,
+          protocol: mildLow,
+        ),
+      );
+    await dashboard.loadDashboard(protocol: mildLow);
+    await tester.pumpAndSettle();
+
+    expect(petals(), [true, ...List.filled(7, false)]);
+    expect(find.text('1 of 8 weeks completed'), findsOneWidget);
+  });
+
   testWidgets('weekly progress appears after the first logged exercise', (
     tester,
   ) async {
@@ -180,6 +224,9 @@ void main() {
     final mildDays = mildLow.blockForWeek(1).daysPerWeek;
     expect(find.text('1/$mildDays days'), findsOneWidget);
     expect(store.fetchCount, 2);
+    // Day 1 is done, so today is the next one.
+    final items = mildLow.blockForWeek(1).items.length;
+    expect(find.text('Day 2 · 0 of $items done'), findsOneWidget);
   });
 
   testWidgets('the first frame shows no failure before anything loaded', (

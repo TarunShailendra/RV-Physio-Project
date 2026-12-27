@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/brand/rv_physio_logo.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/locale/digits.dart';
 import '../../../core/theme/patient_colors.dart';
 import '../../../l10n/app_localizations.dart';
@@ -85,17 +87,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Scaffold(
       backgroundColor: palette.page,
       appBar: AppBar(
-        title: Text(l10n.dashboard),
+        toolbarHeight: 72,
+        title: _DashboardTitle(section: l10n.dashboard),
         backgroundColor: palette.page,
         foregroundColor: palette.ink,
         surfaceTintColor: palette.page,
         elevation: 0,
         centerTitle: false,
-        titleTextStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
-          color: palette.ink,
-          fontSize: 23,
-          fontWeight: FontWeight.w700,
-        ),
       ),
       body: data == null
           ? Center(
@@ -132,6 +130,54 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 },
               ),
             ),
+    );
+  }
+}
+
+/// The logo and the app's name, over the name of this screen.
+class _DashboardTitle extends StatelessWidget {
+  const _DashboardTitle({required this.section});
+
+  final String section;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
+    return Row(
+      children: [
+        const RvPhysioLogo(size: 42),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                AppConstants.appName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: palette.ink,
+                  fontSize: 22,
+                  height: 1.15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                section,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: palette.muted,
+                  fontSize: 13,
+                  height: 1.3,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -182,6 +228,7 @@ class _TodayExerciseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final week = l10n.weekProgress(data.currentWeek, data.totalWeeks);
+    final weeksDone = data.weeksDone;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: PatientColors.forest,
@@ -204,10 +251,38 @@ class _TodayExerciseCard extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              week,
-              style: const TextStyle(color: Colors.white, fontSize: 15),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                WeekFlower(weeksDone: weeksDone, size: 76),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        week,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.weeksDoneOfTotal(
+                          weeksDone.where((done) => done).length,
+                          data.totalWeeks,
+                        ),
+                        style: const TextStyle(
+                          color: PatientColors.mint,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             FilledButton(
@@ -239,6 +314,24 @@ class _TodayExerciseCard extends StatelessWidget {
                 ],
               ),
             ),
+            if (data.itemsToday > 0) ...[
+              const SizedBox(height: 14),
+              ExcludeSemantics(
+                child: LinearProgressIndicator(
+                  value: data.itemsDoneToday / data.itemsToday,
+                  minHeight: 6,
+                  borderRadius: BorderRadius.circular(6),
+                  backgroundColor: PatientColors.progressTrack,
+                  color: PatientColors.progressFill,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '${l10n.dayNumber(data.currentDay)} · '
+                '${l10n.itemsDoneOfTotal(data.itemsDoneToday, data.itemsToday)}',
+                style: const TextStyle(color: Colors.white, fontSize: 13),
+              ),
+            ],
           ],
         ),
       ),
@@ -353,7 +446,18 @@ class _WeeklyProgress extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (!hasActivity)
-            Text(l10n.dashboardNoData, style: TextStyle(color: palette.muted))
+            Row(
+              children: [
+                const RvPhysioLogo(size: 56),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    l10n.dashboardNoData,
+                    style: TextStyle(color: palette.muted),
+                  ),
+                ),
+              ],
+            )
           else ...[
             Wrap(
               spacing: 20,

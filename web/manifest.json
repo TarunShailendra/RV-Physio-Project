@@ -1,11 +1,11 @@
 {
-    "name": "telerehab_app",
-    "short_name": "telerehab_app",
+    "name": "RV Physio",
+    "short_name": "RV Physio",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#143E32",
+    "theme_color": "#143E32",
+    "description": "Physiotherapy at home, week by week.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

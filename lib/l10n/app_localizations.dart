@@ -143,7 +143,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
-  /// **'Telerehab App'**
+  /// **'RV Physio'**
   String get appTitle;
 
   /// No description provided for @welcomeBack.
@@ -308,11 +308,11 @@ abstract class AppLocalizations {
   /// **'Adherence'**
   String get adherence;
 
-  /// No description provided for @exercises.
+  /// No description provided for @daysDone.
   ///
   /// In en, this message translates to:
-  /// **'exercises'**
-  String get exercises;
+  /// **'Days done'**
+  String get daysDone;
 
   /// No description provided for @logBladderDiary.
   ///
@@ -2276,12 +2276,6 @@ abstract class AppLocalizations {
   /// **'Dark'**
   String get themeDark;
 
-  /// No description provided for @languageSystem.
-  ///
-  /// In en, this message translates to:
-  /// **'Use device language'**
-  String get languageSystem;
-
   /// Day {day}
   ///
   /// In en, this message translates to:
@@ -2299,6 +2293,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{done} of {total} days completed'**
   String daysDoneOfTotal(int done, int total);
+
+  /// {done} of {total} weeks completed
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} weeks completed'**
+  String weeksDoneOfTotal(int done, int total);
 
   /// {reps} reps
   ///
@@ -2659,6 +2659,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose a password different from your current one.'**
   String get samePassword;
+
+  /// Day {day} done!
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day} done!'**
+  String dayDoneTitle(int day);
+
+  /// Week {week} done!
+  ///
+  /// In en, this message translates to:
+  /// **'Week {week} done!'**
+  String weekDoneTitle(int week);
+
+  /// No description provided for @dayDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Well done. Take some rest now.'**
+  String get dayDoneBody;
+
+  /// No description provided for @groupPelvicFloor.
+  ///
+  /// In en, this message translates to:
+  /// **'Pelvic floor'**
+  String get groupPelvicFloor;
+
+  /// No description provided for @groupBreathing.
+  ///
+  /// In en, this message translates to:
+  /// **'Breathing'**
+  String get groupBreathing;
+
+  /// No description provided for @groupStrength.
+  ///
+  /// In en, this message translates to:
+  /// **'Strength and movement'**
+  String get groupStrength;
 }
 
 class _AppLocalizationsDelegate

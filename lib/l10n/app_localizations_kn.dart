@@ -30,7 +30,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get reassessmentUnavailable => 'ಮರುಮೌಲ್ಯಮಾಪನ ಸದ್ಯಕ್ಕೆ ಲಭ್ಯವಿಲ್ಲ.';
 
   @override
-  String get appTitle => 'ಟೆಲಿರಿಹ್ಯಾಬ್ ಅಪ್ಲಿಕೇಶನ್';
+  String get appTitle => 'RV Physio';
 
   @override
   String get welcomeBack => 'ಮರಳಿ ಸ್ವಾಗತ';
@@ -119,7 +119,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get adherence => 'ಅನುಸರಣೆ';
 
   @override
-  String get exercises => 'ವ್ಯಾಯಾಮಗಳು';
+  String get daysDone => 'ಮುಗಿದ ದಿನಗಳು';
 
   @override
   String get logBladderDiary => 'ಮೂತ್ರಕೋಶ ಡೈರಿ ದಾಖಲಿಸಿ';
@@ -1167,9 +1167,6 @@ class AppLocalizationsKn extends AppLocalizations {
   String get themeDark => 'ಗಾಢ';
 
   @override
-  String get languageSystem => 'ಸಾಧನದ ಭಾಷೆ ಬಳಸಿ';
-
-  @override
   String dayNumber(int day) {
     return 'ದಿನ $day';
   }
@@ -1182,6 +1179,11 @@ class AppLocalizationsKn extends AppLocalizations {
   @override
   String daysDoneOfTotal(int done, int total) {
     return '$total ದಿನಗಳಲ್ಲಿ $done ಮುಗಿದಿದೆ';
+  }
+
+  @override
+  String weeksDoneOfTotal(int done, int total) {
+    return '$total ವಾರಗಳಲ್ಲಿ $done ಮುಗಿದಿದೆ';
   }
 
   @override
@@ -1397,4 +1399,26 @@ class AppLocalizationsKn extends AppLocalizations {
   @override
   String get samePassword =>
       'ನಿಮ್ಮ ಈಗಿನ ಪಾಸ್‌ವರ್ಡ್‌ಗಿಂತ ಬೇರೆ ಪಾಸ್‌ವರ್ಡ್ ಆಯ್ಕೆಮಾಡಿ.';
+
+  @override
+  String dayDoneTitle(int day) {
+    return 'ದಿನ $day ಮುಗಿದಿದೆ!';
+  }
+
+  @override
+  String weekDoneTitle(int week) {
+    return 'ವಾರ $week ಮುಗಿದಿದೆ!';
+  }
+
+  @override
+  String get dayDoneBody => 'ಚೆನ್ನಾಗಿ ಮಾಡಿದ್ದೀರಿ. ಈಗ ಸ್ವಲ್ಪ ವಿಶ್ರಾಂತಿ ಪಡೆಯಿರಿ.';
+
+  @override
+  String get groupPelvicFloor => 'ಪೆಲ್ವಿಕ್ ಫ್ಲೋರ್';
+
+  @override
+  String get groupBreathing => 'ಉಸಿರಾಟ';
+
+  @override
+  String get groupStrength => 'ಶಕ್ತಿ ಮತ್ತು ಚಲನೆ';
 }
