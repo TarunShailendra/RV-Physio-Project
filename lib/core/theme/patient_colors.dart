@@ -12,6 +12,10 @@ abstract final class PatientColors {
   static const mint = Color(0xFFDAF3E3);
   static const progressTrack = Color(0xFF45695A);
   static const progressFill = Color(0xFF9EE0BF);
+
+  /// The one warm colour, kept for celebrating finished work. Buttons and
+  /// everything else stay green, which is what makes this stand out.
+  static const coral = Color(0xFFE8694F);
 }
 
 /// Colors for content that sits directly on the current theme's surfaces.
@@ -29,6 +33,7 @@ class PatientPalette {
     required this.tint,
     required this.error,
     required this.warning,
+    required this.celebration,
   });
 
   final Color page;
@@ -43,6 +48,9 @@ class PatientPalette {
   final Color error;
   final Color warning;
 
+  /// Background of the finished-day card, behind [PatientColors.coral].
+  final Color celebration;
+
   static const light = PatientPalette(
     page: PatientColors.page,
     surface: Colors.white,
@@ -55,6 +63,7 @@ class PatientPalette {
     tint: PatientColors.mint,
     error: PatientColors.error,
     warning: Color(0xFF9A4B28),
+    celebration: Color(0xFFFCE9E3),
   );
 
   static const dark = PatientPalette(
@@ -69,6 +78,7 @@ class PatientPalette {
     tint: Color(0xFF294638),
     error: Color(0xFFFFB4AB),
     warning: Color(0xFFFFBB95),
+    celebration: Color(0xFF45291F),
   );
 
   static PatientPalette of(BuildContext context) =>

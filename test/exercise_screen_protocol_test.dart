@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:telerehab_app/core/brand/rv_physio_logo.dart';
 import 'package:telerehab_app/features/assessment/models/iciq_model.dart';
 import 'package:telerehab_app/features/assessment/models/ipaq_model.dart';
 import 'package:telerehab_app/features/assessment/notifiers/assessment_summary_notifier.dart';
@@ -192,6 +193,57 @@ void main() {
       find.descendant(of: row, matching: find.byIcon(Icons.check_rounded)),
       findsOneWidget,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('items are listed under their group, in the document order', (
+    tester,
+  ) async {
+    summary.arrive(iciq: _severe, ipaq: const IPAQModel());
+    await pumpScreen(tester);
+
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    expect(top('Pelvic floor'), lessThan(top('Slow squeeze and hold')));
+    expect(top('Quick squeezes'), lessThan(top('Breathing')));
+    expect(top('Breathing'), lessThan(top('Diaphragmatic breathing')));
+    expect(
+      top('Diaphragmatic breathing'),
+      lessThan(top('Strength and movement')),
+    );
+    expect(top('Strength and movement'), lessThan(top('Pelvic bridging')));
+  });
+
+  testWidgets('finishing a day celebrates it where the patient can see', (
+    tester,
+  ) async {
+    summary.arrive(iciq: _severe, ipaq: const IPAQModel());
+    final items = exercise.protocol.blockForWeek(1).items.length;
+    store.rows.addAll(
+      completedRows(
+        week: 1,
+        days: 1,
+        itemsPerDay: items - 1,
+        protocol: exercise.protocol,
+      ),
+    );
+    await pumpScreen(tester);
+    await exercise.loadProgress();
+    await tester.pumpAndSettle();
+    expect(find.byType(CelebrationFlower), findsNothing);
+
+    // The last item is at the bottom of the list, below the card.
+    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(await exercise.completeSession(0, items - 1), isTrue);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CelebrationFlower), findsOneWidget);
+    expect(find.text('Day 1 done!').hitTestable(), findsOneWidget);
+
+    // It belongs to that day, not to the next one.
+    exercise.selectDay(1);
+    await tester.pumpAndSettle();
+    expect(find.byType(CelebrationFlower), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

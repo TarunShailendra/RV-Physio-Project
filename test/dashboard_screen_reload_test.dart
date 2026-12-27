@@ -224,6 +224,9 @@ void main() {
     final mildDays = mildLow.blockForWeek(1).daysPerWeek;
     expect(find.text('1/$mildDays days'), findsOneWidget);
     expect(store.fetchCount, 2);
+    // Day 1 is done, so today is the next one.
+    final items = mildLow.blockForWeek(1).items.length;
+    expect(find.text('Day 2 · 0 of $items done'), findsOneWidget);
   });
 
   testWidgets('the first frame shows no failure before anything loaded', (

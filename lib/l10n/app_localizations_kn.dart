@@ -1399,4 +1399,26 @@ class AppLocalizationsKn extends AppLocalizations {
   @override
   String get samePassword =>
       'ನಿಮ್ಮ ಈಗಿನ ಪಾಸ್‌ವರ್ಡ್‌ಗಿಂತ ಬೇರೆ ಪಾಸ್‌ವರ್ಡ್ ಆಯ್ಕೆಮಾಡಿ.';
+
+  @override
+  String dayDoneTitle(int day) {
+    return 'ದಿನ $day ಮುಗಿದಿದೆ!';
+  }
+
+  @override
+  String weekDoneTitle(int week) {
+    return 'ವಾರ $week ಮುಗಿದಿದೆ!';
+  }
+
+  @override
+  String get dayDoneBody => 'ಚೆನ್ನಾಗಿ ಮಾಡಿದ್ದೀರಿ. ಈಗ ಸ್ವಲ್ಪ ವಿಶ್ರಾಂತಿ ಪಡೆಯಿರಿ.';
+
+  @override
+  String get groupPelvicFloor => 'ಪೆಲ್ವಿಕ್ ಫ್ಲೋರ್';
+
+  @override
+  String get groupBreathing => 'ಉಸಿರಾಟ';
+
+  @override
+  String get groupStrength => 'ಶಕ್ತಿ ಮತ್ತು ಚಲನೆ';
 }

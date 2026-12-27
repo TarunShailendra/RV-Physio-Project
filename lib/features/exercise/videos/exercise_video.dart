@@ -38,6 +38,9 @@ class ExerciseVideo {
   final int durationMs;
   final List<VideoSide> sides;
 
+  /// A small still of the hold, cut by tool/exercise_videos/thumbnails.py.
+  String get thumbnail => 'assets/thumbs/$id.webp';
+
   bool get alternates => sides.length == 2;
 
   /// Reps are 1-based. Alternating videos go A, B, A, B...

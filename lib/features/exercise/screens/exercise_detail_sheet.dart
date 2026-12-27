@@ -357,8 +357,6 @@ class _Timer extends StatelessWidget {
     final phase = _isThisItem ? notifier.phase : ExercisePhase.ready;
     final running = _isThisItem && notifier.isTimerRunning;
     final isBetweenReps = phase == ExercisePhase.betweenReps;
-    final isMoving =
-        phase == ExercisePhase.moveIn || phase == ExercisePhase.moveOut;
     final rep = _isThisItem && notifier.currentRep > 0
         ? notifier.currentRep
         : 1;
@@ -376,35 +374,43 @@ class _Timer extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              _phaseLabel(phase, l10n),
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: palette.accent,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Wrap(
-              spacing: 16,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
+            Row(
               children: [
                 ValueListenableBuilder<int>(
                   valueListenable: notifier.secondsRemaining,
-                  builder: (context, seconds, _) => Text(
-                    isMoving
-                        ? '–'
-                        : l10n.seconds(
-                            _isThisItem ? seconds : session.holdSeconds!,
-                          ),
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                  builder: (context, seconds, _) => _TimerRing(
+                    phase: phase,
+                    running: running,
+                    // Before a rep starts, the hold that is coming.
+                    seconds: phase == ExercisePhase.ready || isBetweenReps
+                        ? session.holdSeconds!
+                        : seconds,
+                    total: phase == ExercisePhase.rest
+                        ? session.relaxSeconds ?? 0
+                        : session.holdSeconds!,
                   ),
                 ),
-                if (session.reps != null)
-                  Text(l10n.exerciseRepProgress(rep, session.reps!)),
-                if (session.sets > 1) Text(l10n.setOfTotal(set, session.sets)),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _phaseLabel(phase, l10n),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
+                              color: palette.accent,
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                      const SizedBox(height: 4),
+                      if (session.reps != null)
+                        Text(l10n.exerciseRepProgress(rep, session.reps!)),
+                      if (session.sets > 1)
+                        Text(l10n.setOfTotal(set, session.sets)),
+                    ],
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 10),
@@ -446,6 +452,97 @@ class _Timer extends StatelessWidget {
         ExercisePhase.finished => l10n.markAsDone,
         ExercisePhase.ready => l10n.getIntoPosition,
       };
+}
+
+/// The countdown: a ring that fills through the hold and empties through the
+/// rest, around the seconds left.
+class _TimerRing extends StatelessWidget {
+  const _TimerRing({
+    required this.phase,
+    required this.running,
+    required this.seconds,
+    required this.total,
+  });
+
+  final ExercisePhase phase;
+  final bool running;
+
+  /// Seconds left of [total] in a hold or a rest.
+  final int seconds;
+  final int total;
+
+  static const double _size = 88;
+
+  /// How full the ring is, or is heading for by the end of this second.
+  double get _fill {
+    // While the clock runs the ring is always moving towards the next tick,
+    // so it reaches the end as the phase does.
+    final left = running ? seconds - 1 : seconds;
+    final double fill = switch (phase) {
+      ExercisePhase.hold when total > 0 => 1 - left / total,
+      ExercisePhase.rest when total > 0 => left / total,
+      ExercisePhase.moveOut || ExercisePhase.finished => 1,
+      _ => 0,
+    };
+    return fill.clamp(0.0, 1.0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final isMoving =
+        phase == ExercisePhase.moveIn || phase == ExercisePhase.moveOut;
+    final counting =
+        running &&
+        (phase == ExercisePhase.hold || phase == ExercisePhase.rest);
+    final style = Theme.of(context).textTheme.headlineMedium?.copyWith(
+      color: palette.ink,
+      fontWeight: FontWeight.w700,
+    );
+
+    return SizedBox.square(
+      dimension: _size,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          TweenAnimationBuilder<double>(
+            tween: Tween(end: _fill),
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : counting
+                ? const Duration(seconds: 1)
+                : const Duration(milliseconds: 250),
+            builder: (context, fill, _) => ExcludeSemantics(
+              child: CircularProgressIndicator(
+                value: fill,
+                strokeWidth: 8,
+                strokeAlign: CircularProgressIndicator.strokeAlignInside,
+                strokeCap: StrokeCap.round,
+                backgroundColor: palette.surface,
+                color: phase == ExercisePhase.rest
+                    ? palette.teal
+                    : palette.accent,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(18),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: phase == ExercisePhase.finished
+                  ? Icon(Icons.check_rounded, size: 40, color: palette.accent)
+                  : Text(
+                      isMoving ? '–' : localDigits(context, seconds),
+                      semanticsLabel: isMoving ? null : l10n.seconds(seconds),
+                      style: style,
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _Heading extends StatelessWidget {

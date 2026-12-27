@@ -9,6 +9,9 @@ class DashboardModel {
     required this.iciqScorePost,
     required this.weeklyAdherence,
     this.hasExerciseActivity = false,
+    this.currentDay = 1,
+    this.itemsDoneToday = 0,
+    this.itemsToday = 0,
   });
 
   final int currentWeek;
@@ -20,6 +23,12 @@ class DashboardModel {
   final int iciqScorePost;
   final List<double> weeklyAdherence;
   final bool hasExerciseActivity;
+
+  /// The first unfinished day of [currentWeek], and how many of its items are
+  /// done. A programme day, not a calendar day.
+  final int currentDay;
+  final int itemsDoneToday;
+  final int itemsToday;
 
   /// Whether each week is complete, week 1 first. A week's adherence reaches
   /// 100 only when every day it prescribes is done.
@@ -37,6 +46,9 @@ class DashboardModel {
     int? iciqScorePost,
     List<double>? weeklyAdherence,
     bool? hasExerciseActivity,
+    int? currentDay,
+    int? itemsDoneToday,
+    int? itemsToday,
   }) {
     return DashboardModel(
       currentWeek: currentWeek ?? this.currentWeek,
@@ -50,6 +62,9 @@ class DashboardModel {
       iciqScorePost: iciqScorePost ?? this.iciqScorePost,
       weeklyAdherence: weeklyAdherence ?? this.weeklyAdherence,
       hasExerciseActivity: hasExerciseActivity ?? this.hasExerciseActivity,
+      currentDay: currentDay ?? this.currentDay,
+      itemsDoneToday: itemsDoneToday ?? this.itemsDoneToday,
+      itemsToday: itemsToday ?? this.itemsToday,
     );
   }
 

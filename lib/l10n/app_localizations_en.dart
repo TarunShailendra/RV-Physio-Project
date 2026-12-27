@@ -1406,4 +1406,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get samePassword =>
       'Choose a password different from your current one.';
+
+  @override
+  String dayDoneTitle(int day) {
+    return 'Day $day done!';
+  }
+
+  @override
+  String weekDoneTitle(int week) {
+    return 'Week $week done!';
+  }
+
+  @override
+  String get dayDoneBody => 'Well done. Take some rest now.';
+
+  @override
+  String get groupPelvicFloor => 'Pelvic floor';
+
+  @override
+  String get groupBreathing => 'Breathing';
+
+  @override
+  String get groupStrength => 'Strength and movement';
 }

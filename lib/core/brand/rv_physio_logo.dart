@@ -42,16 +42,63 @@ class WeekFlower extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: CustomPaint(
+  Widget build(BuildContext context) {
+    CustomPaint flower(Color done, Color open, double bloom) => CustomPaint(
       size: Size.square(size),
       painter: RvPhysioLogoPainter(
-        petals: [
-          for (final done in weeksDone)
-            done ? PatientColors.mint : PatientColors.progressTrack,
+        petals: [for (final week in weeksDone) week ? done : open],
+        bloom: bloom,
+        bud: false,
+      ),
+    );
+
+    return ExcludeSemantics(
+      child: Stack(
+        children: [
+          flower(PatientColors.progressTrack, PatientColors.progressTrack, 1),
+          // The finished weeks open again whenever the card appears, and when
+          // another one joins them.
+          _Bloom(
+            key: ValueKey(weeksDone.where((done) => done).length),
+            builder: (bloom) =>
+                flower(PatientColors.mint, Colors.transparent, bloom),
+          ),
         ],
       ),
+    );
+  }
+}
+
+/// The flower opening once, in the celebration colour, for finished work.
+class CelebrationFlower extends StatelessWidget {
+  const CelebrationFlower({required this.size, super.key});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: _Bloom(
+      builder: (bloom) => CustomPaint(
+        size: Size.square(size),
+        painter: RvPhysioLogoPainter(petals: petalsCoral, bloom: bloom),
+      ),
     ),
+  );
+}
+
+/// Runs the flower's opening once, or skips to the end under reduced motion.
+class _Bloom extends StatelessWidget {
+  const _Bloom({required this.builder, super.key});
+
+  final Widget Function(double bloom) builder;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 1),
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 1100),
+    builder: (context, bloom, _) => builder(bloom),
   );
 }
 
@@ -79,12 +126,25 @@ const List<Color> petalsOnDark = [
   Color(0xFF3F9273),
 ];
 
+/// Petal colours for a celebration, clockwise from the top.
+const List<Color> petalsCoral = [
+  Color(0xFFDD553B),
+  PatientColors.coral,
+  Color(0xFFEC7A61),
+  Color(0xFFF08B74),
+  Color(0xFFF39C88),
+  Color(0xFFF08B74),
+  Color(0xFFEC7A61),
+  PatientColors.coral,
+];
+
 class RvPhysioLogoPainter extends CustomPainter {
   const RvPhysioLogoPainter({
     required this.petals,
     this.bloom = 1,
     this.scale = 1,
     this.turn = 0,
+    this.bud = true,
   });
 
   final List<Color> petals;
@@ -98,6 +158,9 @@ class RvPhysioLogoPainter extends CustomPainter {
 
   /// Rotation in radians.
   final double turn;
+
+  /// Whether a dot stands at the centre until the petals have opened.
+  final bool bud;
 
   /// How long after one petal the next starts, as a share of the time one
   /// petal takes.
@@ -121,9 +184,9 @@ class RvPhysioLogoPainter extends CustomPainter {
       ..scale(scale);
 
     // The bud, matching the dot on the native launch screen.
-    final bud = (1 - bloom * 2.5).clamp(0.0, 1.0);
-    if (bud > 0) {
-      canvas.drawCircle(Offset.zero, 7 * bud, paint..color = petals.first);
+    final dot = bud ? (1 - bloom * 2.5).clamp(0.0, 1.0) : 0.0;
+    if (dot > 0) {
+      canvas.drawCircle(Offset.zero, 7 * dot, paint..color = petals.first);
     }
 
     final span = 1 + _stagger * (petals.length - 1);
@@ -146,5 +209,6 @@ class RvPhysioLogoPainter extends CustomPainter {
       old.bloom != bloom ||
       old.scale != scale ||
       old.turn != turn ||
+      old.bud != bud ||
       old.petals != petals;
 }

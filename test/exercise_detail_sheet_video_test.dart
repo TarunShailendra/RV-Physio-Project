@@ -367,11 +367,46 @@ void main() {
     notifier.pauseTimer();
   });
 
+  testWidgets('the timer ring fills through the hold', (tester) async {
+    createDemoVideoPlayer = () => fake;
+    // No video, so the hold starts at once.
+    final notifier = await openSheet(
+      tester,
+      3,
+      notifier: ExerciseNotifier(videoLookup: (_, _) => null),
+    );
+    double ring() => tester
+        .widget<CircularProgressIndicator>(
+          find.byType(CircularProgressIndicator),
+        )
+        .value!;
+    expect(ring(), 0);
+
+    await scrollToStart(tester);
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.play_arrow));
+    await tester.pump();
+    expect(notifier.phase, ExercisePhase.hold);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    final early = ring();
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    expect(early, greaterThan(0));
+    expect(ring(), greaterThan(early));
+    expect(ring(), lessThan(1));
+    notifier.pauseTimer();
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('the countdown shows no seconds while moving', (tester) async {
     createDemoVideoPlayer = () => fake;
     final notifier = await openSheet(tester, 3);
     final secondsText = find.byWidgetPredicate(
-      (w) => w is Text && RegExp(r'^\d+s$').hasMatch(w.data ?? ''),
+      (w) => w is Text && RegExp(r'^\d+$').hasMatch(w.data ?? ''),
     );
     await scrollToStart(tester);
     expect(secondsText, findsOneWidget);

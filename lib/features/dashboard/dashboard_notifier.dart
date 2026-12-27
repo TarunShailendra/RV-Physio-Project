@@ -142,15 +142,15 @@ class DashboardNotifier extends ChangeNotifier {
       /// This used to count any day with at least as many logged sessions as
       /// the week prescribes items, which counted days past the week's own
       /// three to five, and days made up of item numbers it does not have.
-      int fullyCompletedDays(int week) => WeeklyPlan.forProtocol(
+      WeeklyPlan planFor(int week) => WeeklyPlan.forProtocol(
         _protocol,
         week,
         completed: byWeek[week] ?? const {},
-      ).completedDays;
+      );
 
       final completedDays = {
         for (var week = 1; week <= totalWeeks; week++)
-          week: fullyCompletedDays(week),
+          week: planFor(week).completedDays,
       };
 
       final weeklyAdherence = <double>[
@@ -168,6 +168,12 @@ class DashboardNotifier extends ChangeNotifier {
         protocol: _protocol,
       );
 
+      final days = planFor(currentWeek).days;
+      final today = days.firstWhere(
+        (day) => !day.isCompleted,
+        orElse: () => days.last,
+      );
+
       data = DashboardModel(
         currentWeek: currentWeek,
         totalWeeks: totalWeeks,
@@ -180,6 +186,9 @@ class DashboardNotifier extends ChangeNotifier {
         iciqScorePost: data?.iciqScorePost ?? 0,
         weeklyAdherence: weeklyAdherence,
         hasExerciseActivity: byWeek.isNotEmpty,
+        currentDay: today.dayNumber,
+        itemsDoneToday: today.completedCount,
+        itemsToday: today.sessions.length,
       );
     } catch (e) {
       debugPrint('[loadDashboard] error: $e');

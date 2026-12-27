@@ -2659,6 +2659,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose a password different from your current one.'**
   String get samePassword;
+
+  /// Day {day} done!
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day} done!'**
+  String dayDoneTitle(int day);
+
+  /// Week {week} done!
+  ///
+  /// In en, this message translates to:
+  /// **'Week {week} done!'**
+  String weekDoneTitle(int week);
+
+  /// No description provided for @dayDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Well done. Take some rest now.'**
+  String get dayDoneBody;
+
+  /// No description provided for @groupPelvicFloor.
+  ///
+  /// In en, this message translates to:
+  /// **'Pelvic floor'**
+  String get groupPelvicFloor;
+
+  /// No description provided for @groupBreathing.
+  ///
+  /// In en, this message translates to:
+  /// **'Breathing'**
+  String get groupBreathing;
+
+  /// No description provided for @groupStrength.
+  ///
+  /// In en, this message translates to:
+  /// **'Strength and movement'**
+  String get groupStrength;
 }
 
 class _AppLocalizationsDelegate

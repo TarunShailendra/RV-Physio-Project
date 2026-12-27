@@ -314,6 +314,24 @@ class _TodayExerciseCard extends StatelessWidget {
                 ],
               ),
             ),
+            if (data.itemsToday > 0) ...[
+              const SizedBox(height: 14),
+              ExcludeSemantics(
+                child: LinearProgressIndicator(
+                  value: data.itemsDoneToday / data.itemsToday,
+                  minHeight: 6,
+                  borderRadius: BorderRadius.circular(6),
+                  backgroundColor: PatientColors.progressTrack,
+                  color: PatientColors.progressFill,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '${l10n.dayNumber(data.currentDay)} · '
+                '${l10n.itemsDoneOfTotal(data.itemsDoneToday, data.itemsToday)}',
+                style: const TextStyle(color: Colors.white, fontSize: 13),
+              ),
+            ],
           ],
         ),
       ),
@@ -428,7 +446,18 @@ class _WeeklyProgress extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (!hasActivity)
-            Text(l10n.dashboardNoData, style: TextStyle(color: palette.muted))
+            Row(
+              children: [
+                const RvPhysioLogo(size: 56),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    l10n.dashboardNoData,
+                    style: TextStyle(color: palette.muted),
+                  ),
+                ),
+              ],
+            )
           else ...[
             Wrap(
               spacing: 20,

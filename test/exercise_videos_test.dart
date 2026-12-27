@@ -10,8 +10,11 @@ void main() {
   test('every video has its asset on disk and listed in pubspec', () {
     for (final v in exerciseVideos.values) {
       expect(File(v.asset).existsSync(), isTrue, reason: v.asset);
+      expect(File(v.thumbnail).existsSync(), isTrue, reason: v.thumbnail);
     }
-    expect(File('pubspec.yaml').readAsStringSync(), contains('assets/videos/'));
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    expect(pubspec, contains('assets/videos/'));
+    expect(pubspec, contains('assets/thumbs/'));
   });
 
   test('segments are ordered and inside the video', () {

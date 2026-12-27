@@ -108,6 +108,10 @@ void main() {
         greaterThanOrEqualTo(4.5),
       );
       expect(contrast(palette.ink, palette.tint), greaterThanOrEqualTo(4.5));
+      expect(
+        contrast(palette.ink, palette.celebration),
+        greaterThanOrEqualTo(4.5),
+      );
     }
   });
 }

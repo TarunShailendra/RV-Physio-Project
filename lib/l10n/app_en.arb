@@ -582,5 +582,27 @@
   "deleteAccountBody": "This permanently deletes your account and everything saved in it: your details, questionnaires, exercise progress and bladder diaries. It cannot be undone.",
   "deleteAccountConfirm": "Delete permanently",
   "deleteAccountFailed": "Your account could not be deleted. Check your connection and try again.",
-  "samePassword": "Choose a password different from your current one."
+  "samePassword": "Choose a password different from your current one.",
+  "dayDoneTitle": "Day {day} done!",
+  "@dayDoneTitle": {
+    "description": "Day {day} done!",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "weekDoneTitle": "Week {week} done!",
+  "@weekDoneTitle": {
+    "description": "Week {week} done!",
+    "placeholders": {
+      "week": {
+        "type": "int"
+      }
+    }
+  },
+  "dayDoneBody": "Well done. Take some rest now.",
+  "groupPelvicFloor": "Pelvic floor",
+  "groupBreathing": "Breathing",
+  "groupStrength": "Strength and movement"
 }
