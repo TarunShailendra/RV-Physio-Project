@@ -18,6 +18,7 @@ void main() {
       url: 'http://localhost:1',
       anonKey: 'test-anon-key',
       authOptions: const FlutterAuthClientOptions(
+        detectSessionInUri: false,
         localStorage: EmptyLocalStorage(),
         autoRefreshToken: false,
       ),

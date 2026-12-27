@@ -135,7 +135,9 @@ never loses ticks.
 | `bladder_diaries` | Diary entries, stored as JSON |
 
 - **Access rules:** every table only lets a patient read, add and update
-  their own rows. There are no deletes.
+  their own rows. Patients can't delete individual rows, but they can delete
+  their whole account from the Profile tab: the `delete_my_account` function
+  removes their login, and all their rows go with it.
 - **Scores are computed by the database.** `iciq_score`, `severity`,
   `total_met`, `activity_level` and `iqol_score` are generated columns: the
   app writes the answers, and Postgres works out the totals.

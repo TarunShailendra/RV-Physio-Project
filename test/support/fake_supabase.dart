@@ -53,6 +53,7 @@ Future<FakeSupabaseBackend> installFakeSupabase() async {
     anonKey: 'test-anon-key',
     httpClient: backend.client,
     authOptions: const FlutterAuthClientOptions(
+      detectSessionInUri: false,
       localStorage: EmptyLocalStorage(),
       autoRefreshToken: false,
     ),
