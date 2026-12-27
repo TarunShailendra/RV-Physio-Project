@@ -27,8 +27,7 @@ void main() {
         expect(s.outStartMs, lessThan(s.outEndMs));
         expect(s.outEndMs, lessThanOrEqualTo(v.durationMs));
         if (i > 0) {
-          expect(s.intoStartMs,
-              greaterThanOrEqualTo(v.sides[i - 1].outEndMs));
+          expect(s.intoStartMs, greaterThanOrEqualTo(v.sides[i - 1].outEndMs));
         }
       }
     }
@@ -58,8 +57,10 @@ void main() {
       }
     }
     expect(videoFor('pfmt_quick', null)!.id, 'pfmt_quick_supine');
-    expect(videoFor('diaphragmatic_breathing', null)!.id,
-        'diaphragmatic_breathing');
+    expect(
+      videoFor('diaphragmatic_breathing', null)!.id,
+      'diaphragmatic_breathing',
+    );
   });
 
   test('an unknown exercise has no video', () {
@@ -67,8 +68,18 @@ void main() {
   });
 
   test('alternating videos pick a side by rep', () {
-    const a = VideoSide(intoStartMs: 0, holdMs: 10, outStartMs: 20, outEndMs: 30);
-    const b = VideoSide(intoStartMs: 40, holdMs: 50, outStartMs: 60, outEndMs: 70);
+    const a = VideoSide(
+      intoStartMs: 0,
+      holdMs: 10,
+      outStartMs: 20,
+      outEndMs: 30,
+    );
+    const b = VideoSide(
+      intoStartMs: 40,
+      holdMs: 50,
+      outStartMs: 60,
+      outEndMs: 70,
+    );
     const v = ExerciseVideo(
       id: 'x',
       exerciseKey: 'x',

@@ -494,8 +494,7 @@ class _TimerRing extends StatelessWidget {
     final isMoving =
         phase == ExercisePhase.moveIn || phase == ExercisePhase.moveOut;
     final counting =
-        running &&
-        (phase == ExercisePhase.hold || phase == ExercisePhase.rest);
+        running && (phase == ExercisePhase.hold || phase == ExercisePhase.rest);
     final style = Theme.of(context).textTheme.headlineMedium?.copyWith(
       color: palette.ink,
       fontWeight: FontWeight.w700,
