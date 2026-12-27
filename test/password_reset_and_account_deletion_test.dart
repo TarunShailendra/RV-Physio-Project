@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:telerehab_app/features/auth/auth_notifier.dart';
@@ -85,6 +86,22 @@ void main() {
     auth.dispose();
   });
 
+  test('mobile recovery includes the registered callback', () async {
+    serve();
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final auth = AuthNotifier();
+    addTearDown(auth.dispose);
+    await auth.initialize();
+
+    expect(await auth.requestPasswordReset(email), isTrue);
+    final request = backend.requestsTo('POST', '/auth/v1/recover').single;
+    expect(
+      request.url.queryParameters['redirect_to'],
+      'com.example.telerehab-app://login-callback',
+    );
+  });
+
   test('a refused reset request says why', () async {
     backend.handler = (request) => jsonResponse(
       request,
@@ -99,23 +116,26 @@ void main() {
     auth.dispose();
   });
 
-  test('opening the reset link signs the patient in to set a password', () async {
-    serve();
-    final auth = AuthNotifier();
-    await auth.initialize();
-    await auth.requestPasswordReset(email);
+  test(
+    'opening the reset link signs the patient in to set a password',
+    () async {
+      serve();
+      final auth = AuthNotifier();
+      await auth.initialize();
+      await auth.requestPasswordReset(email);
 
-    await openResetLink();
+      await openResetLink();
 
-    expect(auth.isRecoveringPassword, isTrue);
-    expect(auth.currentUser, isNotNull, reason: 'signed in to the app too');
+      expect(auth.isRecoveringPassword, isTrue);
+      expect(auth.currentUser, isNotNull, reason: 'signed in to the app too');
 
-    expect(await auth.updatePassword('NewPassword!1'), isTrue);
-    expect(auth.isRecoveringPassword, isFalse);
-    final put = backend.requestsTo('PUT', '/auth/v1/user').single;
-    expect((jsonDecode(put.body) as Map)['password'], 'NewPassword!1');
-    auth.dispose();
-  });
+      expect(await auth.updatePassword('NewPassword!1'), isTrue);
+      expect(auth.isRecoveringPassword, isFalse);
+      final put = backend.requestsTo('PUT', '/auth/v1/user').single;
+      expect((jsonDecode(put.body) as Map)['password'], 'NewPassword!1');
+      auth.dispose();
+    },
+  );
 
   test('signing out ends a reset', () async {
     serve();
@@ -140,8 +160,10 @@ void main() {
 
     expect(await auth.deleteAccount(), isTrue);
 
-    expect(backend.requestsTo('POST', '/rest/v1/rpc/delete_my_account'),
-        hasLength(1));
+    expect(
+      backend.requestsTo('POST', '/rest/v1/rpc/delete_my_account'),
+      hasLength(1),
+    );
     expect(auth.currentUser, isNull);
     expect(Supabase.instance.client.auth.currentUser, isNull);
     auth.dispose();

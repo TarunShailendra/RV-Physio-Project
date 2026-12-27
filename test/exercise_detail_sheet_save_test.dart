@@ -139,7 +139,7 @@ void main() {
     await tester.pump();
     expect(notifier.isTimerRunning, isTrue);
 
-    Navigator.of(tester.element(markAsDone())).pop();
+    Navigator.of(tester.element(find.byIcon(Icons.pause))).pop();
     await tester.pumpAndSettle();
 
     expect(notifier.isTimerRunning, isFalse);

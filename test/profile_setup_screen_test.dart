@@ -210,6 +210,28 @@ void main() {
     expect(backend.requestsTo('POST', '/rest/v1/profiles'), isEmpty);
   });
 
+  testWidgets('Continue scrolls back to the first invalid field', (
+    tester,
+  ) async {
+    serve(storedRow());
+    await pumpSetup(tester);
+    tester.view.physicalSize = const Size(390, 740);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(field('City'), '');
+    await tester.pumpAndSettle();
+    final button = find.widgetWithText(FilledButton, 'Continue');
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    expect(field('City').hitTestable(), findsNothing);
+
+    await tapContinue(tester);
+
+    expect(field('City').hitTestable(), findsOneWidget);
+    expect(find.text('Enter your city').hitTestable(), findsOneWidget);
+    expect(backend.requestsTo('POST', '/rest/v1/profiles'), isEmpty);
+  });
+
   testWidgets('an unreadable height is refused rather than saved as null', (
     tester,
   ) async {

@@ -33,10 +33,16 @@ void main() {
   };
 
   /// Answers sign-in and sign-out, and hands profile reads to [profiles].
-  void serve(Object? Function() profiles) {
+  void serve(
+    Object? Function() profiles, {
+    Map<String, dynamic> signupMetadata = const {},
+  }) {
     backend.handler = (request) {
       if (isPasswordSignIn(request)) {
-        return jsonResponse(request, 200, sessionJson(userId, email));
+        return jsonResponse(request, 200, {
+          ...sessionJson(userId, email),
+          'user': userJson(userId, email, metadata: signupMetadata),
+        });
       }
       if (request.url.path == '/auth/v1/logout') {
         return jsonResponse(request, 204, null);
@@ -116,6 +122,29 @@ void main() {
     );
     await second.signOut();
     second.dispose();
+  });
+
+  test('an empty signup profile keeps the confirmed patient details', () async {
+    serve(
+      () => [
+        {'full_name': null, 'city': null, 'phone': null, 'date_of_birth': null},
+      ],
+      signupMetadata: {
+        'full_name': 'Asha R',
+        'phone': '9999999999',
+        'date_of_birth': '1990-04-02',
+      },
+    );
+    final auth = await signedIn();
+
+    expect(auth.currentUser!.name, 'Asha R');
+    expect(auth.currentUser!.phone, '9999999999');
+    expect(auth.currentUser!.dateOfBirth, DateTime(1990, 4, 2));
+    expect(auth.currentUser!.isProfileComplete, isFalse);
+    expect(backend.requestsTo('POST', '/rest/v1/profiles'), isEmpty);
+
+    await auth.signOut();
+    auth.dispose();
   });
 
   test('a read that succeeds with no row still seeds it', () async {

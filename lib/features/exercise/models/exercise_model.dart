@@ -24,7 +24,8 @@ class ExerciseSession {
     this.holdSeconds,
     this.relaxSeconds,
     this.position,
-  });
+    String? prescriptionKey,
+  }) : _prescriptionKey = prescriptionKey;
 
   final int week;
   final int day;
@@ -44,6 +45,19 @@ class ExerciseSession {
   final ExercisePosition? position;
   final bool isCompleted;
 
+  final String? _prescriptionKey;
+
+  String get prescriptionKey =>
+      _prescriptionKey ??
+      prescriptionKeyFor(
+        exerciseKey,
+        position,
+        sets,
+        reps,
+        holdSeconds,
+        relaxSeconds,
+      );
+
   ExerciseSession copyWith({bool? isCompleted}) => ExerciseSession(
     week: week,
     day: day,
@@ -55,6 +69,7 @@ class ExerciseSession {
     holdSeconds: holdSeconds,
     relaxSeconds: relaxSeconds,
     position: position,
+    prescriptionKey: prescriptionKey,
     isCompleted: isCompleted ?? this.isCompleted,
   );
 }
@@ -122,6 +137,7 @@ class WeeklyPlan {
                 week,
                 dayIndex + 1,
                 i + 1,
+                block.prescriptionKeyAt(i),
                 completed[dayIndex + 1]?.contains(i + 1) ?? false,
               ),
           ],
@@ -135,6 +151,7 @@ class WeeklyPlan {
     int week,
     int day,
     int sessionNumber,
+    String prescriptionKey,
     bool isCompleted,
   ) => ExerciseSession(
     week: week,
@@ -147,6 +164,7 @@ class WeeklyPlan {
     relaxSeconds: item.relaxSeconds,
     sets: item.sets,
     position: item.position,
+    prescriptionKey: prescriptionKey,
     isCompleted: isCompleted,
   );
 }

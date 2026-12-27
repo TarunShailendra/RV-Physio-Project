@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/locale/digits.dart';
 import '../../../core/theme/glass_theme.dart';
+import '../../../core/theme/patient_colors.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../dashboard/dashboard_notifier.dart';
 import '../../exercise/exercise_notifier.dart';
@@ -11,6 +12,7 @@ import '../models/ipaq_model.dart';
 import '../notifiers/assessment_summary_notifier.dart';
 import '../save_feedback.dart';
 import '../notifiers/ipaq_notifier.dart';
+import '../widgets/assessment_result_card.dart';
 
 class IpaqScreen extends StatefulWidget {
   const IpaqScreen({super.key});
@@ -191,6 +193,7 @@ class _IpaqScreenState extends State<IpaqScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     final l10n = AppLocalizations.of(context)!;
     final notifier = context.watch<IpaqNotifier>();
     final steps = [
@@ -220,104 +223,84 @@ class _IpaqScreenState extends State<IpaqScreen> {
     ];
 
     return Scaffold(
+      backgroundColor: palette.page,
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: const Icon(Icons.arrow_back),
           // Usually entered by a redirect or a context.go(), both of
           // which replace the stack, so there is often nothing to pop.
           onPressed: () =>
               context.canPop() ? context.pop() : context.go('/assessment'),
         ),
         title: Text(l10n.ipaqTitle),
-        backgroundColor: const Color(0xFF00897B),
-        foregroundColor: Colors.white,
+        backgroundColor: palette.page,
+        foregroundColor: palette.ink,
       ),
-      body: GlassBackground(
-        child: SafeArea(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: LinearProgressIndicator(
-                    value: (_step + 1) / steps.length,
-                    minHeight: 6,
-                    color: const Color(0xFF4DB6AC),
-                    backgroundColor: Colors.white.withValues(alpha: 0.2),
-                  ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: LinearProgressIndicator(
+                  value: (_step + 1) / steps.length,
+                  minHeight: 6,
+                  color: palette.teal,
+                  backgroundColor: palette.border,
                 ),
               ),
-              Expanded(child: IntrinsicHeight(child: steps[_step])),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    if (_step > 0)
-                      Expanded(
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            side: BorderSide(
-                              color: Colors.white.withValues(alpha: 0.5),
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                          ),
-                          onPressed: () => setState(() {
-                            _triedToAdvance = false;
-                            _step--;
-                          }),
-                          child: Text(l10n.assessmentBack),
-                        ),
-                      ),
-                    if (_step > 0) const SizedBox(width: 12),
+            ),
+            Expanded(child: IntrinsicHeight(child: steps[_step])),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  if (_step > 0)
                     Expanded(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(14),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(
-                                0xFF00897B,
-                              ).withValues(alpha: 0.5),
-                              blurRadius: 12,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFF00897B),
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            padding: const EdgeInsets.symmetric(vertical: 16),
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: palette.accent,
+                          side: BorderSide(color: palette.border),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
                           ),
-                          onPressed: _isSubmitting
-                              ? null
-                              : _step == steps.length - 1
-                              ? _handleSubmit
-                              : () => _handleNext(notifier),
-                          child: Text(
-                            _step == steps.length - 1
-                                ? l10n.submit
-                                : l10n.assessmentNext,
-                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 16),
                         ),
+                        onPressed: () => setState(() {
+                          _triedToAdvance = false;
+                          _step--;
+                        }),
+                        child: Text(l10n.assessmentBack),
                       ),
                     ),
-                  ],
-                ),
+                  if (_step > 0) const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: palette.accent,
+                        foregroundColor: palette.onAccent,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                      ),
+                      onPressed: _isSubmitting
+                          ? null
+                          : _step == steps.length - 1
+                          ? _handleSubmit
+                          : () => _handleNext(notifier),
+                      child: Text(
+                        _step == steps.length - 1
+                            ? l10n.submit
+                            : l10n.assessmentNext,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -334,6 +317,7 @@ class _SittingStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     final l10n = AppLocalizations.of(context)!;
 
     return ListView(
@@ -343,7 +327,7 @@ class _SittingStep extends StatelessWidget {
           label: l10n.ipaq_q1,
           style: Theme.of(
             context,
-          ).textTheme.titleLarge?.copyWith(color: Colors.white),
+          ).textTheme.titleLarge?.copyWith(color: palette.ink),
         ),
         const SizedBox(height: 16),
         GlassLabeledSlider(
@@ -380,7 +364,7 @@ class _SittingStep extends StatelessWidget {
             padding: const EdgeInsets.only(top: 12),
             child: Text(
               l10n.completeAllQuestions,
-              style: const TextStyle(color: Colors.redAccent, fontSize: 12),
+              style: TextStyle(color: palette.error, fontSize: 12),
             ),
           ),
       ],
@@ -447,6 +431,7 @@ class _ActivityStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     final l10n = AppLocalizations.of(context)!;
 
     return ListView(
@@ -456,7 +441,7 @@ class _ActivityStep extends StatelessWidget {
           label: label,
           style: Theme.of(
             context,
-          ).textTheme.titleLarge?.copyWith(color: Colors.white),
+          ).textTheme.titleLarge?.copyWith(color: palette.ink),
         ),
         const SizedBox(height: 16),
         GlassLabeledSlider(
@@ -501,7 +486,7 @@ class _ActivityStep extends StatelessWidget {
               padding: const EdgeInsets.only(top: 12),
               child: Text(
                 l10n.ipaqTimeRequired,
-                style: const TextStyle(color: Colors.redAccent, fontSize: 12),
+                style: TextStyle(color: palette.error, fontSize: 12),
               ),
             ),
         ],
@@ -510,7 +495,7 @@ class _ActivityStep extends StatelessWidget {
             padding: const EdgeInsets.only(top: 12),
             child: Text(
               l10n.completeAllQuestions,
-              style: const TextStyle(color: Colors.redAccent, fontSize: 12),
+              style: TextStyle(color: palette.error, fontSize: 12),
             ),
           ),
       ],
@@ -526,13 +511,14 @@ class _RequiredQuestionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     return Text.rich(
       TextSpan(
         text: label,
-        children: const [
+        children: [
           TextSpan(
             text: ' *',
-            style: TextStyle(color: Colors.redAccent),
+            style: TextStyle(color: palette.error),
           ),
         ],
       ),
@@ -555,46 +541,13 @@ class _IpaqResultStep extends StatelessWidget {
       IPAQActivityLevel.low => l10n.activityLow,
     };
 
-    return Center(
-      child: GlassCard(
-        padding: const EdgeInsets.all(28),
-        opacity: 0.12,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              l10n.activityLevel,
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(color: Colors.white70),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-              decoration: BoxDecoration(
-                color: const Color(0xFF4DB6AC).withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: const Color(0xFF80CBC4).withValues(alpha: 0.4),
-                ),
-              ),
-              child: Text(
-                level,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              '${l10n.totalMetMinutes}: '
-              '${localDigits(context, notifier.model.totalMetMinutes.toStringAsFixed(1))}',
-              style: const TextStyle(color: Colors.white70, fontSize: 14),
-            ),
-          ],
-        ),
-      ),
+    return AssessmentResultCard(
+      icon: Icons.directions_walk,
+      label: l10n.activityLevel,
+      value: level,
+      detail:
+          '${l10n.totalMetMinutes}: '
+          '${localDigits(context, notifier.model.totalMetMinutes.toStringAsFixed(1))}',
     );
   }
 }
@@ -617,28 +570,28 @@ class _NumberField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlassCard(
+    final palette = PatientPalette.of(context);
+    return PatientFormCard(
       hasError: errorText != null,
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       borderRadius: 14,
-      opacity: 0.12,
       child: TextFormField(
         controller: controller,
         keyboardType: TextInputType.number,
-        style: const TextStyle(color: Colors.white),
+        style: TextStyle(color: palette.ink),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: const TextStyle(color: Colors.white70),
+          labelStyle: TextStyle(color: palette.muted),
           errorText: errorText,
-          errorStyle: const TextStyle(color: Colors.redAccent),
+          errorStyle: TextStyle(color: palette.error),
           border: const OutlineInputBorder(borderSide: BorderSide.none),
           enabledBorder: const OutlineInputBorder(borderSide: BorderSide.none),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: Color(0xFF4DB6AC), width: 2),
+            borderSide: BorderSide(color: palette.accent, width: 2),
           ),
           filled: true,
-          fillColor: Colors.white.withValues(alpha: 0.08),
+          fillColor: palette.page,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 16,
             vertical: 14,

@@ -26,6 +26,7 @@ void main() {
       week: 1,
       days: mildLowWeekOne.daysPerWeek,
       itemsPerDay: mildLowWeekOne.items.length,
+      protocol: mildLow,
     ),
   );
 
@@ -76,6 +77,35 @@ void main() {
       expect(plan!.days.length, mildLowWeekOne.daysPerWeek);
       expect(plan.isCompleted, isTrue);
     });
+
+    test(
+      'a replacement exercise keeps its own tick and rejects an old sheet',
+      () async {
+        final store = FakeExerciseLogStore();
+        final notifier = ExerciseNotifier(store: store)..applyProtocol(mildLow);
+        notifier.loadWeek(1);
+        final oldItem = notifier.currentPlan!.days.first.sessions.first;
+        expect(await notifier.completeSession(0, 0), isTrue);
+
+        notifier.applyProtocol(protocolFor());
+        final replacement = notifier.currentPlan!.days.first.sessions.first;
+        expect(replacement.prescriptionKey, isNot(oldItem.prescriptionKey));
+        expect(replacement.isCompleted, isFalse);
+        expect(
+          await notifier.completeSession(0, 0, expected: oldItem),
+          isFalse,
+        );
+        expect(store.saved, hasLength(1));
+
+        expect(await notifier.completeSession(0, 0), isTrue);
+        expect(store.saved, hasLength(2));
+        notifier.applyProtocol(mildLow);
+        expect(
+          notifier.currentPlan!.days.first.sessions.first.isCompleted,
+          isTrue,
+        );
+      },
+    );
 
     test(
       'completing an item adds to the rows the plans are rebuilt from',

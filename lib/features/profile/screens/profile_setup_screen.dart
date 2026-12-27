@@ -3,7 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/locale/digits.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/patient_colors.dart';
+import '../../../core/widgets/patient_slider.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/auth_notifier.dart';
 import '../models/profile_model.dart';
@@ -57,25 +58,34 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   }
 
   Future<void> _loadExisting() async {
+    if (!mounted) return;
+    final auth = context.read<AuthNotifier>();
+    final user = auth.currentUser;
     final notifier = context.read<ProfileNotifier>();
     await notifier.loadProfile();
-    if (!mounted) return;
-    final p = notifier.profile;
-    if (p == null) return;
+    if (!mounted || auth.currentUser?.id != user?.id) return;
+    final loaded = notifier.profile;
+    final p = loaded?.userId == user?.id ? loaded : null;
 
     setState(() {
       // A row alone does not mean the patient has filled this in: signup
       // creates a stub holding only name, phone and email. Treat it as an
       // edit only once the form has actually been completed, otherwise a new
       // patient is sent to their profile instead of on to the assessment.
-      _isEditing = _isEditing || p.city.trim().isNotEmpty;
-      final storedName = (p.fullName ?? '').trim();
-      final storedEmail = (p.email ?? '').trim();
-      _fullNameController.text = storedName.isEmpty || storedName == storedEmail
-          ? ''
+      _isEditing = _isEditing || (p?.city.trim().isNotEmpty ?? false);
+      final storedName = (p?.fullName ?? '').trim();
+      final storedEmail = (p?.email ?? user?.email ?? '').trim();
+      final name =
+          (storedName.isEmpty || storedName == storedEmail) && !_isEditing
+          ? (user?.name ?? '').trim()
           : storedName;
-      _phoneController.text = p.phone ?? '';
-      _dateOfBirth = p.dateOfBirth;
+      _fullNameController.text = name == storedEmail ? '' : name;
+      final phone = (p?.phone ?? '').trim();
+      _phoneController.text = phone.isEmpty && !_isEditing
+          ? user?.phone ?? ''
+          : phone;
+      _dateOfBirth = p?.dateOfBirth ?? (_isEditing ? null : user?.dateOfBirth);
+      if (p == null) return;
       _cityController.text = p.city;
       _occupationController.text = p.occupation;
       _symptomDurationController.text = p.symptomDurationMonths.toString();
@@ -102,8 +112,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     // route guard reads AuthNotifier: without this, Back to /profile was
     // bounced straight back here. After the form is filled, so a slow read
     // does not hold it blank.
-    final auth = context.read<AuthNotifier>();
-    if (p.city.trim().isNotEmpty &&
+    if ((p?.city.trim().isNotEmpty ?? false) &&
         !(auth.currentUser?.isProfileComplete ?? false)) {
       await auth.refreshProfile();
     }
@@ -153,6 +162,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     final profileNotifier = context.watch<ProfileNotifier>();
     final l10n = AppLocalizations.of(context)!;
 
@@ -173,8 +183,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 onPressed: _signOut,
               ),
         title: Text(l10n.profileSetup),
-        backgroundColor: AppTheme.primaryColor,
-        foregroundColor: Colors.white,
       ),
       body: SafeArea(
         child: Center(
@@ -339,7 +347,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                     Card(
                       child: SwitchListTile(
                         value: _hasSoughtTreatment,
-                        activeThumbColor: AppTheme.primaryColor,
+                        activeThumbColor: palette.accent,
                         title: Text(l10n.haveYouSoughtTreatment),
                         onChanged: profileNotifier.isLoading
                             ? null
@@ -408,13 +416,14 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                             _childbirthPainLevel.round(),
                           ),
                         ),
-                        Slider(
-                          value: _childbirthPainLevel,
+                        PatientSlider(
+                          value: _childbirthPainLevel.round(),
                           min: 0,
                           max: 10,
-                          divisions: 10,
-                          onChanged: (value) =>
-                              setState(() => _childbirthPainLevel = value),
+                          valueLabel: l10n.childbirthPainLevel,
+                          onChanged: (value) => setState(
+                            () => _childbirthPainLevel = value.toDouble(),
+                          ),
                         ),
                       ],
                     ],
@@ -485,8 +494,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                     const SizedBox(height: 24),
                     FilledButton(
                       style: FilledButton.styleFrom(
-                        backgroundColor: AppTheme.primaryColor,
-                        foregroundColor: Colors.white,
+                        backgroundColor: palette.accent,
+                        foregroundColor: palette.onAccent,
                       ),
                       // Not after a failed load: the form is blank then, and
                       // saving it would null out every optional answer.
@@ -496,12 +505,12 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                           ? null
                           : _handleSubmit,
                       child: profileNotifier.isLoading
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 20,
                               height: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: palette.accent,
                               ),
                             )
                           : Text(l10n.continueText),
@@ -522,7 +531,21 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   }
 
   Future<void> _handleSubmit() async {
-    if (!_formKey.currentState!.validate()) {
+    FocusScope.of(context).unfocus();
+    final invalidFields = _formKey.currentState!.validateGranularly();
+    if (invalidFields.isNotEmpty) {
+      final firstInvalidField = invalidFields.first;
+      // Wait for the form to lay out its validation messages before scrolling.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !firstInvalidField.mounted) return;
+        Scrollable.ensureVisible(
+          firstInvalidField.context,
+          alignment: 0.2,
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 250),
+        );
+      });
       return;
     }
 
@@ -595,15 +618,16 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       gender: _gender,
     );
 
-    await profileNotifier.saveProfile(profile);
+    final saved = await profileNotifier.saveProfile(profile);
+    if (!mounted || authNotifier.currentUser?.id != currentUser.id) return;
 
     // Refresh before navigating, so the guard sees the completed profile.
     // Uses the notifier captured above rather than reading from context,
     // which is no longer safe after the await.
-    await authNotifier.refreshProfile();
+    if (saved) await authNotifier.refreshProfile();
 
-    if (mounted) {
-      if (profileNotifier.failure != ProfileFailure.none) {
+    if (mounted && authNotifier.currentUser?.id == currentUser.id) {
+      if (!saved) {
         // Not errorMessage: that is the raw exception, Postgres codes and all.
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

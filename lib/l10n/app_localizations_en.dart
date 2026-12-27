@@ -9,6 +9,28 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navTests => 'Tests';
+
+  @override
+  String get navLearn => 'Learn';
+
+  @override
+  String get reassessmentTitle => 'Reassessment';
+
+  @override
+  String get reassessmentUnavailable =>
+      'Reassessment is currently unavailable.';
+
+  @override
   String get appTitle => 'Telerehab App';
 
   @override
@@ -100,7 +122,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logBladderDiary => 'Log Bladder Diary';
 
   @override
-  String get startExercise => 'Start Today\'s Exercise';
+  String get startExercise => 'Continue exercise';
 
   @override
   String get weeklyAdherence => 'Weekly Adherence';
@@ -257,6 +279,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get whenToSeeDoctorDetail =>
       'Consult a healthcare professional if incontinence affects your quality of life, you have pain or blood in urine, symptoms worsen, or you\'re unsure about the cause. Early assessment often leads to better outcomes.';
+
+  @override
+  String get chooseExerciseWeek => 'Select week';
+
+  @override
+  String get exerciseCompleted => 'Completed';
 
   @override
   String weekNumber(Object week) {
@@ -691,8 +719,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not load your dashboard. Please check your connection and try again.';
 
   @override
+  String get todayExerciseSession => 'Today’s exercise session';
+
+  @override
   String get dashboardNoData =>
-      'Your progress will appear here once you start the exercises.';
+      'Finish an exercise to see your weekly progress here.';
+
+  @override
+  String get diaryEntryDone => 'Done';
 
   @override
   String get assessmentSaveFailed =>
@@ -847,6 +881,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assessmentBack => 'Back';
+
+  @override
+  String get selectedAnswer => 'Selected answer';
+
+  @override
+  String get sliderAnswerHint => 'Tap or drag to answer';
+
+  @override
+  String get selectAllThatApply => 'Select all that apply';
 
   @override
   String get assessmentResult => 'Result';
@@ -1121,6 +1164,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageKannada => 'Kannada';
 
   @override
+  String get appearance => 'Appearance';
+
+  @override
+  String get themeFollowDevice => 'Follow device';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
   String get languageSystem => 'Use device language';
 
   @override
@@ -1203,6 +1258,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String daysOfTotal(int done, int total) {
     return '$done/$total days';
+  }
+
+  @override
+  String exerciseRepProgress(int current, int total) {
+    return 'Rep $current / $total';
   }
 
   @override

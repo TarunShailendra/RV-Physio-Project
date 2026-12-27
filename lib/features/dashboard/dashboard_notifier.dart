@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../assessment/notifiers/assessment_summary_notifier.dart';
 import '../exercise/exercise_log_store.dart';
+import '../exercise/exercise_progress.dart';
 import '../exercise/models/exercise_model.dart';
 import '../exercise/models/protocol.dart';
 import '../exercise/protocols/protocol_lookup.dart';
@@ -133,7 +134,7 @@ class DashboardNotifier extends ChangeNotifier {
       // dashboard to show.
       if (generation != _generation || _store.currentUserId != userId) return;
 
-      final byWeek = completedFromRows(rows);
+      final byWeek = completedFromRows(rows, _protocol);
 
       /// Days where every prescribed item is done, laid out on the patient's
       /// own plan for the week exactly as the exercise screen lays them out.
@@ -178,6 +179,7 @@ class DashboardNotifier extends ChangeNotifier {
         iciqScorePre: iciqScorePre ?? data?.iciqScorePre ?? 0,
         iciqScorePost: data?.iciqScorePost ?? 0,
         weeklyAdherence: weeklyAdherence,
+        hasExerciseActivity: byWeek.isNotEmpty,
       );
     } catch (e) {
       debugPrint('[loadDashboard] error: $e');

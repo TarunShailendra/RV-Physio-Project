@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/locale/digits.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/patient_colors.dart';
+import '../../../core/widgets/patient_feedback.dart';
 import '../../../l10n/app_localizations.dart';
 import '../content/exercise_content.dart';
 import '../exercise_notifier.dart';
@@ -29,8 +30,10 @@ Future<void> showExerciseDetail(
   if (notifier.currentSessionIndex != sessionIndex) {
     notifier.selectSession(sessionIndex);
   }
+  final protocolId = notifier.protocol.id;
   return showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     showDragHandle: true,
     builder: (sheetContext) => DraggableScrollableSheet(
@@ -39,6 +42,7 @@ Future<void> showExerciseDetail(
       maxChildSize: 0.95,
       builder: (context, scrollController) => _ExerciseDetail(
         session: session,
+        protocolId: protocolId,
         dayIndex: dayIndex,
         sessionIndex: sessionIndex,
         scrollController: scrollController,
@@ -52,12 +56,14 @@ Future<void> showExerciseDetail(
 class _ExerciseDetail extends StatefulWidget {
   const _ExerciseDetail({
     required this.session,
+    required this.protocolId,
     required this.dayIndex,
     required this.sessionIndex,
     required this.scrollController,
   });
 
   final ExerciseSession session;
+  final String protocolId;
   final int dayIndex;
   final int sessionIndex;
   final ScrollController scrollController;
@@ -100,9 +106,16 @@ class _ExerciseDetailState extends State<_ExerciseDetail> {
     final messenger = ScaffoldMessenger.maybeOf(context);
     setState(() => _saving = true);
 
-    final saved = await notifier.completeSession(dayIndex, sessionIndex);
+    final saved = await notifier.completeSession(
+      dayIndex,
+      sessionIndex,
+      expected: session,
+    );
 
-    if (mounted) setState(() => _saving = false);
+    if (mounted) {
+      setState(() => _saving = false);
+      if (saved && route?.isCurrent == true) PatientFeedback.success();
+    }
     // Close the sheet only if it is still the route on top. The patient may
     // have dismissed it while the save was out, or the route guard moved
     // them on; popping regardless took the page beneath the sheet instead.
@@ -117,6 +130,16 @@ class _ExerciseDetailState extends State<_ExerciseDetail> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final notifier = context.watch<ExerciseNotifier>();
+    if (notifier.protocol.id != widget.protocolId ||
+        notifier.currentPlan?.weekNumber != session.week ||
+        notifier.currentDayIndex != dayIndex) {
+      return Center(
+        child: TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.close),
+        ),
+      );
+    }
     final language = Localizations.localeOf(context).languageCode;
     final text = exerciseContent[session.exerciseKey]?.forLocale(language);
 
@@ -124,10 +147,10 @@ class _ExerciseDetailState extends State<_ExerciseDetail> {
     // (and mounted) while the patient scrolls to the timer.
     return LayoutBuilder(
       builder: (context, constraints) {
-        // The video never takes more than 40% of the sheet, so a sheet dragged
-        // small cannot overflow and the instructions and timer always keep
-        // room. It stays 16:9 by getting narrower, not by being stretched.
-        final videoHeight = constraints.maxHeight * 0.4;
+        // Leave room for the timer when the sheet is short. On a phone the
+        // video can use more of the available height while staying 16:9.
+        final videoFraction = constraints.maxWidth < 600 ? 0.46 : 0.4;
+        final videoHeight = constraints.maxHeight * videoFraction;
         final maxWidth = ((videoHeight - 16) * 16 / 9).clamp(0.0, 640.0);
         return Column(
           children: [
@@ -153,6 +176,7 @@ class _ExerciseDetailState extends State<_ExerciseDetail> {
     ExerciseNotifier notifier,
     ExerciseText? text,
   ) {
+    final palette = PatientPalette.of(context);
     return ListView(
       controller: scrollController,
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
@@ -162,6 +186,18 @@ class _ExerciseDetailState extends State<_ExerciseDetail> {
           style: Theme.of(context).textTheme.headlineSmall,
         ),
         const SizedBox(height: 8),
+        // Exercises the document prescribes without a hold are counted by the
+        // patient, not timed, so there is no countdown to show for them.
+        if (session.holdSeconds != null) ...[
+          _Timer(
+            session: session,
+            dayIndex: dayIndex,
+            sessionIndex: sessionIndex,
+            notifier: notifier,
+          ),
+          const SizedBox(height: 20),
+        ],
+
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -206,7 +242,7 @@ class _ExerciseDetailState extends State<_ExerciseDetail> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppTheme.primaryColor.withAlpha(20),
+                color: palette.tint,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
@@ -224,34 +260,22 @@ class _ExerciseDetailState extends State<_ExerciseDetail> {
             title: l10n.doLabel,
             rules: text.dos,
             icon: Icons.check_circle_outline,
-            color: Colors.green.shade700,
+            color: palette.teal,
           ),
           const SizedBox(height: 12),
           _RuleList(
             title: l10n.dontLabel,
             rules: text.donts,
             icon: Icons.cancel_outlined,
-            color: Colors.red.shade700,
+            color: palette.error,
           ),
           const SizedBox(height: 24),
         ],
 
-        // Exercises the document prescribes without a hold are counted by the
-        // patient, not timed, so there is no countdown to show for them.
-        if (session.holdSeconds != null) ...[
-          _Timer(
-            session: session,
-            dayIndex: dayIndex,
-            sessionIndex: sessionIndex,
-            notifier: notifier,
-          ),
-          const SizedBox(height: 20),
-        ],
-
         FilledButton(
           style: FilledButton.styleFrom(
-            backgroundColor: AppTheme.primaryColor,
-            foregroundColor: Colors.white,
+            backgroundColor: palette.accent,
+            foregroundColor: palette.onAccent,
             minimumSize: const Size.fromHeight(48),
           ),
           onPressed: _saving || _isDone(notifier)
@@ -303,92 +327,87 @@ class _Timer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final isBetweenReps = notifier.phase == ExercisePhase.betweenReps;
+    final phase = _isThisItem ? notifier.phase : ExercisePhase.ready;
+    final running = _isThisItem && notifier.isTimerRunning;
+    final isBetweenReps = phase == ExercisePhase.betweenReps;
     final isMoving =
-        notifier.phase == ExercisePhase.moveIn ||
-        notifier.phase == ExercisePhase.moveOut;
+        phase == ExercisePhase.moveIn || phase == ExercisePhase.moveOut;
+    final rep = _isThisItem && notifier.currentRep > 0
+        ? notifier.currentRep
+        : 1;
+    final set = _isThisItem && notifier.currentSet > 0
+        ? notifier.currentSet
+        : 1;
 
-    return Column(
-      children: [
-        Container(
-          width: 170,
-          height: 170,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: AppTheme.primaryColor, width: 8),
-          ),
-          alignment: Alignment.center,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                _phaseLabel(notifier.phase, l10n),
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(color: AppTheme.primaryColor),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: palette.tint,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              _phaseLabel(phase, l10n),
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: palette.accent,
+                fontWeight: FontWeight.w700,
               ),
-              // Only this rebuilds on each tick of the countdown. Moving into
-              // and out of the hold is timed by the video, not counted, so
-              // the readout shows a dash rather than a number that stands still.
-              ValueListenableBuilder<int>(
-                valueListenable: notifier.secondsRemaining,
-                // Scaled down to one line: the Kannada readout,
-                // "೧೦ ಸೆಕೆಂಡುಗಳು", is wider than the circle and wrapped
-                // until the column overflowed it.
-                builder: (context, seconds, _) => FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    isMoving ? '–' : l10n.seconds(seconds),
-                    maxLines: 1,
-                    style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                      color: AppTheme.primaryColor,
+            ),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 16,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                ValueListenableBuilder<int>(
+                  valueListenable: notifier.secondsRemaining,
+                  builder: (context, seconds, _) => Text(
+                    isMoving
+                        ? '–'
+                        : l10n.seconds(
+                            _isThisItem ? seconds : session.holdSeconds!,
+                          ),
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
+                if (session.reps != null)
+                  Text(l10n.exerciseRepProgress(rep, session.reps!)),
+                if (session.sets > 1) Text(l10n.setOfTotal(set, session.sets)),
+              ],
+            ),
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: palette.accent,
+                foregroundColor: palette.onAccent,
+                minimumSize: const Size.fromHeight(52),
               ),
-              if (notifier.currentRep > 0 && session.reps != null)
-                Text(
-                  localDigits(
-                    context,
-                    '${notifier.currentRep} / ${session.reps}',
-                  ),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              // Most items are "reps x sets", and the rep count restarts each
-              // set, so without this the patient could not tell set 1 from 2.
-              if (_isThisItem && notifier.currentSet > 0 && session.sets > 1)
-                Text(
-                  l10n.setOfTotal(notifier.currentSet, session.sets),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-            ],
-          ),
+              onPressed: running ? notifier.pauseTimer : _start,
+              icon: Icon(
+                running
+                    ? Icons.pause
+                    : isBetweenReps
+                    ? Icons.skip_next
+                    : Icons.play_arrow,
+              ),
+              label: Text(
+                running
+                    ? l10n.pause
+                    : isBetweenReps
+                    ? l10n.nextRep
+                    : l10n.start,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 16),
-        FilledButton.icon(
-          style: FilledButton.styleFrom(
-            backgroundColor: AppTheme.primaryColor,
-            foregroundColor: Colors.white,
-          ),
-          onPressed: notifier.isTimerRunning ? notifier.pauseTimer : _start,
-          icon: Icon(
-            notifier.isTimerRunning
-                ? Icons.pause
-                : isBetweenReps
-                ? Icons.skip_next
-                : Icons.play_arrow,
-          ),
-          label: Text(
-            notifier.isTimerRunning
-                ? l10n.pause
-                : isBetweenReps
-                ? l10n.nextRep
-                : l10n.start,
-          ),
-        ),
-      ],
+      ),
     );
   }
 
@@ -400,7 +419,7 @@ class _Timer extends StatelessWidget {
         ExercisePhase.rest => l10n.rest,
         ExercisePhase.betweenReps => l10n.nextRep,
         ExercisePhase.finished => l10n.markAsDone,
-        ExercisePhase.ready => l10n.start,
+        ExercisePhase.ready => l10n.getIntoPosition,
       };
 }
 
@@ -464,7 +483,7 @@ class _Chip extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
     decoration: BoxDecoration(
-      color: AppTheme.primaryColor.withAlpha(26),
+      color: PatientPalette.of(context).tint,
       borderRadius: BorderRadius.circular(20),
     ),
     child: Text(label, style: Theme.of(context).textTheme.bodySmall),

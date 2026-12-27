@@ -2,10 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/locale/digits.dart';
+import '../../../core/theme/patient_colors.dart';
+import '../../../core/widgets/patient_feedback.dart';
 import '../../../l10n/app_localizations.dart';
 import '../diary_draft_store.dart';
 
@@ -27,6 +28,14 @@ class BladderDiaryEntry {
 class _BladderDiaryScreenState extends State<BladderDiaryScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  DiaryDraftStore? _draftStore;
+
+  bool get _sessionIsCurrent {
+    final draft = _draftStore;
+    return draft != null &&
+        draft.isCurrent &&
+        Supabase.instance.client.auth.currentUser?.id == draft.userId;
+  }
 
   // 3 days × 24 time slots
   static const List<String> _timeSlotKeys = [
@@ -61,13 +70,6 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
 
   // bed/wake markers per day: map of slotIndex -> 'BED' or 'WOKE'
   late List<Map<int, String>> _markers;
-
-  /// Bumped once the previous diary has loaded. The text fields are keyed on
-  /// it so they rebuild with the loaded values: TextFormField.initialValue is
-  /// read only when the field's state is first created, and the load finishes
-  /// after the first build, so the summary line showed the loaded data while
-  /// the inputs underneath stayed blank.
-  int _loadRevision = 0;
 
   /// The row this diary was saved as, once it has been submitted.
   ///
@@ -104,6 +106,8 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
       (_) => List.generate(_timeSlotKeys.length, (_) => BladderDiaryEntry()),
     );
     _markers = List.generate(3, (_) => {});
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+    if (userId != null) _draftStore = DiaryDraftStore(userId);
     _restoreDraft();
   }
 
@@ -119,8 +123,9 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
   /// leaving the screen discarded the lot. shared_preferences was already a
   /// dependency and had no imports anywhere in lib/.
   void _edit(VoidCallback fn) {
+    if (!mounted) return;
     setState(fn);
-    unawaited(DiaryDraftStore.save(_draftJson()));
+    if (_sessionIsCurrent) unawaited(_draftStore!.save(_draftJson()));
   }
 
   Map<String, dynamic> _draftJson() => {
@@ -168,14 +173,15 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
   }
 
   Future<void> _restore() async {
-    final draft = await DiaryDraftStore.load();
+    if (!_sessionIsCurrent) return;
+    final draft = await _draftStore!.load();
+    if (!mounted || !_sessionIsCurrent) return;
 
     if (draft == null) {
       await _loadSubmittedDiary();
       return;
     }
 
-    if (!mounted) return;
     setState(() {
       _diaryId = draft['diaryId'] as String?;
       final days = draft['data'] as List<dynamic>? ?? const [];
@@ -204,15 +210,14 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
           if (index != null && marker is String) _markers[day][index] = marker;
         });
       }
-      _loadRevision++;
     });
   }
 
   /// Loads the patient's most recent diary, and the id of the row holding it.
   Future<void> _loadSubmittedDiary() async {
     try {
-      final userId = Supabase.instance.client.auth.currentUser?.id;
-      if (userId == null) return;
+      if (!_sessionIsCurrent) return;
+      final userId = _draftStore!.userId;
 
       final row = await Supabase.instance.client
           .from('bladder_diaries')
@@ -226,7 +231,7 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
       // Nothing can have been typed meanwhile: the form opens once this is
       // done. See [_restoring].
       final diary = row?['diary'] as Map<String, dynamic>?;
-      if (diary == null || !mounted) return;
+      if (diary == null || !mounted || !_sessionIsCurrent) return;
 
       setState(() {
         _diaryId = row!['id'] as String?;
@@ -248,11 +253,10 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
             if (marker != null) _markers[day][slot] = marker;
           }
         }
-        _loadRevision++;
       });
 
       // Hold it locally too, so the next visit does not need the network.
-      await DiaryDraftStore.save(_draftJson());
+      if (_sessionIsCurrent) await _draftStore!.save(_draftJson());
     } catch (e) {
       debugPrint('bladder diary restore failed: $e');
     }
@@ -323,451 +327,103 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
     }
   }
 
-  void _showSensationPicker(int day, int slot) {
+  void _openSlot(int day, int slot) {
     final l10n = AppLocalizations.of(context)!;
-    final sensationLabels = _getSensationLabels(l10n);
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.bladderSensation,
-              style: GoogleFonts.poppins(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '${l10n.selectCodeFor} ${_getLocalizedTimeSlot(slot, l10n)}',
-              style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey),
-            ),
-            const SizedBox(height: 12),
-            ...List.generate(5, (i) {
-              final isSelected = _data[day][slot].bladderSensation == i;
-              return GestureDetector(
-                onTap: () {
-                  _edit(() => _data[day][slot].bladderSensation = i);
-                  Navigator.pop(context);
-                },
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? const Color(0xFF00897B).withValues(alpha: 0.12)
-                        : Colors.grey.shade50,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: isSelected
-                          ? const Color(0xFF00897B)
-                          : Colors.grey.shade200,
-                    ),
-                  ),
-                  child: Text(
-                    sensationLabels[i]!,
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      fontWeight: isSelected
-                          ? FontWeight.w600
-                          : FontWeight.normal,
-                      color: isSelected
-                          ? const Color(0xFF00897B)
-                          : Colors.black87,
-                    ),
-                  ),
-                ),
-              );
-            }),
-          ],
+    Navigator.of(context, rootNavigator: true).push<void>(
+      MaterialPageRoute(
+        builder: (context) => _DiarySlotEditor(
+          day: [l10n.day1, l10n.day2, l10n.day3][day],
+          time: _getLocalizedTimeSlot(slot, l10n),
+          entry: _data[day][slot],
+          marker: _markers[day][slot],
+          sensationLabels: _getSensationLabels(l10n),
+          onEdit: _edit,
+          onMarkerChanged: (marker) => _edit(() {
+            if (marker == null) {
+              _markers[day].remove(slot);
+            } else {
+              _markers[day][slot] = marker;
+            }
+          }),
         ),
       ),
     );
   }
 
-  void _toggleMarker(int day, int slot, String marker) {
-    _edit(() {
-      if (_markers[day][slot] == marker) {
-        _markers[day].remove(slot);
-      } else {
-        _markers[day][slot] = marker;
-      }
-    });
-  }
-
   Widget _buildDayTab(int day) {
+    final palette = PatientPalette.of(context);
     final l10n = AppLocalizations.of(context)!;
     return ListView.builder(
+      key: PageStorageKey('diary-day-$day'),
       padding: const EdgeInsets.all(12),
       itemCount: _timeSlotKeys.length,
       itemBuilder: (context, slot) {
         final entry = _data[day][slot];
-        final marker = _markers[day][slot];
-        final hasData =
-            entry.fluidAmount.isNotEmpty ||
-            entry.fluidType.isNotEmpty ||
-            entry.urineOutput.isNotEmpty ||
-            entry.cantMeasure ||
-            entry.bladderSensation != null ||
-            entry.pad ||
-            marker != null;
-
+        final summary = _slotSummary(context, l10n, entry, _markers[day][slot]);
         return Card(
-          // Without this the list identifies rows by position, so scrolling
-          // could carry one time slot's expanded state — and, with the field
-          // keys above, its typed text — onto a different hour.
           key: ValueKey('diary-$day-$slot'),
           margin: const EdgeInsets.only(bottom: 8),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          elevation: hasData ? 2 : 1,
-          color: hasData ? Colors.white : Colors.grey.shade50,
-          child: ExpansionTile(
-            tilePadding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 4,
+          color: palette.surface,
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            title: Text(
+              _getLocalizedTimeSlot(slot, l10n),
+              style: TextStyle(color: palette.ink, fontWeight: FontWeight.w600),
             ),
-            childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-            leading: Container(
-              width: 52,
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              decoration: BoxDecoration(
-                color: hasData
-                    ? const Color(0xFF00897B).withValues(alpha: 0.1)
-                    : Colors.grey.shade100,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Center(
-                child: Text(
-                  _getLocalizedTimeSlot(slot, l10n),
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: hasData ? const Color(0xFF00897B) : Colors.grey,
-                  ),
-                ),
-              ),
+            subtitle: Text(
+              summary ?? l10n.tapToAddEntry,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: palette.muted),
             ),
-            title: _buildSlotSummary(entry, marker),
-            children: [
-              // BED / WOKE markers
-              Row(
-                children: [
-                  _markerChip('BED', day, slot, marker),
-                  const SizedBox(width: 8),
-                  _markerChip('WOKE', day, slot, marker),
-                ],
-              ),
-              const SizedBox(height: 10),
-              const Divider(height: 1),
-              const SizedBox(height: 10),
-
-              // Fluids
-              Text(
-                l10n.drinks,
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.grey.shade700,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  Expanded(
-                    child: _miniField(
-                      fieldKey: 'amountMlCups-$day-$slot',
-                      label: l10n.amountMlCups,
-                      value: entry.fluidAmount,
-                      // Stored with ASCII digits, whichever the patient
-                      // typed.
-                      onChanged: (v) =>
-                          _edit(() => entry.fluidAmount = toAsciiDigits(v)),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _miniField(
-                      fieldKey: 'fluidType-$day-$slot',
-                      label: l10n.fluidType,
-                      value: entry.fluidType,
-                      onChanged: (v) => _edit(() => entry.fluidType = v),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-
-              // Urine output
-              Text(
-                l10n.urineOutput,
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.grey.shade700,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  Expanded(
-                    child: _miniField(
-                      // Keyed on the tick as well: ticking clears the volume
-                      // in the entry, and the field reads its value only when
-                      // it is created, so it kept showing the old number —
-                      // and showed it again, unstored, once unticked.
-                      fieldKey: 'mlOrLeak-$day-$slot-${entry.cantMeasure}',
-                      label: l10n.mlOrLeak,
-                      value: entry.urineOutput,
-                      enabled: !entry.cantMeasure,
-                      onChanged: (v) =>
-                          _edit(() => entry.urineOutput = toAsciiDigits(v)),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  // Can't measure tick
-                  GestureDetector(
-                    onTap: () => _edit(() {
-                      entry.cantMeasure = !entry.cantMeasure;
-                      if (entry.cantMeasure) {
-                        entry.urineOutput = '';
-                      }
-                    }),
-                    child: Row(
-                      children: [
-                        _checkbox(entry.cantMeasure),
-                        const SizedBox(width: 4),
-                        Text(
-                          l10n.cantMeasure,
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            color: Colors.grey.shade700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-
-              // Bladder sensation + Pad
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.bladderSensation,
-                          style: GoogleFonts.poppins(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.grey.shade700,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        GestureDetector(
-                          onTap: () => _showSensationPicker(day, slot),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              border: Border.all(
-                                color: entry.bladderSensation != null
-                                    ? const Color(0xFF00897B)
-                                    : Colors.grey.shade300,
-                              ),
-                              borderRadius: BorderRadius.circular(8),
-                              color: entry.bladderSensation != null
-                                  ? const Color(
-                                      0xFF00897B,
-                                    ).withValues(alpha: 0.05)
-                                  : Colors.white,
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    entry.bladderSensation != null
-                                        ? localDigits(
-                                            context,
-                                            '${l10n.code} ${entry.bladderSensation}',
-                                          )
-                                        : l10n.tapToSelect,
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 12,
-                                      color: entry.bladderSensation != null
-                                          ? const Color(0xFF00897B)
-                                          : Colors.grey,
-                                    ),
-                                  ),
-                                ),
-                                const Icon(
-                                  Icons.arrow_drop_down,
-                                  color: Colors.grey,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Column(
-                    children: [
-                      Text(
-                        l10n.pad,
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.grey.shade700,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      GestureDetector(
-                        onTap: () => _edit(() => entry.pad = !entry.pad),
-                        child: _checkbox(entry.pad, size: 28),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ],
+            trailing: Icon(Icons.chevron_right, color: palette.accent),
+            onTap: () => _openSlot(day, slot),
           ),
         );
       },
     );
   }
 
-  Widget _buildSlotSummary(BladderDiaryEntry entry, String? marker) {
-    final l10n = AppLocalizations.of(context)!;
+  String? _slotSummary(
+    BuildContext context,
+    AppLocalizations l10n,
+    BladderDiaryEntry entry,
+    String? marker,
+  ) {
     final parts = <String>[];
-    // The stored marker is a code ('BED' / 'WOKE'); show its label.
     if (marker != null) parts.add(marker == 'BED' ? l10n.bed : l10n.woke);
     if (entry.fluidAmount.isNotEmpty || entry.fluidType.isNotEmpty) {
-      // The volume in the locale's digits; the drink's name as typed.
-      parts.add(
-        '💧 ${localDigits(context, entry.fluidAmount)} ${entry.fluidType}'
-            .trim(),
-      );
+      final amount = localDigits(context, entry.fluidAmount);
+      final drink = '$amount ${entry.fluidType}'.trim();
+      parts.add('${l10n.drinks} · $drink');
     }
     if (entry.cantMeasure) {
-      parts.add('🚽 ✓');
+      parts.add(l10n.cantMeasure);
     } else if (entry.urineOutput.isNotEmpty) {
-      parts.add('🚽 ${localDigits(context, entry.urineOutput)}');
+      parts.add(
+        '${l10n.urineOutput} · ${localDigits(context, entry.urineOutput)}',
+      );
     }
     if (entry.bladderSensation != null) {
       parts.add(
         localDigits(context, '${l10n.sensationAbbr}${entry.bladderSensation}'),
       );
     }
-    if (entry.pad) parts.add('🟦 ${l10n.pad}');
-
-    return Text(
-      parts.isEmpty ? l10n.tapToAddEntry : parts.join('  ·  '),
-      style: GoogleFonts.poppins(
-        fontSize: 11,
-        color: parts.isEmpty ? Colors.grey.shade400 : Colors.black87,
-      ),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-    );
-  }
-
-  Widget _markerChip(String label, int day, int slot, String? current) {
-    final l10n = AppLocalizations.of(context)!;
-    final active = current == label;
-    final displayLabel = label == 'BED' ? l10n.bed : l10n.woke;
-    return GestureDetector(
-      onTap: () => _toggleMarker(day, slot, label),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: active ? const Color(0xFF00897B) : Colors.grey.shade100,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: active ? const Color(0xFF00897B) : Colors.grey.shade300,
-          ),
-        ),
-        child: Text(
-          displayLabel,
-          style: GoogleFonts.poppins(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: active ? Colors.white : Colors.grey.shade700,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _miniField({
-    required String fieldKey,
-    required String label,
-    required String value,
-    required ValueChanged<String> onChanged,
-    bool enabled = true,
-  }) {
-    return TextFormField(
-      key: ValueKey('$fieldKey-$_loadRevision'),
-      initialValue: value,
-      enabled: enabled,
-      style: GoogleFonts.poppins(fontSize: 12),
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: GoogleFonts.poppins(fontSize: 11),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        filled: !enabled,
-        fillColor: Colors.grey.shade100,
-      ),
-      onChanged: onChanged,
-    );
-  }
-
-  Widget _checkbox(bool value, {double size = 20}) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: value ? const Color(0xFF00897B) : Colors.transparent,
-        border: Border.all(
-          color: value ? const Color(0xFF00897B) : Colors.grey,
-        ),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: value
-          ? Icon(Icons.check, size: size * 0.7, color: Colors.white)
-          : null,
-    );
+    if (entry.pad) parts.add(l10n.pad);
+    return parts.isEmpty ? null : parts.join('  •  ');
   }
 
   void _showSensationGuide() {
+    final palette = PatientPalette.of(context);
     final l10n = AppLocalizations.of(context)!;
     final sensationLabels = _getSensationLabels(l10n);
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           l10n.sensationCodesTitle,
-          style: GoogleFonts.poppins(fontWeight: FontWeight.w700, fontSize: 15),
+          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -776,21 +432,15 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
               .map(
                 (e) => Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    e.value,
-                    style: GoogleFonts.poppins(fontSize: 12),
-                  ),
+                  child: Text(e.value, style: TextStyle(fontSize: 12)),
                 ),
               )
               .toList(),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(
-              l10n.close,
-              style: GoogleFonts.poppins(color: const Color(0xFF00897B)),
-            ),
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.close, style: TextStyle(color: palette.accent)),
           ),
         ],
       ),
@@ -863,7 +513,7 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
     String? failure;
 
     try {
-      final userId = Supabase.instance.client.auth.currentUser?.id;
+      final userId = _sessionIsCurrent ? _draftStore!.userId : null;
       final payload = _buildDiaryPayload();
       if (userId == null) {
         failure = l10n.diarySaveSignedOut;
@@ -885,7 +535,9 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
             .from('bladder_diaries')
             .update({'diary': payload})
             .eq('id', _diaryId!)
+            .eq('user_id', userId)
             .select('id');
+        if (!_sessionIsCurrent) return;
         if (updated.isEmpty) {
           debugPrint('Bladder diary $_diaryId is gone; saving it anew');
           _diaryId = null;
@@ -900,7 +552,7 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
       // form the next time the patient opened the diary, which read as three
       // days of readings being thrown away. It is cleared on sign-out, which
       // is the point at which it must not survive.
-      await DiaryDraftStore.save(_draftJson());
+      if (_sessionIsCurrent) await _draftStore!.save(_draftJson());
     } catch (e) {
       debugPrint('Bladder diary save error: $e');
       failure = l10n.diarySaveFailed;
@@ -908,6 +560,7 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
 
     if (!mounted) return;
     setState(() => _isSubmitting = false);
+    if (_draftStore != null && !_sessionIsCurrent) return;
 
     if (failure != null) {
       // Say so, and stay put. Three days of entries are still on screen and
@@ -925,85 +578,73 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
       return;
     }
 
+    PatientFeedback.success();
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(
-          l10n.diarySubmittedTitle,
-          style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.check_circle, color: Color(0xFF00897B), size: 56),
-            const SizedBox(height: 12),
-            Text(
-              l10n.diarySubmittedMessage,
-              textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(fontSize: 13),
-            ),
-          ],
-        ),
-        actions: [
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              if (!context.mounted) return;
-              context.go('/dashboard');
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF00897B),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+      builder: (dialogContext) {
+        final palette = PatientPalette.of(dialogContext);
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Text(
+            l10n.diarySubmittedTitle,
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.check_circle, color: palette.accent, size: 56),
+              const SizedBox(height: 12),
+              Text(
+                l10n.diarySubmittedMessage,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13),
+              ),
+            ],
+          ),
+          actions: [
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                if (!context.mounted) return;
+                context.go('/dashboard');
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: palette.accent,
+                foregroundColor: palette.onAccent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: Text(
+                l10n.continueText,
+                style: TextStyle(color: palette.onAccent),
               ),
             ),
-            child: Text(
-              l10n.continueText,
-              style: GoogleFonts.poppins(color: Colors.white),
-            ),
-          ),
-        ],
-      ),
+          ],
+        );
+      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F9F8),
+      backgroundColor: palette.page,
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => context.go('/dashboard'),
-        ),
-        title: Text(
-          l10n.bladderDiaryTitle,
-          style: GoogleFonts.poppins(
-            color: Colors.white,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        backgroundColor: const Color(0xFF00897B),
+        title: Text(l10n.bladderDiaryTitle),
         actions: [
           IconButton(
-            icon: const Icon(Icons.info_outline, color: Colors.white),
+            icon: const Icon(Icons.info_outline),
             tooltip: l10n.sensationCodes,
             onPressed: _showSensationGuide,
           ),
         ],
         bottom: TabBar(
           controller: _tabController,
-          indicatorColor: Colors.white,
-          labelStyle: GoogleFonts.poppins(
-            fontWeight: FontWeight.w600,
-            fontSize: 13,
-          ),
-          unselectedLabelStyle: GoogleFonts.poppins(
-            fontWeight: FontWeight.normal,
-            fontSize: 13,
-          ),
           tabs: [
             Tab(text: l10n.day1),
             Tab(text: l10n.day2),
@@ -1017,26 +658,194 @@ class _BladderDiaryScreenState extends State<BladderDiaryScreen>
               controller: _tabController,
               children: [_buildDayTab(0), _buildDayTab(1), _buildDayTab(2)],
             ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.all(16),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.all(16),
         child: ElevatedButton(
           onPressed: _isSubmitting || _restoring ? null : _submitDiary,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF00897B),
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-          child: Text(
-            l10n.submitDiary,
-            style: GoogleFonts.poppins(
-              color: Colors.white,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+          child: _isSubmitting
+              ? Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 10,
+                  children: [
+                    const SizedBox.square(
+                      dimension: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                    Text(l10n.submitDiary, textAlign: TextAlign.center),
+                  ],
+                )
+              : Text(l10n.submitDiary, textAlign: TextAlign.center),
         ),
       ),
     );
   }
+}
+
+class _DiarySlotEditor extends StatefulWidget {
+  const _DiarySlotEditor({
+    required this.day,
+    required this.time,
+    required this.entry,
+    required this.marker,
+    required this.sensationLabels,
+    required this.onEdit,
+    required this.onMarkerChanged,
+  });
+
+  final String day;
+  final String time;
+  final BladderDiaryEntry entry;
+  final String? marker;
+  final Map<int, String> sensationLabels;
+  final ValueChanged<VoidCallback> onEdit;
+  final ValueChanged<String?> onMarkerChanged;
+
+  @override
+  State<_DiarySlotEditor> createState() => _DiarySlotEditorState();
+}
+
+class _DiarySlotEditorState extends State<_DiarySlotEditor> {
+  late String? _marker = widget.marker;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final palette = PatientPalette.of(context);
+    final headings = Theme.of(context).textTheme.titleMedium;
+    final entry = widget.entry;
+    final markers = {'BED': l10n.bed, 'WOKE': l10n.woke};
+
+    return Scaffold(
+      backgroundColor: palette.page,
+      appBar: AppBar(title: Text('${widget.day} · ${widget.time}')),
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: ListView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final option in markers.entries)
+                        ChoiceChip(
+                          label: Text(option.value),
+                          selected: _marker == option.key,
+                          onSelected: (selected) {
+                            setState(
+                              () => _marker = selected ? option.key : null,
+                            );
+                            widget.onMarkerChanged(_marker);
+                          },
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  Text(l10n.drinks, style: headings),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    initialValue: entry.fluidAmount,
+                    decoration: _decoration(l10n.amountMlCups),
+                    onChanged: (value) => widget.onEdit(
+                      () => entry.fluidAmount = toAsciiDigits(value),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    initialValue: entry.fluidType,
+                    decoration: _decoration(l10n.fluidType),
+                    onChanged: (value) =>
+                        widget.onEdit(() => entry.fluidType = value),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(l10n.urineOutput, style: headings),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    key: ValueKey(entry.cantMeasure),
+                    initialValue: entry.urineOutput,
+                    enabled: !entry.cantMeasure,
+                    decoration: _decoration(l10n.mlOrLeak),
+                    onChanged: (value) => widget.onEdit(
+                      () => entry.urineOutput = toAsciiDigits(value),
+                    ),
+                  ),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l10n.cantMeasure),
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: entry.cantMeasure,
+                    onChanged: (value) {
+                      widget.onEdit(() {
+                        entry.cantMeasure = value ?? false;
+                        if (entry.cantMeasure) entry.urineOutput = '';
+                      });
+                      setState(() {});
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<int>(
+                    initialValue: entry.bladderSensation,
+                    isExpanded: true,
+                    itemHeight: null,
+                    decoration: _decoration(l10n.bladderSensation),
+                    hint: Text(l10n.tapToSelect),
+                    items: [
+                      for (final sensation in widget.sensationLabels.entries)
+                        DropdownMenuItem(
+                          value: sensation.key,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            child: Text(sensation.value),
+                          ),
+                        ),
+                    ],
+                    selectedItemBuilder: (context) => [
+                      for (final code in widget.sensationLabels.keys)
+                        Text(localDigits(context, '${l10n.code} $code')),
+                    ],
+                    onChanged: (value) =>
+                        widget.onEdit(() => entry.bladderSensation = value),
+                  ),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l10n.pad),
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: entry.pad,
+                    onChanged: (value) {
+                      widget.onEdit(() => entry.pad = value ?? false);
+                      setState(() {});
+                    },
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                ),
+                onPressed: () {
+                  if (ModalRoute.of(context)?.isCurrent == true) {
+                    Navigator.of(context).pop();
+                  }
+                },
+                child: Text(l10n.diaryEntryDone),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  InputDecoration _decoration(String label) =>
+      InputDecoration(labelText: label, border: const OutlineInputBorder());
 }

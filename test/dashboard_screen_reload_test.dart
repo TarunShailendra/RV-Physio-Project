@@ -1,3 +1,4 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -52,17 +53,30 @@ void main() {
         week: 1,
         days: 1,
         itemsPerDay: mildLow.blockForWeek(1).items.length,
+        protocol: mildLow,
       ),
     );
     dashboard = DashboardNotifier(store: store);
     summary = _Summary();
   });
 
-  Future<void> pumpScreen(WidgetTester tester, {bool settle = true}) async {
+  Future<void> pumpScreen(
+    WidgetTester tester, {
+    bool settle = true,
+    TextScaler? textScaler,
+  }) async {
     final router = GoRouter(
       initialLocation: '/dashboard',
       routes: [
         GoRoute(path: '/dashboard', builder: (_, _) => const DashboardScreen()),
+        GoRoute(
+          path: '/exercise',
+          builder: (_, _) => const Text('Exercise route'),
+        ),
+        GoRoute(
+          path: '/bladder-diary',
+          builder: (_, _) => const Text('Diary route'),
+        ),
       ],
     );
     await tester.pumpWidget(
@@ -75,6 +89,12 @@ void main() {
         ],
         child: MaterialApp.router(
           routerConfig: router,
+          builder: textScaler == null
+              ? null
+              : (context, child) => MediaQuery(
+                  data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+                  child: child!,
+                ),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
         ),
@@ -83,12 +103,76 @@ void main() {
     if (settle) await tester.pumpAndSettle();
   }
 
+  testWidgets(
+    'dashboard actions stay usable on a narrow phone with larger text',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await pumpScreen(tester, textScaler: TextScaler.linear(1.6));
+      expect(tester.takeException(), isNull);
+      expect(find.text('Week 1 of 8'), findsOneWidget);
+
+      final home = find.byType(DashboardScreen);
+      final router = GoRouter.of(tester.element(home));
+      final exercise = find.widgetWithText(FilledButton, 'Continue exercise');
+      final diary = find.text('Log Bladder Diary');
+      expect(exercise.hitTestable(), findsOneWidget);
+      expect(diary, findsOneWidget);
+      expect(
+        tester.getTopLeft(exercise).dy,
+        lessThan(tester.getTopLeft(diary).dy),
+      );
+
+      await tester.tap(exercise);
+      await tester.pumpAndSettle();
+      expect(find.text('Exercise route'), findsOneWidget);
+
+      router.go('/dashboard');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(diary);
+      await tester.pumpAndSettle();
+      await tester.tap(diary);
+      await tester.pumpAndSettle();
+      expect(find.text('Diary route'), findsOneWidget);
+    },
+  );
+
+  testWidgets('weekly progress appears after the first logged exercise', (
+    tester,
+  ) async {
+    store.rows.clear();
+    await pumpScreen(tester);
+
+    final heading = find.text('Today’s exercise session');
+    final empty = find.text(
+      'Finish an exercise to see your weekly progress here.',
+    );
+    expect(heading.hitTestable(), findsOneWidget);
+    expect(empty, findsOneWidget);
+    expect(find.byType(BarChart), findsNothing);
+
+    store.rows.add(completedRows(week: 1, days: 1, itemsPerDay: 1).single);
+    await dashboard.loadDashboard(protocol: severe);
+    await tester.pumpAndSettle();
+
+    expect(dashboard.data!.exercisesCompletedThisWeek, 0);
+    expect(empty, findsNothing);
+    final chart = find.byType(BarChart);
+    expect(chart, findsOneWidget);
+    expect(
+      tester.getTopLeft(heading).dy,
+      lessThan(tester.getTopLeft(chart).dy),
+    );
+  });
+
   testWidgets('I4 — the dashboard reloads when the assessments arrive', (
     tester,
   ) async {
     await pumpScreen(tester);
     final severeDays = severe.blockForWeek(1).daysPerWeek;
-    expect(find.text('1/$severeDays days'), findsOneWidget);
+    expect(find.text('0/$severeDays days'), findsOneWidget);
 
     summary.arrive(iciq: _mild, ipaq: const IPAQModel());
     await tester.pumpAndSettle();

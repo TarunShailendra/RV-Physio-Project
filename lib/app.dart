@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'core/locale/app_localizations_delegates.dart';
@@ -9,6 +10,8 @@ import 'features/auth/auth_notifier.dart';
 import 'features/exercise/exercise_notifier.dart';
 import 'features/profile/screens/profile_screen.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/theme_preference.dart';
+import 'core/widgets/app_bottom_navigation.dart';
 import 'features/assessment/screens/assessment_screen.dart';
 import 'features/assessment/screens/iciq_screen.dart';
 import 'features/assessment/screens/ipaq_screen.dart';
@@ -73,11 +76,43 @@ GoRouter createAppRouter(
       exerciseNotifier.protocolRevision,
     ]),
     routes: [
-      for (final entry in appRouteBuilders.entries)
-        GoRoute(
-          path: entry.key,
-          builder: (context, state) => entry.value(context),
+      ShellRoute(
+        builder: (context, state, child) => Scaffold(
+          resizeToAvoidBottomInset: false,
+          body: child,
+          bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
+              ? null
+              : AppBottomNavigation(location: state.uri.path),
         ),
+        routes: [
+          for (final path in ['/', ...AppBottomNavigation.tabPaths])
+            GoRoute(
+              path: path,
+              pageBuilder: (context, state) {
+                final reduceMotion = MediaQuery.disableAnimationsOf(context);
+                return CustomTransitionPage<void>(
+                  key: state.pageKey,
+                  transitionDuration: reduceMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 180),
+                  reverseTransitionDuration: reduceMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 160),
+                  transitionsBuilder: (context, animation, secondary, child) =>
+                      FadeTransition(opacity: animation, child: child),
+                  child: appRouteBuilders[path]!(context),
+                );
+              },
+            ),
+        ],
+      ),
+      for (final entry in appRouteBuilders.entries)
+        if (entry.key != '/' &&
+            !AppBottomNavigation.tabPaths.contains(entry.key))
+          GoRoute(
+            path: entry.key,
+            builder: (context, state) => entry.value(context),
+          ),
     ],
     redirect: (context, state) {
       // state.uri.path rather than toString(), so a query string cannot make
@@ -125,7 +160,24 @@ class _TelerehabAppState extends State<TelerehabApp> {
       // ✅ Use onGenerateTitle for localized title
       onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
       theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: context.watch<ThemePreference>().mode,
       routerConfig: _router,
+      builder: (context, child) {
+        final theme = Theme.of(context);
+        final dark = theme.brightness == Brightness.dark;
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+              .copyWith(
+                statusBarColor: Colors.transparent,
+                systemNavigationBarColor: theme.scaffoldBackgroundColor,
+                systemNavigationBarIconBrightness: dark
+                    ? Brightness.light
+                    : Brightness.dark,
+              ),
+          child: child!,
+        );
+      },
       // The generated delegates, except that Kannada shows Kannada digits.
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,

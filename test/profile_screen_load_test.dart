@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:telerehab_app/core/locale/locale_notifier.dart';
+import 'package:telerehab_app/core/theme/theme_preference.dart';
 import 'package:telerehab_app/features/assessment/notifiers/assessment_summary_notifier.dart';
 import 'package:telerehab_app/features/auth/auth_notifier.dart';
 import 'package:telerehab_app/features/dashboard/dashboard_notifier.dart';
@@ -72,7 +73,10 @@ void main() {
 
   late AuthNotifier auth;
 
-  Future<void> pumpProfile(WidgetTester tester) async {
+  Future<void> pumpProfile(
+    WidgetTester tester, {
+    ThemePreference? appearance,
+  }) async {
     auth = AuthNotifier();
     await tester.runAsync(() async {
       await auth.initialize();
@@ -95,6 +99,8 @@ void main() {
           ChangeNotifierProvider(create: (_) => DashboardNotifier()),
           ChangeNotifierProvider(create: (_) => AssessmentSummaryNotifier()),
           ChangeNotifierProvider(create: (_) => LocaleNotifier()),
+          if (appearance != null)
+            ChangeNotifierProvider.value(value: appearance),
         ],
         child: MaterialApp.router(
           routerConfig: router,
@@ -134,6 +140,24 @@ void main() {
 
     expect(find.text('We could not load your profile.'), findsNothing);
     expect(find.text('Bengaluru'), findsOneWidget);
+  });
+
+  testWidgets('the Profile appearance options update the device preference', (
+    tester,
+  ) async {
+    final appearance = ThemePreference();
+    addTearDown(appearance.dispose);
+    serve();
+    await pumpProfile(tester, appearance: appearance);
+
+    final dark = find.widgetWithText(RadioListTile<ThemeMode>, 'Dark');
+    await tester.ensureVisible(dark);
+    await tester.pumpAndSettle();
+    await tester.tap(dark);
+    await tester.pumpAndSettle();
+
+    expect(appearance.mode, ThemeMode.dark);
+    expect(find.byType(ProfileScreen), findsOneWidget);
   });
 
   testWidgets('a_long_value_wraps_instead_of_overflowing', (tester) async {

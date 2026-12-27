@@ -3,42 +3,69 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// The bladder diary a patient is part-way through, held on the device.
-///
-/// Three days of entries used to live only in memory, so backgrounding the app
-/// discarded them. Because they now persist, clearing them on sign-out is a
-/// privacy requirement rather than tidiness: the next person to use the device
-/// must not find the previous patient's diary.
+/// Device storage for a diary, scoped to the patient and the current session.
 class DiaryDraftStore {
-  static const String _key = 'bladder_diary_draft';
+  DiaryDraftStore(this.userId) : _generation = _sessionGeneration;
 
-  static Future<void> save(Map<String, dynamic> draft) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_key, jsonEncode(draft));
-    } catch (e) {
-      debugPrint('diary draft save failed: $e');
-    }
+  static const _prefix = 'bladder_diary_draft';
+  static int _sessionGeneration = 0;
+  static Future<void>? _writes;
+
+  final String userId;
+  final int _generation;
+  String get _key => '$_prefix.$userId';
+  bool get isCurrent => _generation == _sessionGeneration;
+
+  Future<void> save(Map<String, dynamic> draft) {
+    return _enqueue((prefs) async {
+      if (isCurrent) await prefs.setString(_key, jsonEncode(draft));
+    });
   }
 
-  static Future<Map<String, dynamic>?> load() async {
+  Future<Map<String, dynamic>?> load() async {
     try {
+      final pending = _writes;
+      if (pending != null) await pending;
       final prefs = await SharedPreferences.getInstance();
+      // An unowned draft from an older release cannot be attributed safely.
+      if (prefs.containsKey(_prefix)) await prefs.remove(_prefix);
+      if (!isCurrent) return null;
       final raw = prefs.getString(_key);
-      if (raw == null || raw.isEmpty) return null;
-      return jsonDecode(raw) as Map<String, dynamic>;
+      return raw == null ? null : jsonDecode(raw) as Map<String, dynamic>;
     } catch (e) {
       debugPrint('diary draft restore failed: $e');
       return null;
     }
   }
 
-  static Future<void> clear() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_key);
-    } catch (e) {
-      debugPrint('diary draft clear failed: $e');
-    }
+  static Future<void> clear() {
+    // Invalidate existing screens immediately, then clear after queued writes.
+    _sessionGeneration++;
+    return _enqueue((prefs) async {
+      for (final key in prefs.getKeys()) {
+        if (key == _prefix || key.startsWith('$_prefix.')) {
+          await prefs.remove(key);
+        }
+      }
+    });
+  }
+
+  static Future<void> _enqueue(
+    Future<void> Function(SharedPreferences) operation,
+  ) {
+    final previous = _writes;
+    late final Future<void> write;
+    write = () async {
+      try {
+        if (previous != null) await previous;
+        await operation(await SharedPreferences.getInstance());
+      } catch (e) {
+        debugPrint('diary draft storage failed: $e');
+      } finally {
+        if (identical(_writes, write)) _writes = null;
+      }
+    }();
+    _writes = write;
+    return write;
   }
 }

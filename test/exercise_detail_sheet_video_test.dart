@@ -146,6 +146,10 @@ void main() {
       lessThan(tester.getTopLeft(find.text('Pelvic bridging')).dy),
     );
     expect(fake.calls.first, 'load assets/videos/pelvic_bridging.mp4');
+    expect(
+      find.widgetWithText(FilledButton, 'Start').hitTestable(),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the sheet shows no video when none exists', (tester) async {

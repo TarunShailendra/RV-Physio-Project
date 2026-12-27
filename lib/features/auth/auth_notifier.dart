@@ -44,6 +44,21 @@ class AuthNotifier extends ChangeNotifier {
   final List<VoidCallback> _onSessionEnded;
 
   StreamSubscription<AuthState>? _authSubscription;
+  int _session = 0;
+  String? _sessionUserId;
+
+  void _beginSession(String userId) {
+    final previous = _sessionUserId ?? currentUser?.id;
+    if (previous != null && previous != userId) _clearSession();
+    _sessionUserId = userId;
+  }
+
+  static String? get _mobileAuthRedirect =>
+      !kIsWeb &&
+          (defaultTargetPlatform == TargetPlatform.android ||
+              defaultTargetPlatform == TargetPlatform.iOS)
+      ? 'com.example.telerehab-app://login-callback'
+      : null;
 
   SupabaseClient get _supabase => Supabase.instance.client;
 
@@ -138,11 +153,13 @@ class AuthNotifier extends ChangeNotifier {
 
     final user = _supabase.auth.currentUser;
     if (user != null && currentUser == null) {
+      _beginSession(user.id);
+      final session = _session;
       final (restored, timedOut) = await _readUserFromProfile(
         user,
         timeout: profileReadTimeout,
       );
-      if (!_isSessionUser(user.id)) return;
+      if (session != _session || !_isSessionUser(user.id)) return;
       currentUser = restored;
       notifyListeners();
       if (timedOut && profileReadTimeout < _profileReadTimeout) {
@@ -214,7 +231,7 @@ class AuthNotifier extends ChangeNotifier {
     if (inFlight != null && _signedInDataLoadUserId == userId) return inFlight;
 
     late final Future<void> load;
-    load = _runSignedInLoaders().whenComplete(() {
+    load = _runSignedInLoaders(userId, _session).whenComplete(() {
       if (identical(_signedInDataLoad, load)) {
         _signedInDataLoad = null;
         _signedInDataLoadUserId = null;
@@ -225,8 +242,9 @@ class AuthNotifier extends ChangeNotifier {
     return load;
   }
 
-  Future<void> _runSignedInLoaders() async {
+  Future<void> _runSignedInLoaders(String userId, int session) async {
     for (final load in _onSignedIn) {
+      if (session != _session || !_isSessionUser(userId)) return;
       try {
         await load();
       } catch (e) {
@@ -252,6 +270,9 @@ class AuthNotifier extends ChangeNotifier {
         // A reset link signs the patient in with this event rather than
         // signedIn. It used to be ignored, so the link left them signed in
         // to Supabase but not to the app, and never asked for a new password.
+        final recoveryUser = state.session?.user;
+        if (recoveryUser == null || !_isSessionUser(recoveryUser.id)) break;
+        _beginSession(recoveryUser.id);
         isRecoveringPassword = true;
         notifyListeners();
         continue signedIn;
@@ -259,14 +280,18 @@ class AuthNotifier extends ChangeNotifier {
       case AuthChangeEvent.signedIn:
       case AuthChangeEvent.userUpdated:
         final user = state.session?.user;
-        if (user != null) {
+        if (user != null && _isSessionUser(user.id)) {
+          _beginSession(user.id);
+          final session = _session;
           // The loaders belong here and not only in login() and signup(), so
           // that a session which starts any other way still pulls the
           // patient's assessments and progress. Without them the route guard
           // never learns which questionnaires are done.
           unawaited(
             _refreshCurrentUser(user).then((_) {
-              if (_isSessionUser(user.id)) return _loadSignedInData(user.id);
+              if (session == _session && _isSessionUser(user.id)) {
+                return _loadSignedInData(user.id);
+              }
             }),
           );
         }
@@ -289,17 +314,19 @@ class AuthNotifier extends ChangeNotifier {
   }
 
   Future<void> _refreshCurrentUser(User user) async {
+    final session = _session;
     final refreshed = await _buildUserFromProfile(user);
     // The session can end while the profile is loading, and someone else can
     // sign in. Checking only that somebody was signed in let the previous
     // patient's profile replace the next one's.
-    if (!_isSessionUser(user.id)) return;
+    if (session != _session || !_isSessionUser(user.id)) return;
     currentUser = refreshed;
     notifyListeners();
   }
 
   /// Ends the session on this device and clears every trace of the patient.
   Future<void> signOut() async {
+    final session = _session;
     isLoading = true;
     notifyListeners();
 
@@ -311,14 +338,17 @@ class AuthNotifier extends ChangeNotifier {
       // their data on screen is the worse outcome.
       debugPrint('signOut failed, clearing local session anyway: $e');
     } finally {
-      _clearSession();
-      isLoading = false;
-      notifyListeners();
+      // GoTrue can emit signedOut before its network call returns. A later
+      // sign-in may already have replaced that session by then.
+      if (session == _session) _clearSession();
     }
   }
 
   void _clearSession() {
+    _session++;
+    _sessionUserId = null;
     currentUser = null;
+    isLoading = false;
     // A load still running belongs to the patient who just left. The next
     // one to sign in must start their own rather than join it.
     _signedInDataLoad = null;
@@ -345,14 +375,16 @@ class AuthNotifier extends ChangeNotifier {
         password: password,
       );
       final user = response.user;
-      if (user != null) {
+      if (user != null && _isSessionUser(user.id)) {
+        _beginSession(user.id);
+        final session = _session;
         pendingConfirmationEmail = null;
         final signedIn = await _buildUserFromProfile(
           user,
           fallbackEmail: email.trim(),
         );
         // Signed out, or replaced by another patient, while that was loading.
-        if (!_isSessionUser(user.id)) return;
+        if (session != _session || !_isSessionUser(user.id)) return;
         currentUser = signedIn;
 
         await _loadSignedInData(user.id);
@@ -393,6 +425,7 @@ class AuthNotifier extends ChangeNotifier {
       final response = await _supabase.auth.signUp(
         email: email.trim(),
         password: password,
+        emailRedirectTo: _mobileAuthRedirect,
         data: {
           'full_name': fullName.trim(),
           'phone': phone.trim(),
@@ -418,7 +451,9 @@ class AuthNotifier extends ChangeNotifier {
         return;
       }
 
-      if (user != null) {
+      if (user != null && _isSessionUser(user.id)) {
+        _beginSession(user.id);
+        final session = _session;
         await _supabase.from('profiles').upsert({
           'id': user.id,
           'full_name': fullName.trim(),
@@ -427,6 +462,7 @@ class AuthNotifier extends ChangeNotifier {
           'date_of_birth': _dateOnly(parsedDob),
         }, onConflict: 'id');
 
+        if (session != _session || !_isSessionUser(user.id)) return;
         currentUser = UserModel(
           id: user.id,
           name: fullName.trim(),
@@ -492,7 +528,9 @@ class AuthNotifier extends ChangeNotifier {
     try {
       profileRow = await _supabase
           .from('profiles')
-          .select('full_name, city, date_of_birth, phone, email')
+          .select(
+            'full_name, city, date_of_birth, phone, email, profile_completed_at',
+          )
           .eq('id', user.id)
           .maybeSingle()
           .timeout(timeout);
@@ -512,7 +550,23 @@ class AuthNotifier extends ChangeNotifier {
     // The read succeeded and there is no row yet: a signup that had to wait
     // for email confirmation never got to write one. Seed it from the auth
     // metadata captured at signup.
-    profileRow ??= await _createProfileFromMetadata(user);
+    profileRow ??= _isSessionUser(user.id)
+        ? await _createProfileFromMetadata(user)
+        : null;
+    // Signup can leave an existing empty row until setup is saved. Use
+    // metadata for missing prefill fields, without writing over stored edits.
+    if ((profileRow?['city']?.toString().trim().isEmpty ?? true) &&
+        profileRow?['profile_completed_at'] == null) {
+      final metadata = _metadataRow(user);
+      if (metadata != null) {
+        profileRow = {...?profileRow};
+        for (final field in ['full_name', 'phone', 'date_of_birth', 'email']) {
+          if (profileRow[field]?.toString().trim().isNotEmpty != true) {
+            profileRow[field] = metadata[field];
+          }
+        }
+      }
+    }
 
     final model = _userFromRow(
       user,
@@ -630,7 +684,9 @@ class AuthNotifier extends ChangeNotifier {
     final row = _metadataRow(user);
     if (row == null) return null;
     try {
-      await _supabase.from('profiles').upsert(row, onConflict: 'id');
+      await _supabase
+          .from('profiles')
+          .upsert(row, onConflict: 'id', ignoreDuplicates: true);
       return row;
     } catch (e) {
       debugPrint('could not seed profile from signup metadata: $e');
@@ -684,7 +740,10 @@ class AuthNotifier extends ChangeNotifier {
   Future<bool> requestPasswordReset(String email) async {
     failure = AuthFailure.none;
     try {
-      await _supabase.auth.resetPasswordForEmail(email.trim());
+      await _supabase.auth.resetPasswordForEmail(
+        email.trim(),
+        redirectTo: _mobileAuthRedirect,
+      );
       return true;
     } catch (e) {
       errorMessage = e.toString();

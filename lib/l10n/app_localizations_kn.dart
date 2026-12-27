@@ -9,6 +9,27 @@ class AppLocalizationsKn extends AppLocalizations {
   AppLocalizationsKn([String locale = 'kn']) : super(locale);
 
   @override
+  String get showPassword => 'ಪಾಸ್‌ವರ್ಡ್ ತೋರಿಸಿ';
+
+  @override
+  String get hidePassword => 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆಮಾಡಿ';
+
+  @override
+  String get navHome => 'ಮುಖಪುಟ';
+
+  @override
+  String get navTests => 'ಪರೀಕ್ಷೆ';
+
+  @override
+  String get navLearn => 'ಕಲಿಕೆ';
+
+  @override
+  String get reassessmentTitle => 'ಮರುಮೌಲ್ಯಮಾಪನ';
+
+  @override
+  String get reassessmentUnavailable => 'ಮರುಮೌಲ್ಯಮಾಪನ ಸದ್ಯಕ್ಕೆ ಲಭ್ಯವಿಲ್ಲ.';
+
+  @override
   String get appTitle => 'ಟೆಲಿರಿಹ್ಯಾಬ್ ಅಪ್ಲಿಕೇಶನ್';
 
   @override
@@ -104,7 +125,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get logBladderDiary => 'ಮೂತ್ರಕೋಶ ಡೈರಿ ದಾಖಲಿಸಿ';
 
   @override
-  String get startExercise => 'ಇಂದಿನ ವ್ಯಾಯಾಮ ಪ್ರಾರಂಭಿಸಿ';
+  String get startExercise => 'ವ್ಯಾಯಾಮ ಮುಂದುವರಿಸಿ';
 
   @override
   String get weeklyAdherence => 'ಸಾಪ್ತಾಹಿಕ ಅನುಸರಣೆ';
@@ -261,6 +282,12 @@ class AppLocalizationsKn extends AppLocalizations {
   @override
   String get whenToSeeDoctorDetail =>
       'ಅಸಂಯಮವು ನಿಮ್ಮ ಜೀವನದ ಗುಣಮಟ್ಟದ ಮೇಲೆ ಪರಿಣಾಮ ಬೀರಿದರೆ, ನಿಮಗೆ ನೋವು ಅಥವಾ ಮೂತ್ರದಲ್ಲಿ ರಕ್ತ ಕಂಡುಬಂದರೆ, ರೋಗಲಕ್ಷಣಗಳು ಉಲ್ಬಣಗೊಂಡರೆ, ಅಥವಾ ಕಾರಣದ ಬಗ್ಗೆ ನಿಮಗೆ ಖಚಿತವಿಲ್ಲದಿದ್ದರೆ ಆರೋಗ್ಯ ವೃತ್ತಿಪರರನ್ನು ಸಂಪರ್ಕಿಸಿ. ಆರಂಭಿಕ ಮೌಲ್ಯಮಾಪನವು ಉತ್ತಮ ಫಲಿತಾಂಶಗಳಿಗೆ ಕಾರಣವಾಗುತ್ತದೆ.';
+
+  @override
+  String get chooseExerciseWeek => 'ವಾರವನ್ನು ಆಯ್ಕೆಮಾಡಿ';
+
+  @override
+  String get exerciseCompleted => 'ಪೂರ್ಣಗೊಂಡಿದೆ';
 
   @override
   String weekNumber(Object week) {
@@ -682,8 +709,14 @@ class AppLocalizationsKn extends AppLocalizations {
       'ನಿಮ್ಮ ಮಾಹಿತಿ ಫಲಕವನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ನಿಮ್ಮ ಸಂಪರ್ಕವನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
 
   @override
+  String get todayExerciseSession => 'ಇಂದಿನ ವ್ಯಾಯಾಮ ಅವಧಿ';
+
+  @override
   String get dashboardNoData =>
-      'ನೀವು ವ್ಯಾಯಾಮಗಳನ್ನು ಪ್ರಾರಂಭಿಸಿದ ನಂತರ ನಿಮ್ಮ ಪ್ರಗತಿ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.';
+      'ಒಂದು ವ್ಯಾಯಾಮವನ್ನು ಪೂರ್ಣಗೊಳಿಸಿದ ನಂತರ ನಿಮ್ಮ ವಾರದ ಪ್ರಗತಿ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.';
+
+  @override
+  String get diaryEntryDone => 'ಆಯಿತು';
 
   @override
   String get assessmentSaveFailed =>
@@ -838,6 +871,15 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get assessmentBack => 'ಹಿಂದಿನ ಪ್ರಶ್ನೆ';
+
+  @override
+  String get selectedAnswer => 'ಆಯ್ದ ಉತ್ತರ';
+
+  @override
+  String get sliderAnswerHint => 'ಉತ್ತರಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ ಅಥವಾ ಎಳೆಯಿರಿ';
+
+  @override
+  String get selectAllThatApply => 'ಅನ್ವಯಿಸುವ ಎಲ್ಲವನ್ನೂ ಆಯ್ಕೆಮಾಡಿ';
 
   @override
   String get assessmentResult => 'ಫಲಿತಾಂಶ';
@@ -1113,6 +1155,18 @@ class AppLocalizationsKn extends AppLocalizations {
   String get languageKannada => 'ಕನ್ನಡ';
 
   @override
+  String get appearance => 'ಗೋಚರತೆ';
+
+  @override
+  String get themeFollowDevice => 'ಸಾಧನದ ಸೆಟ್ಟಿಂಗ್ ಅನುಸರಿಸಿ';
+
+  @override
+  String get themeLight => 'ತಿಳಿ';
+
+  @override
+  String get themeDark => 'ಗಾಢ';
+
+  @override
   String get languageSystem => 'ಸಾಧನದ ಭಾಷೆ ಬಳಸಿ';
 
   @override
@@ -1195,6 +1249,11 @@ class AppLocalizationsKn extends AppLocalizations {
   @override
   String daysOfTotal(int done, int total) {
     return '$done/$total ದಿನಗಳು';
+  }
+
+  @override
+  String exerciseRepProgress(int current, int total) {
+    return 'ಪುನರಾವರ್ತನೆ $current / $total';
   }
 
   @override

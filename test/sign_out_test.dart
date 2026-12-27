@@ -78,8 +78,10 @@ void main() {
       );
 
     // The diary now lives on the device rather than in a notifier.
-    await DiaryDraftStore.save({'data': [], 'markers': []});
-    expect(await DiaryDraftStore.load(), isNotNull);
+    final diary = DiaryDraftStore('u1');
+    await diary.save({'data': [], 'markers': []});
+    expect(await diary.load(), isNotNull);
+    expect(await DiaryDraftStore('u2').load(), isNull);
 
     final iciq = IciqNotifier()..setLeakFrequency(4);
     final ipaq = IpaqNotifier()..updateWalking(days: 5, hours: 0, mins: 40);
@@ -137,10 +139,39 @@ void main() {
     expect(ipaq.model.walkDays, 0, reason: 'IPAQ answers must be cleared');
     expect(iqol.model.items.first, 0, reason: 'IQOL answers must be cleared');
     expect(
-      await DiaryDraftStore.load(),
+      await DiaryDraftStore('u1').load(),
       isNull,
       reason: 'the diary kept on the device must be cleared too',
     );
+  });
+
+  test('an old diary cannot write back after session cleanup', () async {
+    SharedPreferences.setMockInitialValues({
+      'bladder_diary_draft': '{"data":[]}',
+    });
+    final old = DiaryDraftStore('u1');
+    expect(await old.load(), isNull, reason: 'the legacy draft has no owner');
+
+    final queuedWrite = old.save({
+      'data': ['old'],
+    });
+    final clear = DiaryDraftStore.clear();
+    final newDraft = DiaryDraftStore('u2');
+    await Future.wait([
+      queuedWrite,
+      clear,
+      old.save({
+        'data': ['stale'],
+      }),
+    ]);
+    await newDraft.save({
+      'data': ['current'],
+    });
+
+    expect(await DiaryDraftStore('u1').load(), isNull);
+    expect(await newDraft.load(), {
+      'data': ['current'],
+    });
   });
 
   test('signOut notifies listeners so guarded screens rebuild', () async {

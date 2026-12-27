@@ -1,5 +1,12 @@
 {
   "@@locale": "en",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "navHome": "Home",
+  "navTests": "Tests",
+  "navLearn": "Learn",
+  "reassessmentTitle": "Reassessment",
+  "reassessmentUnavailable": "Reassessment is currently unavailable.",
   "appTitle": "Telerehab App",
   "welcomeBack": "Welcome back",
   "signInToContinue": "Sign in to continue",
@@ -30,7 +37,7 @@
   "adherence": "Adherence",
   "exercises": "exercises",
   "logBladderDiary": "Log Bladder Diary",
-  "startExercise": "Start Today's Exercise",
+  "startExercise": "Continue exercise",
   "weeklyAdherence": "Weekly Adherence",
   "weekXofY": "Week {currentWeek} of {totalWeeks} — Keep going!",
   "week": "W{week}",
@@ -79,6 +86,8 @@
   "howPfmtWorksDetail": "Pelvic Floor Muscle Training (PFMT) strengthens the pelvic floor muscles through repeated contractions. Regular exercise improves muscle tone, endurance, and coordination. Over time, this can reduce or eliminate leakage episodes.",
   "lifestyleChangesDetail": "Simple lifestyle adjustments can significantly improve bladder control: maintain a healthy weight, avoid bladder irritants (caffeine, spicy foods), drink adequate but not excessive fluids, and practice good bathroom habits.",
   "whenToSeeDoctorDetail": "Consult a healthcare professional if incontinence affects your quality of life, you have pain or blood in urine, symptoms worsen, or you're unsure about the cause. Early assessment often leads to better outcomes.",
+  "chooseExerciseWeek": "Select week",
+  "exerciseCompleted": "Completed",
   "weekNumber": "Week {week}",
   "weekProgress": "Week {currentWeek} of {totalWeeks}",
   "weekDifficulty": "Week {weekNumber} — {difficulty}",
@@ -207,7 +216,9 @@
   "somethingWentWrong": "Something went wrong. Please try again.",
   "dateOfBirthInFuture": "Date of birth cannot be in the future",
   "dashboardLoadFailed": "Could not load your dashboard. Please check your connection and try again.",
-  "dashboardNoData": "Your progress will appear here once you start the exercises.",
+  "todayExerciseSession": "Today’s exercise session",
+  "dashboardNoData": "Finish an exercise to see your weekly progress here.",
+  "diaryEntryDone": "Done",
   "assessmentSaveFailed": "Your answers could not be saved. Please check your connection and try again.",
   "assessmentSaveSignedOut": "Your session has ended. Sign in again to save your answers.",
   "diarySaveSignedOut": "Your session has ended. Sign in again to save your diary.",
@@ -258,6 +269,9 @@
   "weekLabel": "Week",
   "assessmentNext": "Next",
   "assessmentBack": "Back",
+  "selectedAnswer": "Selected answer",
+  "sliderAnswerHint": "Tap or drag to answer",
+  "selectAllThatApply": "Select all that apply",
   "assessmentResult": "Result",
   "assessmentStep": "Question {step} of {total}",
   "dateOfBirth": "Date of birth",
@@ -345,6 +359,10 @@
   "language": "Language",
   "languageEnglish": "English",
   "languageKannada": "Kannada",
+  "appearance": "Appearance",
+  "themeFollowDevice": "Follow device",
+  "themeLight": "Light",
+  "themeDark": "Dark",
   "languageSystem": "Use device language",
   "dayNumber": "Day {day}",
   "@dayNumber": {
@@ -479,6 +497,13 @@
       "total": {
         "type": "int"
       }
+    }
+  },
+  "exerciseRepProgress": "Rep {current} / {total}",
+  "@exerciseRepProgress": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" }
     }
   },
   "setOfTotal": "Set {current} / {total}",

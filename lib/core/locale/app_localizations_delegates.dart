@@ -104,6 +104,10 @@ class KannadaDigitLocalizations extends AppLocalizationsKn {
       toKannadaDigits(super.daysOfTotal(done, total));
 
   @override
+  String exerciseRepProgress(int current, int total) =>
+      toKannadaDigits(super.exerciseRepProgress(current, total));
+
+  @override
   String setOfTotal(int current, int total) =>
       toKannadaDigits(super.setOfTotal(current, total));
 

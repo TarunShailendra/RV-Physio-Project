@@ -4,8 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/locale/digits.dart';
-import '../../../core/theme/glass_theme.dart';
-import '../../../core/widgets/app_bottom_navigation.dart';
+import '../../../core/theme/patient_colors.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../assessment/notifiers/assessment_summary_notifier.dart';
 import '../dashboard_notifier.dart';
@@ -78,380 +77,401 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     final notifier = context.watch<DashboardNotifier>();
     final data = notifier.data;
     final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
+      backgroundColor: palette.page,
       appBar: AppBar(
         title: Text(l10n.dashboard),
-        backgroundColor: const Color(0xFF00897B),
-        foregroundColor: Colors.white,
+        backgroundColor: palette.page,
+        foregroundColor: palette.ink,
+        surfaceTintColor: palette.page,
+        elevation: 0,
+        centerTitle: false,
+        titleTextStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
+          color: palette.ink,
+          fontSize: 23,
+          fontWeight: FontWeight.w700,
+        ),
       ),
-      bottomNavigationBar: const AppBottomNavigation(),
-      // Only a load that actually failed is reported as one. isLoading starts
-      // false, so keying the message on missing data alone flashed it for a
-      // frame on every first visit.
-      body: data == null && notifier.loadFailed && !notifier.isLoading
+      body: data == null
           ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(l10n.dashboardLoadFailed, textAlign: TextAlign.center),
-                    const SizedBox(height: 12),
-                    FilledButton(onPressed: _retry, child: Text(l10n.retry)),
-                  ],
-                ),
-              ),
+              child: notifier.loadFailed && !notifier.isLoading
+                  ? _DashboardLoadError(onRetry: _retry)
+                  : CircularProgressIndicator(color: palette.teal),
             )
-          : data == null
-          ? const Center(child: CircularProgressIndicator())
-          : GlassBackground(
-              child: SafeArea(
-                child: ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    _GreetingCard(data: data, l10n: l10n),
-                    const SizedBox(height: 16),
-                    Row(
+          : SafeArea(
+              top: false,
+              bottom: false,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final inset = ((constraints.maxWidth - 680) / 2)
+                      .clamp(16.0, double.infinity)
+                      .toDouble();
+                  return SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(inset, 12, inset, 28),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(
-                          child: _StatCard(
-                            label: l10n.thisWeek,
-                            // Both numbers count days, not exercises.
-                            value: l10n.daysOfTotal(
-                              data.exercisesCompletedThisWeek,
-                              data.exercisesTargetThisWeek,
-                            ),
-                            icon: Icons.fitness_center,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _StatCard(
-                            label: l10n.adherence,
-                            value: localDigits(
-                              context,
-                              '${data.adherencePercentage.toStringAsFixed(0)}%',
-                            ),
-                            icon: Icons.trending_up,
-                          ),
-                        ),
+                        _TodayExerciseCard(data: data),
+                        const SizedBox(height: 16),
+                        _WeeklyProgress(data: data, l10n: l10n),
+                        const SizedBox(height: 16),
+                        const _DiaryLink(),
+                        if (data.iciqScorePre > 0 &&
+                            data.iciqScorePost > 0) ...[
+                          const SizedBox(height: 16),
+                          _IciqComparison(data: data, l10n: l10n),
+                        ],
                       ],
                     ),
-                    const SizedBox(height: 16),
-                    _WeeklyAdherenceChart(data: data, l10n: l10n),
-                    // Both scores, or there is nothing to compare. The post
-                    // score is only set by a reassessment, which does not exist
-                    // yet, so this card used to read "pre -> 0" with a
-                    // downward arrow implying improvement.
-                    if (data.iciqScorePre > 0 && data.iciqScorePost > 0) ...[
-                      const SizedBox(height: 16),
-                      _IciqComparison(data: data, l10n: l10n),
-                    ],
-                    const SizedBox(height: 24),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.4),
-                              ),
-                            ),
-                            child: OutlinedButton(
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 14,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                              onPressed: () => context.go('/bladder-diary'),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(Icons.edit_note, size: 20),
-                                  const SizedBox(width: 8),
-                                  Flexible(
-                                    child: Text(
-                                      l10n.logBladderDiary,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(14),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(
-                                    0xFF00897B,
-                                  ).withValues(alpha: 0.5),
-                                  blurRadius: 12,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
-                            ),
-                            child: FilledButton(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: const Color(0xFF00897B),
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 14,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                              onPressed: () => context.go('/exercise'),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(Icons.play_arrow, size: 20),
-                                  const SizedBox(width: 8),
-                                  Text(l10n.startExercise),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
             ),
     );
   }
 }
 
-class _GreetingCard extends StatelessWidget {
-  const _GreetingCard({required this.data, required this.l10n});
+class _DashboardLoadError extends StatelessWidget {
+  const _DashboardLoadError({required this.onRetry});
 
-  final DashboardModel data;
-  final AppLocalizations l10n;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
-    return GlassCard(
-      opacity: 0.12,
-      borderRadius: 20,
-      padding: const EdgeInsets.all(20),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              l10n.weekXofY(data.currentWeek, data.totalWeeks),
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
+    final palette = PatientPalette.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 340),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.cloud_off_outlined, size: 32, color: palette.teal),
+              const SizedBox(height: 16),
+              Text(l10n.dashboardLoadFailed, textAlign: TextAlign.center),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: onRetry,
+                style: FilledButton.styleFrom(
+                  backgroundColor: palette.accent,
+                  foregroundColor: palette.onAccent,
+                ),
+                child: Text(l10n.retry),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TodayExerciseCard extends StatelessWidget {
+  const _TodayExerciseCard({required this.data});
+
+  final DashboardModel data;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final week = l10n.weekProgress(data.currentWeek, data.totalWeeks);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: PatientColors.forest,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                l10n.todayExerciseSession,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 30,
+                  fontWeight: FontWeight.w700,
+                  height: 1.15,
+                ),
               ),
             ),
-          ),
-          const Icon(Icons.spa, color: Colors.white70, size: 28),
-        ],
-      ),
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.label,
-    required this.value,
-    required this.icon,
-  });
-
-  final String label;
-  final String value;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return GlassCard(
-      opacity: 0.12,
-      borderRadius: 20,
-      padding: const EdgeInsets.all(18),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(12),
+            const SizedBox(height: 8),
+            Text(
+              week,
+              style: const TextStyle(color: Colors.white, fontSize: 15),
             ),
-            child: Icon(icon, color: Colors.white, size: 22),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelMedium?.copyWith(color: Colors.white70),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: () => context.go('/exercise'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  value,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  overflow: TextOverflow.ellipsis,
+                backgroundColor: PatientColors.mint,
+                foregroundColor: PatientColors.forest,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
                 ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _WeeklyAdherenceChart extends StatelessWidget {
-  const _WeeklyAdherenceChart({required this.data, required this.l10n});
-
-  final DashboardModel data;
-  final AppLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context) {
-    return GlassCard(
-      opacity: 0.12,
-      borderRadius: 20,
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.weeklyAdherence,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 20),
-          SizedBox(
-            height: 220,
-            child: BarChart(
-              BarChartData(
-                minY: 0,
-                maxY: 100,
-                gridData: FlGridData(
-                  drawVerticalLine: false,
-                  horizontalInterval: 25,
-                  getDrawingHorizontalLine: (value) => FlLine(
-                    color: Colors.white.withValues(alpha: 0.1),
-                    strokeWidth: 1,
-                  ),
-                ),
-                borderData: FlBorderData(show: false),
-                // fl_chart's own tooltip, with its digits in the locale's.
-                barTouchData: BarTouchData(
-                  touchTooltipData: BarTouchTooltipData(
-                    getTooltipItem: (group, groupIndex, rod, rodIndex) {
-                      final item = defaultBarTooltipItem(
-                        group,
-                        groupIndex,
-                        rod,
-                        rodIndex,
-                      );
-                      if (item == null) return null;
-                      return BarTooltipItem(
-                        localDigits(context, item.text),
-                        item.textStyle,
-                        textAlign: item.textAlign,
-                        textDirection: item.textDirection,
-                        children: item.children,
-                      );
-                    },
-                  ),
-                ),
-                titlesData: FlTitlesData(
-                  topTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  rightTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  leftTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 40,
-                      interval: 25,
-                      getTitlesWidget: (value, meta) {
-                        return Text(
-                          localDigits(context, '${value.toInt()}%'),
-                          style: const TextStyle(
-                            color: Colors.white54,
-                            fontSize: 11,
-                          ),
-                        );
-                      },
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.play_arrow_rounded, size: 23),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      l10n.startExercise,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      getTitlesWidget: (value, meta) {
-                        final week = value.toInt() + 1;
-                        if (week < 1 || week > data.weeklyAdherence.length) {
-                          return const SizedBox.shrink();
-                        }
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Text(
-                            l10n.week(week),
-                            style: const TextStyle(
-                              color: Colors.white54,
-                              fontSize: 11,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-                barGroups: [
-                  for (
-                    var index = 0;
-                    index < data.weeklyAdherence.length;
-                    index++
-                  )
-                    BarChartGroupData(
-                      x: index,
-                      barRods: [
-                        BarChartRodData(
-                          toY: data.weeklyAdherence[index],
-                          width: 18,
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(4),
-                          ),
-                          color: data.weeklyAdherence[index] > 0
-                              ? const Color(0xFF4DB6AC)
-                              : Colors.white.withValues(alpha: 0.15),
-                        ),
-                      ],
-                    ),
                 ],
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _WeeklyProgressStat extends StatelessWidget {
+  const _WeeklyProgressStat({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: TextStyle(color: palette.muted, fontSize: 13)),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: TextStyle(
+            color: palette.ink,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
           ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DiaryLink extends StatelessWidget {
+  const _DiaryLink();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    return Material(
+      color: palette.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: palette.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        minTileHeight: 68,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        leading: CircleAvatar(
+          backgroundColor: palette.tint,
+          foregroundColor: palette.accent,
+          child: Icon(Icons.edit_note_rounded),
+        ),
+        title: Text(
+          l10n.logBladderDiary,
+          style: TextStyle(color: palette.ink, fontWeight: FontWeight.w600),
+        ),
+        trailing: Icon(Icons.chevron_right_rounded, color: palette.accent),
+        onTap: () => context.go('/bladder-diary'),
+      ),
+    );
+  }
+}
+
+class _WeeklyProgress extends StatelessWidget {
+  const _WeeklyProgress({required this.data, required this.l10n});
+
+  final DashboardModel data;
+  final AppLocalizations l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
+    final hasActivity = data.hasExerciseActivity;
+    final days = l10n.daysOfTotal(
+      data.exercisesCompletedThisWeek,
+      data.exercisesTargetThisWeek,
+    );
+    final adherence = localDigits(
+      context,
+      '${data.adherencePercentage.toStringAsFixed(0)}%',
+    );
+    final axisStyle = TextStyle(color: palette.muted, fontSize: 11);
+    final textScaler = MediaQuery.textScalerOf(context);
+    final axisWidth = TextPainter(
+      text: TextSpan(text: localDigits(context, '100%'), style: axisStyle),
+      textDirection: Directionality.of(context),
+      textScaler: textScaler,
+    )..layout();
+    final percentLabelSpace = axisWidth.width + 8;
+    axisWidth.dispose();
+
+    return _DashboardPanel(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              l10n.weeklyAdherence,
+              style: TextStyle(
+                color: palette.ink,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (!hasActivity)
+            Text(l10n.dashboardNoData, style: TextStyle(color: palette.muted))
+          else ...[
+            Wrap(
+              spacing: 20,
+              runSpacing: 12,
+              children: [
+                _WeeklyProgressStat(label: l10n.thisWeek, value: days),
+                _WeeklyProgressStat(label: l10n.adherence, value: adherence),
+              ],
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 184,
+              child: BarChart(
+                BarChartData(
+                  minY: 0,
+                  maxY: 100,
+                  gridData: FlGridData(
+                    drawVerticalLine: false,
+                    horizontalInterval: 25,
+                    getDrawingHorizontalLine: (value) =>
+                        FlLine(color: palette.border, strokeWidth: 1),
+                  ),
+                  borderData: FlBorderData(show: false),
+                  // fl_chart's own tooltip, with its digits in the locale's.
+                  barTouchData: BarTouchData(
+                    touchTooltipData: BarTouchTooltipData(
+                      getTooltipColor: (_) => PatientColors.forest,
+                      getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                        final item = defaultBarTooltipItem(
+                          group,
+                          groupIndex,
+                          rod,
+                          rodIndex,
+                        );
+                        if (item == null) return null;
+                        return BarTooltipItem(
+                          localDigits(context, item.text),
+                          item.textStyle,
+                          textAlign: item.textAlign,
+                          textDirection: item.textDirection,
+                          children: item.children,
+                        );
+                      },
+                    ),
+                  ),
+                  titlesData: FlTitlesData(
+                    topTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    rightTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    leftTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: percentLabelSpace,
+                        interval: 25,
+                        getTitlesWidget: (value, meta) {
+                          return Text(
+                            localDigits(context, '${value.toInt()}%'),
+                            style: axisStyle,
+                            softWrap: false,
+                          );
+                        },
+                      ),
+                    ),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: textScaler.scale(14) + 9,
+                        getTitlesWidget: (value, meta) {
+                          final week = value.toInt() + 1;
+                          if (week < 1 || week > data.weeklyAdherence.length) {
+                            return const SizedBox.shrink();
+                          }
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(
+                              l10n.week(week),
+                              style: axisStyle,
+                              softWrap: false,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  barGroups: [
+                    for (
+                      var index = 0;
+                      index < data.weeklyAdherence.length;
+                      index++
+                    )
+                      BarChartGroupData(
+                        x: index,
+                        barRods: [
+                          BarChartRodData(
+                            toY: data.weeklyAdherence[index],
+                            width: 13,
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(4),
+                            ),
+                            color: index + 1 == data.currentWeek
+                                ? palette.teal
+                                : const Color(0xFF8FBEA6),
+                            backDrawRodData: BackgroundBarChartRodData(
+                              show: true,
+                              toY: 100,
+                              color: palette.page,
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -466,9 +486,8 @@ class _IciqComparison extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlassCard(
-      opacity: 0.12,
-      borderRadius: 20,
+    final palette = PatientPalette.of(context);
+    return _DashboardPanel(
       padding: const EdgeInsets.all(16),
       child: Row(
         children: [
@@ -477,7 +496,7 @@ class _IciqComparison extends StatelessWidget {
               l10n.iciqComparison(data.iciqScorePre, data.iciqScorePost),
               style: Theme.of(
                 context,
-              ).textTheme.titleMedium?.copyWith(color: Colors.white),
+              ).textTheme.titleMedium?.copyWith(color: palette.ink),
             ),
           ),
           Icon(
@@ -487,11 +506,32 @@ class _IciqComparison extends StatelessWidget {
                 ? Icons.arrow_downward
                 : Icons.arrow_upward,
             color: data.iciqScorePost < data.iciqScorePre
-                ? const Color(0xFF80CBC4)
-                : Colors.orangeAccent,
+                ? palette.teal
+                : palette.warning,
           ),
         ],
       ),
+    );
+  }
+}
+
+class _DashboardPanel extends StatelessWidget {
+  const _DashboardPanel({required this.padding, required this.child});
+
+  final EdgeInsetsGeometry padding;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: palette.surface,
+        border: Border.all(color: palette.border),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: child,
     );
   }
 }

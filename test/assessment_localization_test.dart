@@ -106,7 +106,9 @@ void main() {
 
   testWidgets('the I-QOL item score is in Kannada', (tester) async {
     await pumpInKannada(tester, const IqolScreen());
-    await tester.tap(find.byType(Slider));
+    await tester.tap(
+      find.widgetWithText(RadioListTile<int>, kn.iqolModerately),
+    );
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Score'), findsNothing);
@@ -120,11 +122,14 @@ void main() {
     await tester.tap(find.text(kn.bed));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text(kn.diaryEntryDone));
+    await tester.pumpAndSettle();
+
     expect(find.text('BED'), findsNothing);
     expect(
       find.text(kn.bed),
-      findsNWidgets(2),
-      reason: 'the chip and the summary line both say it',
+      findsOneWidget,
+      reason: 'the time slot shows the chosen marker',
     );
   });
 }

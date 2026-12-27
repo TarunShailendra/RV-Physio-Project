@@ -83,11 +83,28 @@ create table public.ipaq_results (
   vigorous_met numeric generated always as (((8.0 * (((vigorous_hours * 60) + vigorous_mins))::numeric) * (vigorous_days)::numeric)) stored,
   total_met numeric generated always as (((((3.3 * (((walk_hours * 60) + walk_mins))::numeric) * (walk_days)::numeric) + ((4.0 * (((moderate_hours * 60) + moderate_mins))::numeric) * (moderate_days)::numeric)) + ((8.0 * (((vigorous_hours * 60) + vigorous_mins))::numeric) * (vigorous_days)::numeric))) stored,
   activity_level text generated always as (
-CASE
-    WHEN (((8.0 * (((vigorous_hours * 60) + vigorous_mins))::numeric) * (vigorous_days)::numeric) >= (1500)::numeric) THEN 'high'::text
-    WHEN (((((3.3 * (((walk_hours * 60) + walk_mins))::numeric) * (walk_days)::numeric) + ((4.0 * (((moderate_hours * 60) + moderate_mins))::numeric) * (moderate_days)::numeric)) + ((8.0 * (((vigorous_hours * 60) + vigorous_mins))::numeric) * (vigorous_days)::numeric)) >= (600)::numeric) THEN 'moderate'::text
-    ELSE 'low'::text
-END) stored,
+  case
+    when coalesce(vigorous_days, 0) >= 3 and (
+        33 * (coalesce(walk_hours, 0)::numeric * 60 + coalesce(walk_mins, 0)) * coalesce(walk_days, 0) +
+        40 * (coalesce(moderate_hours, 0)::numeric * 60 + coalesce(moderate_mins, 0)) * coalesce(moderate_days, 0) +
+        80 * (coalesce(vigorous_hours, 0)::numeric * 60 + coalesce(vigorous_mins, 0)) * coalesce(vigorous_days, 0)
+    ) >= 15000 then 'high'
+    when (coalesce(walk_days, 0) + coalesce(moderate_days, 0) + coalesce(vigorous_days, 0)) >= 7 and (
+        33 * (coalesce(walk_hours, 0)::numeric * 60 + coalesce(walk_mins, 0)) * coalesce(walk_days, 0) +
+        40 * (coalesce(moderate_hours, 0)::numeric * 60 + coalesce(moderate_mins, 0)) * coalesce(moderate_days, 0) +
+        80 * (coalesce(vigorous_hours, 0)::numeric * 60 + coalesce(vigorous_mins, 0)) * coalesce(vigorous_days, 0)
+    ) >= 30000 then 'high'
+    when coalesce(vigorous_days, 0) >= 3 and (coalesce(vigorous_hours, 0)::numeric * 60 + coalesce(vigorous_mins, 0)) >= 20 then 'moderate'
+    when coalesce(moderate_days, 0) >= 5 and (coalesce(moderate_hours, 0)::numeric * 60 + coalesce(moderate_mins, 0)) >= 30 then 'moderate'
+    when coalesce(walk_days, 0) >= 5 and (coalesce(walk_hours, 0)::numeric * 60 + coalesce(walk_mins, 0)) >= 30 then 'moderate'
+    when (coalesce(walk_days, 0) + coalesce(moderate_days, 0) + coalesce(vigorous_days, 0)) >= 5 and (
+        33 * (coalesce(walk_hours, 0)::numeric * 60 + coalesce(walk_mins, 0)) * coalesce(walk_days, 0) +
+        40 * (coalesce(moderate_hours, 0)::numeric * 60 + coalesce(moderate_mins, 0)) * coalesce(moderate_days, 0) +
+        80 * (coalesce(vigorous_hours, 0)::numeric * 60 + coalesce(vigorous_mins, 0)) * coalesce(vigorous_days, 0)
+    ) >= 6000 then 'moderate'
+    else 'low'
+  end
+  ) stored,
   submitted_at timestamp with time zone default now(),
   user_id uuid not null,
   created_at timestamp with time zone default now() not null,
@@ -164,6 +181,7 @@ create table public.exercise_logs (
   created_at timestamp with time zone default now() not null,
   updated_at timestamp with time zone default now() not null,
   exercise_key text,
+  prescription_key text not null default '',
   user_id uuid not null,
   week_number integer,
   day_number integer,
@@ -173,7 +191,7 @@ create table public.exercise_logs (
   exercise_name text not null,
   reps integer,
   constraint exercise_logs_pkey PRIMARY KEY (id),
-  constraint exercise_logs_unique_session UNIQUE (user_id, week_number, day_number, session_number),
+  constraint exercise_logs_unique_prescription UNIQUE (user_id, week_number, day_number, session_number, prescription_key),
   constraint exercise_logs_day_number_check CHECK (((day_number >= 1) AND (day_number <= 7))),
   constraint exercise_logs_session_number_check CHECK (((session_number >= 1) AND (session_number <= 30))),
   constraint exercise_logs_week_number_check CHECK (((week_number >= 1) AND (week_number <= 8))),

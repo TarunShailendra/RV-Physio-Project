@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/app_bottom_navigation.dart';
+import '../../../core/theme/patient_colors.dart';
+import '../../../core/widgets/patient_feedback.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../assessment/notifiers/assessment_summary_notifier.dart';
 import '../content/exercise_content.dart';
@@ -22,34 +21,34 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   @override
   void initState() {
     super.initState();
-    // The patient's protocol is adopted app-wide (see adoptPatientProtocol in
-    // main.dart), so this screen no longer does it. It used to be the only
-    // place that did, which left the severe fallback in place after a failed
-    // load was retried anywhere else.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      try {
-        // A load that failed at sign-in — an offline launch — is not retried
-        // by anything else. Until it works this screen has no plan to show.
+      if (mounted) {
         context.read<AssessmentSummaryNotifier>().retryLoadIfFailed();
-        final exercise = context.read<ExerciseNotifier>();
-        // Only place the patient if no week is open. This ran unconditionally,
-        // so navigating to the dashboard and back always jumped to the highest
-        // unlocked week and discarded their position.
-        if (exercise.currentPlan != null) return;
-        exercise.loadWeek(exercise.highestUnlockedWeek);
-      } catch (e) {
-        debugPrint('Exercise init error: $e');
       }
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     final notifier = context.watch<ExerciseNotifier>();
     final summary = context.watch<AssessmentSummaryNotifier>();
     final plan = notifier.currentPlan;
     final l10n = AppLocalizations.of(context)!;
+    final ready =
+        summary.hasExercisePrescription &&
+        summary.protocol.id == notifier.protocol.id;
+    if (ready && plan == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted ||
+            notifier.currentPlan != null ||
+            !summary.hasExercisePrescription ||
+            summary.protocol.id != notifier.protocol.id) {
+          return;
+        }
+        notifier.loadWeek(notifier.highestUnlockedWeek);
+      });
+    }
 
     // Until the questionnaires have been read back the plan on offer is the
     // severe fallback, not this patient's. Showing it let them work through
@@ -62,21 +61,25 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
         onRetry: () =>
             context.read<AssessmentSummaryNotifier>().retryLoadIfFailed(),
       );
-    } else if (plan == null) {
-      body = const Center(child: CircularProgressIndicator());
+    } else if (!ready || plan == null) {
+      body = Center(child: CircularProgressIndicator(color: palette.teal));
     } else {
       body = _ExerciseContent(notifier: notifier, plan: plan);
     }
 
     return Scaffold(
+      backgroundColor: palette.page,
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go('/dashboard'),
-        ),
         title: Text(l10n.exercise),
-        backgroundColor: AppTheme.primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: palette.page,
+        foregroundColor: palette.ink,
+        surfaceTintColor: palette.page,
+        centerTitle: false,
+        titleTextStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
+          color: palette.ink,
+          fontSize: 23,
+          fontWeight: FontWeight.w700,
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.health_and_safety_outlined),
@@ -85,7 +88,6 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: const AppBottomNavigation(),
       body: body,
     );
   }
@@ -100,6 +102,7 @@ class _AssessmentsUnavailable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     final l10n = AppLocalizations.of(context)!;
     return Center(
       child: Padding(
@@ -107,14 +110,21 @@ class _AssessmentsUnavailable extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off, size: 48, color: Colors.orange),
+            Icon(Icons.cloud_off_outlined, size: 32, color: palette.teal),
             const SizedBox(height: 12),
             Text(
               l10n.exercisePlanNeedsAssessments,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 12),
-            FilledButton(onPressed: onRetry, child: Text(l10n.retry)),
+            FilledButton(
+              onPressed: onRetry,
+              style: FilledButton.styleFrom(
+                backgroundColor: palette.accent,
+                foregroundColor: palette.onAccent,
+              ),
+              child: Text(l10n.retry),
+            ),
           ],
         ),
       ),
@@ -126,6 +136,7 @@ void _showSafety(BuildContext context) {
   final l10n = AppLocalizations.of(context)!;
   showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     showDragHandle: true,
     builder: (context) => DraggableScrollableSheet(
@@ -155,7 +166,7 @@ void _showSafety(BuildContext context) {
                   Icon(
                     Icons.check_circle_outline,
                     size: 18,
-                    color: Colors.green.shade700,
+                    color: PatientPalette.of(context).teal,
                   ),
                   const SizedBox(width: 8),
                   Expanded(child: Text(rule)),
@@ -178,7 +189,7 @@ void _showSafety(BuildContext context) {
                   Icon(
                     Icons.cancel_outlined,
                     size: 18,
-                    color: Colors.red.shade700,
+                    color: PatientPalette.of(context).error,
                   ),
                   const SizedBox(width: 8),
                   Expanded(child: Text(rule)),
@@ -199,190 +210,282 @@ class _ExerciseContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     final l10n = AppLocalizations.of(context)!;
     final currentDay = notifier.currentDay;
 
     if (currentDay == null) {
-      return const Center(child: CircularProgressIndicator());
+      return Center(child: CircularProgressIndicator(color: palette.teal));
     }
 
     return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          // Without this a failed load showed an empty week as if it were the
-          // patient's real progress.
-          if (notifier.progressLoadFailed) ...[
-            Card(
-              color: Theme.of(context).colorScheme.errorContainer,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.exerciseProgressLoadFailed,
+      top: false,
+      bottom: false,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final inset = ((constraints.maxWidth - 680) / 2)
+              .clamp(16.0, double.infinity)
+              .toDouble();
+          return ListView(
+            padding: EdgeInsets.fromLTRB(inset, 12, inset, 28),
+            children: [
+              if (notifier.progressLoadFailed) ...[
+                _ProgressLoadError(
+                  onRetry: () {
+                    notifier.loadProgress();
+                    context
+                        .read<AssessmentSummaryNotifier>()
+                        .retryLoadIfFailed();
+                  },
+                ),
+                const SizedBox(height: 14),
+              ],
+              _WeekCard(plan: plan, notifier: notifier),
+              const SizedBox(height: 18),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  for (var index = 0; index < plan.days.length; index++)
+                    _DayChip(
+                      day: plan.days[index],
+                      selected: index == notifier.currentDayIndex,
+                      onSelected: () {
+                        if (index != notifier.currentDayIndex) {
+                          PatientFeedback.selection();
+                        }
+                        notifier.selectDay(index);
+                      },
+                    ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 4,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      l10n.dayNumber(currentDay.dayNumber),
                       style: TextStyle(
-                        color: Theme.of(context).colorScheme.onErrorContainer,
+                        color: palette.ink,
+                        fontSize: 21,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: () {
-                          notifier.loadProgress();
-                          // The connection is presumably back for both.
-                          context
-                              .read<AssessmentSummaryNotifier>()
-                              .retryLoadIfFailed();
-                        },
-                        child: Text(l10n.retry),
+                  ),
+                  Text(
+                    l10n.itemsDoneOfTotal(
+                      currentDay.completedCount,
+                      currentDay.sessions.length,
+                    ),
+                    style: TextStyle(
+                      color: palette.muted,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Material(
+                color: palette.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  side: BorderSide(color: palette.border),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    for (
+                      var index = 0;
+                      index < currentDay.sessions.length;
+                      index++
+                    )
+                      _ItemRow(
+                        session: currentDay.sessions[index],
+                        dayIndex: notifier.currentDayIndex,
+                        sessionIndex: index,
+                        isLast: index == currentDay.sessions.length - 1,
                       ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _WeekCard extends StatelessWidget {
+  const _WeekCard({required this.plan, required this.notifier});
+
+  final WeeklyPlan plan;
+  final ExerciseNotifier notifier;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Material(
+      color: PatientColors.forest,
+      borderRadius: BorderRadius.circular(24),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PopupMenuButton<int>(
+              tooltip: l10n.chooseExerciseWeek,
+              initialValue: plan.weekNumber,
+              onSelected: (week) {
+                if (week != plan.weekNumber) PatientFeedback.selection();
+                notifier.loadWeek(week);
+              },
+              position: PopupMenuPosition.under,
+              itemBuilder: (context) => [
+                for (var week = 1; week <= 8; week++)
+                  PopupMenuItem<int>(
+                    value: week,
+                    enabled: notifier.canAccessWeek(week),
+                    child: Row(
+                      children: [
+                        Expanded(child: Text(l10n.weekNumber(week))),
+                        if (!notifier.canAccessWeek(week))
+                          const Padding(
+                            padding: EdgeInsets.only(left: 12),
+                            child: Icon(Icons.lock_outline, size: 17),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 50),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.weekNumber(plan.weekNumber),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 27,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.only(left: 8),
+                      child: Icon(Icons.expand_more, color: PatientColors.mint),
                     ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            Text(
+              plan.progressionFocus,
+              style: const TextStyle(color: PatientColors.mint, fontSize: 14),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              l10n.daysDoneOfTotal(plan.completedDays, plan.daysPerWeek),
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 8),
+            ExcludeSemantics(
+              child: LinearProgressIndicator(
+                value: plan.daysPerWeek == 0
+                    ? 0
+                    : plan.completedDays / plan.daysPerWeek,
+                minHeight: 6,
+                borderRadius: BorderRadius.circular(6),
+                backgroundColor: PatientColors.progressTrack,
+                color: PatientColors.progressFill,
+              ),
+            ),
           ],
-          SizedBox(
-            height: 48,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: 8,
-              separatorBuilder: (context, index) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
-                final week = index + 1;
-                final isSelected = week == plan.weekNumber;
-                return ChoiceChip(
-                  label: Text(l10n.weekNumber(week)),
-                  selected: isSelected,
-                  selectedColor: AppTheme.primaryColor,
-                  backgroundColor: Colors.grey.shade200,
-                  labelStyle: TextStyle(
-                    color: isSelected ? Colors.white : Colors.black87,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  ),
-                  side: BorderSide(
-                    color: isSelected
-                        ? AppTheme.primaryColor
-                        : Colors.grey.shade300,
-                  ),
-                  onSelected: notifier.canAccessWeek(week)
-                      ? (_) => notifier.loadWeek(week)
-                      : null,
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 12),
+        ),
+      ),
+    );
+  }
+}
 
-          Card(
-            color: AppTheme.primaryColor.withAlpha(26),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.weekDifficulty(plan.weekNumber, plan.progressionFocus),
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 8),
-                  LinearProgressIndicator(
-                    // The denominator is this week's own prescribed days,
-                    // three to five, not a fixed seven.
-                    value: plan.daysPerWeek == 0
-                        ? 0
-                        : plan.completedDays / plan.daysPerWeek,
-                    minHeight: 8,
-                    backgroundColor: AppTheme.primaryColor.withAlpha(41),
-                    color: AppTheme.primaryColor,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    l10n.daysDoneOfTotal(plan.completedDays, plan.daysPerWeek),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
+class _DayChip extends StatelessWidget {
+  const _DayChip({
+    required this.day,
+    required this.selected,
+    required this.onSelected,
+  });
 
-          SizedBox(
-            height: 44,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: plan.days.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
-                final day = plan.days[index];
-                final isSelected = index == notifier.currentDayIndex;
-                return ChoiceChip(
-                  label: Text(l10n.dayNumber(day.dayNumber)),
-                  selected: isSelected,
-                  selectedColor: day.isCompleted
-                      ? Colors.green
-                      : AppTheme.primaryColor,
-                  backgroundColor: day.isCompleted
-                      ? Colors.green.shade100
-                      : Colors.grey.shade200,
-                  labelStyle: TextStyle(
-                    color: isSelected ? Colors.white : Colors.black87,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  ),
-                  side: BorderSide(
-                    color: day.isCompleted
-                        ? Colors.green
-                        : isSelected
-                        ? AppTheme.primaryColor
-                        : Colors.grey.shade300,
-                  ),
-                  onSelected: (_) => notifier.selectDay(index),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 16),
+  final DayPlan day;
+  final bool selected;
+  final VoidCallback onSelected;
 
-          Row(
-            children: [
-              Text(
-                l10n.dayNumber(currentDay.dayNumber),
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const Spacer(),
-              Text(
-                l10n.itemsDoneOfTotal(
-                  currentDay.completedCount,
-                  currentDay.sessions.length,
-                ),
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
+  @override
+  Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final foreground = selected ? palette.onAccent : palette.accent;
+    return ChoiceChip(
+      label: Text(l10n.dayNumber(day.dayNumber)),
+      selected: selected,
+      showCheckmark: false,
+      avatar: day.isCompleted
+          ? Icon(
+              Icons.check,
+              size: 18,
+              color: foreground,
+              semanticLabel: l10n.exerciseCompleted,
+            )
+          : null,
+      selectedColor: palette.accent,
+      backgroundColor: day.isCompleted ? palette.tint : palette.surface,
+      side: BorderSide(color: selected ? palette.accent : palette.border),
+      labelStyle: TextStyle(color: foreground, fontWeight: FontWeight.w600),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      onSelected: (_) => onSelected(),
+    );
+  }
+}
 
-          // The day as a checklist. It used to be five repeats of one exercise
-          // driven by a single timer; a day is now up to fifteen different
-          // exercises, so the patient works through them at their own pace and
-          // can leave and come back without losing their place.
-          Card(
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                for (var i = 0; i < currentDay.sessions.length; i++)
-                  _ItemRow(
-                    session: currentDay.sessions[i],
-                    dayIndex: notifier.currentDayIndex,
-                    sessionIndex: i,
-                    isLast: i == currentDay.sessions.length - 1,
-                  ),
-              ],
+class _ProgressLoadError extends StatelessWidget {
+  const _ProgressLoadError({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.errorContainer,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.exerciseProgressLoadFailed,
+              style: TextStyle(color: scheme.onErrorContainer),
             ),
-          ),
-          const SizedBox(height: 28),
-        ],
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(onPressed: onRetry, child: Text(l10n.retry)),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -403,6 +506,7 @@ class _ItemRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     final l10n = AppLocalizations.of(context)!;
     final dose = _dose(session, l10n);
     final subtitleParts = <String>[
@@ -419,21 +523,39 @@ class _ItemRow extends StatelessWidget {
           key: ValueKey(
             'item-${session.week}-${session.day}-${session.sessionNumber}',
           ),
-          leading: Icon(
-            session.isCompleted
-                ? Icons.check_circle
-                : Icons.radio_button_unchecked,
-            color: session.isCompleted ? Colors.green.shade700 : Colors.grey,
+          minTileHeight: 74,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 6,
           ),
-          title: Text(session.exerciseName),
+          leading: CircleAvatar(
+            backgroundColor: session.isCompleted ? palette.tint : palette.page,
+            foregroundColor: palette.accent,
+            child: Icon(
+              session.isCompleted
+                  ? Icons.check_rounded
+                  : Icons.play_arrow_rounded,
+              semanticLabel: session.isCompleted
+                  ? l10n.exerciseCompleted
+                  : null,
+            ),
+          ),
+          title: Text(
+            session.exerciseName,
+            style: TextStyle(color: palette.ink, fontWeight: FontWeight.w600),
+          ),
           subtitle: subtitleParts.isEmpty
               ? null
-              : Text(subtitleParts.join(' · ')),
-          trailing: const Icon(Icons.chevron_right),
+              : Text(
+                  subtitleParts.join(' · '),
+                  style: TextStyle(color: palette.muted),
+                ),
+          trailing: Icon(Icons.chevron_right_rounded, color: palette.accent),
           onTap: () =>
               showExerciseDetail(context, session, dayIndex, sessionIndex),
         ),
-        if (!isLast) const Divider(height: 1),
+        if (!isLast)
+          Divider(height: 1, indent: 72, endIndent: 16, color: palette.border),
       ],
     );
   }

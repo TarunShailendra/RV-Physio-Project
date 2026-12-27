@@ -45,6 +45,11 @@ const _assessmentsUnreadable =
 
 /// ICIQ score 4: the mild band.
 const _mild = ICIQModel(leakFrequency: 1, leakAmount: 2, lifeInterference: 1);
+const _severe = ICIQModel(
+  leakFrequency: 5,
+  leakAmount: 6,
+  lifeInterference: 10,
+);
 
 void main() {
   late FakeExerciseLogStore store;
@@ -60,7 +65,11 @@ void main() {
     addTearDown(adoptPatientProtocol(summary: summary, exercise: exercise));
   });
 
-  Future<void> pumpScreen(WidgetTester tester) async {
+  Future<void> pumpScreen(
+    WidgetTester tester, {
+    bool settle = true,
+    TextScaler? textScaler,
+  }) async {
     final router = GoRouter(
       initialLocation: '/exercise',
       routes: [
@@ -78,21 +87,121 @@ void main() {
         ],
         child: MaterialApp.router(
           routerConfig: router,
+          builder: textScaler == null
+              ? null
+              : (context, child) => MediaQuery(
+                  data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+                  child: child!,
+                ),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    if (settle) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump();
+    }
   }
+
+  testWidgets('the week menu reflects the existing unlock rules', (
+    tester,
+  ) async {
+    summary.arrive(iciq: _mild, ipaq: const IPAQModel());
+    await pumpScreen(tester);
+
+    Finder option(int week) => find.byWidgetPredicate(
+      (widget) => widget is PopupMenuItem<int> && widget.value == week,
+    );
+
+    await tester.tap(find.byTooltip('Select week'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<PopupMenuItem<int>>(option(2)).enabled, isFalse);
+    Navigator.of(tester.element(option(2))).pop();
+    await tester.pumpAndSettle();
+    expect(exercise.currentPlan?.weekNumber, 1);
+
+    final firstWeek = exercise.protocol.blockForWeek(1);
+    store.rows.addAll(
+      completedRows(
+        week: 1,
+        days: firstWeek.daysPerWeek,
+        itemsPerDay: firstWeek.items.length,
+        protocol: exercise.protocol,
+      ),
+    );
+    await exercise.loadProgress();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Select week'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<PopupMenuItem<int>>(option(2)).enabled, isTrue);
+    expect(tester.widget<PopupMenuItem<int>>(option(3)).enabled, isFalse);
+    await tester.tap(option(2));
+    await tester.pumpAndSettle();
+    expect(exercise.currentPlan?.weekNumber, 2);
+  });
+
+  testWidgets('a narrow checklist opens and saves the chosen day and item', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    summary.arrive(iciq: _severe, ipaq: const IPAQModel());
+    await pumpScreen(tester, textScaler: TextScaler.linear(1.5));
+    expect(tester.takeException(), isNull);
+
+    final day = find.widgetWithText(ChoiceChip, 'Day 2');
+    await tester.ensureVisible(day);
+    await tester.tap(day);
+    await tester.pumpAndSettle();
+    expect(exercise.currentDayIndex, 1);
+    expect(tester.widget<ChoiceChip>(day).selected, isTrue);
+
+    final row = find.byKey(const ValueKey('item-1-2-1'));
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    final sheet = find.byType(BottomSheet);
+    expect(sheet, findsOneWidget);
+    expect(
+      find.descendant(
+        of: sheet,
+        matching: find.text(exercise.currentDay!.sessions.first.exerciseName),
+      ),
+      findsOneWidget,
+    );
+
+    final save = find.widgetWithText(FilledButton, 'Mark as done');
+    await tester.scrollUntilVisible(
+      save,
+      250,
+      scrollable: find.descendant(of: sheet, matching: find.byType(Scrollable)),
+    );
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(sheet, findsNothing);
+    expect(store.saved.single['day_number'], 2);
+    expect(store.saved.single['session_number'], 1);
+    expect(exercise.currentDay!.sessions.first.isCompleted, isTrue);
+    expect(
+      find.descendant(of: row, matching: find.byIcon(Icons.check_rounded)),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('I3 — the screen adopts the protocol once assessments arrive', (
     tester,
   ) async {
-    await pumpScreen(tester);
-    // Opened before the questionnaires loaded: the severe fallback.
+    await pumpScreen(tester, settle: false);
     expect(exercise.protocol.id, 'severe');
-    expect(find.text('0 of 6 done'), findsOneWidget);
+    expect(find.text('0 of 6 done'), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
     summary.arrive(iciq: _mild, ipaq: const IPAQModel());
     await tester.pumpAndSettle();
@@ -105,6 +214,7 @@ void main() {
   testWidgets('I3 — no rows for the open week never leaves a spinner', (
     tester,
   ) async {
+    summary.arrive(iciq: _severe, ipaq: const IPAQModel());
     await pumpScreen(tester);
     await exercise.loadProgress();
     await tester.pumpAndSettle();
@@ -116,6 +226,7 @@ void main() {
     tester,
   ) async {
     store.fetchError = Exception('offline');
+    summary.arrive(iciq: _severe, ipaq: const IPAQModel());
     await pumpScreen(tester);
     await exercise.loadProgress();
     await tester.pumpAndSettle();
@@ -137,6 +248,7 @@ void main() {
   testWidgets('opening the screen retries a failed assessment load', (
     tester,
   ) async {
+    summary.failLoad();
     await pumpScreen(tester);
     expect(summary.retries, 1);
   });

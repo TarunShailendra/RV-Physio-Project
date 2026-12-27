@@ -23,6 +23,9 @@ class AssessmentSummaryNotifier extends ChangeNotifier {
   /// publishes the user before the results have been read back.
   bool assessmentsLoaded = false;
 
+  bool get hasExercisePrescription =>
+      assessmentsLoaded && iciq != null && ipaq != null;
+
   // Resolved lazily. As an eager field initialiser this threw whenever the
   // notifier was built before Supabase.initialize(), which made the class
   // impossible to construct in a test and made AppProviders' own
@@ -57,6 +60,7 @@ class AssessmentSummaryNotifier extends ChangeNotifier {
 
     final userId = _client.auth.currentUser?.id;
     if (userId == null) return AssessmentSaveResult.notSignedIn;
+    final session = _session;
 
     try {
       await _client.from('iciq_results').insert({
@@ -71,6 +75,7 @@ class AssessmentSummaryNotifier extends ChangeNotifier {
       return AssessmentSaveResult.failed;
     }
 
+    if (!_isCurrent(session, userId)) return AssessmentSaveResult.notSignedIn;
     iciq = value;
     notifyListeners();
     return AssessmentSaveResult.saved;
@@ -81,6 +86,7 @@ class AssessmentSummaryNotifier extends ChangeNotifier {
 
     final userId = _client.auth.currentUser?.id;
     if (userId == null) return AssessmentSaveResult.notSignedIn;
+    final session = _session;
 
     try {
       final qMap = <String, dynamic>{
@@ -105,6 +111,7 @@ class AssessmentSummaryNotifier extends ChangeNotifier {
       return AssessmentSaveResult.failed;
     }
 
+    if (!_isCurrent(session, userId)) return AssessmentSaveResult.notSignedIn;
     iqol = value;
     notifyListeners();
     return AssessmentSaveResult.saved;
@@ -113,6 +120,7 @@ class AssessmentSummaryNotifier extends ChangeNotifier {
   Future<AssessmentSaveResult> saveIpaq(IPAQModel value) async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) return AssessmentSaveResult.notSignedIn;
+    final session = _session;
 
     try {
       await _client.from('ipaq_results').insert({
@@ -138,7 +146,8 @@ class AssessmentSummaryNotifier extends ChangeNotifier {
       return AssessmentSaveResult.failed;
     }
 
-    ipaq = value;
+    if (!_isCurrent(session, userId)) return AssessmentSaveResult.notSignedIn;
+    ipaq = value.copyWith(activityLevel: value.computedActivityLevel);
     notifyListeners();
     return AssessmentSaveResult.saved;
   }
@@ -153,6 +162,9 @@ class AssessmentSummaryNotifier extends ChangeNotifier {
   /// Bumped by [reset], so a load that started before the session ended can
   /// tell that its results no longer belong to anyone.
   int _session = 0;
+
+  bool _isCurrent(int session, String userId) =>
+      session == _session && _client.auth.currentUser?.id == userId;
 
   /// Restores each questionnaire's most recent submission from Supabase.
   ///
@@ -173,9 +185,6 @@ class AssessmentSummaryNotifier extends ChangeNotifier {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) return;
     final session = _session;
-
-    bool stillCurrent() =>
-        session == _session && _client.auth.currentUser?.id == userId;
 
     var failed = false;
     ICIQModel? fetchedIciq;
@@ -207,7 +216,7 @@ class AssessmentSummaryNotifier extends ChangeNotifier {
       debugPrint('IQOL restore failed: $e');
     }
 
-    if (!stillCurrent()) return;
+    if (!_isCurrent(session, userId)) return;
 
     if (gotIciq) iciq = fetchedIciq;
     if (gotIpaq) ipaq = fetchedIpaq;

@@ -67,7 +67,7 @@ void main() {
     onUpdate = null;
     serve();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('bladder_diary_draft');
+    await prefs.remove('bladder_diary_draft.$userId');
     if (Supabase.instance.client.auth.currentUser == null) {
       await Supabase.instance.client.auth.signInWithPassword(
         email: email,
@@ -79,12 +79,12 @@ void main() {
 
   Future<void> writeDraft(Map<String, dynamic> draft) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('bladder_diary_draft', jsonEncode(draft));
+    await prefs.setString('bladder_diary_draft.$userId', jsonEncode(draft));
   }
 
   Future<Map<String, dynamic>> readDraft() async {
     final prefs = await SharedPreferences.getInstance();
-    return jsonDecode(prefs.getString('bladder_diary_draft')!)
+    return jsonDecode(prefs.getString('bladder_diary_draft.$userId')!)
         as Map<String, dynamic>;
   }
 
@@ -341,6 +341,8 @@ void main() {
 
       await tester.enterText(field('Amount (ml / cups)'), '111');
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
       await tester.tap(submitButton());
       await tester.pumpAndSettle();
 
@@ -356,6 +358,8 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsNothing);
       await open6am(tester);
       await tester.enterText(field('Amount (ml / cups)'), '111');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
       expect(
         tester.widget<ElevatedButton>(submitButton()).onPressed,

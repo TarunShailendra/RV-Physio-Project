@@ -22,6 +22,8 @@ import 'package:telerehab_app/l10n/app_localizations.dart';
 
 import 'support/fake_exercise_log_store.dart';
 
+import 'support/fake_supabase.dart';
+
 /// The screens a patient reads numbers on, in Kannada: the numbers are in
 /// Kannada digits, and what they type in Kannada digits is stored as ASCII.
 void main() {
@@ -30,17 +32,25 @@ void main() {
   final kn = KannadaDigitLocalizations();
   final ascii = RegExp('[0-9]');
 
+  const userId = 'dddddddd-dddd-dddd-dddd-dddddddddddd';
+
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     SharedPreferences.setMockInitialValues({});
-    await Supabase.initialize(
-      url: 'http://localhost:1',
-      anonKey: 'test-anon-key',
-      authOptions: const FlutterAuthClientOptions(
-        detectSessionInUri: false,
-        localStorage: EmptyLocalStorage(),
-        autoRefreshToken: false,
-      ),
+    final backend = await installFakeSupabase();
+    backend.handler = (request) {
+      if (isPasswordSignIn(request)) {
+        return jsonResponse(
+          request,
+          200,
+          sessionJson(userId, 'diary@example.com'),
+        );
+      }
+      return jsonResponse(request, 200, []);
+    };
+    await Supabase.instance.client.auth.signInWithPassword(
+      email: 'diary@example.com',
+      password: 'Password!1',
     );
   });
 
@@ -124,7 +134,7 @@ void main() {
       await tester.pump();
 
       expect(
-        find.text(toKannadaDigits('1 / ${session.reps}')),
+        find.text(kn.exerciseRepProgress(1, session.reps!)),
         findsOneWidget,
         reason: 'the rep counter',
       );
@@ -143,7 +153,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.play_arrow));
       await tester.pump();
 
-      expect(find.text('1 / ${session.reps}'), findsOneWidget);
+      expect(find.text('Rep 1 / ${session.reps}'), findsOneWidget);
       expect(find.text('Set 1 / ${session.sets}'), findsOneWidget);
       notifier.pauseTimer();
       await tester.pump(const Duration(seconds: 3));
@@ -210,7 +220,7 @@ void main() {
       expect(find.text(kn.daysOfTotal(1, days)), findsOneWidget);
       expect(kn.daysOfTotal(1, days), isNot(contains(ascii)));
       expect(find.text(toKannadaDigits('$adherence%')), findsOneWidget);
-      expect(find.text(kn.weekXofY(1, 8)), findsOneWidget);
+      expect(find.text(kn.weekProgress(1, 8)), findsOneWidget);
       for (final label in ['0%', '25%', '50%', '75%', '100%']) {
         expect(find.text(toKannadaDigits(label)), findsOneWidget);
       }
@@ -312,13 +322,13 @@ void main() {
   group('bladder diary', () {
     setUp(() async {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('bladder_diary_draft');
+      await prefs.remove('bladder_diary_draft.$userId');
     });
 
     Future<Map<String, dynamic>> firstSlot() async {
       final prefs = await SharedPreferences.getInstance();
       final draft =
-          jsonDecode(prefs.getString('bladder_diary_draft')!)
+          jsonDecode(prefs.getString('bladder_diary_draft.$userId')!)
               as Map<String, dynamic>;
       return Map<String, dynamic>.from((draft['data'] as List)[0][0] as Map);
     }
@@ -349,8 +359,10 @@ void main() {
       final slot = await firstSlot();
       expect(slot['fluidAmount'], '250');
       expect(slot['fluidType'], 'Tea 2', reason: 'free text is kept as typed');
+      await tester.tap(find.text(kn.diaryEntryDone));
+      await tester.pumpAndSettle();
       expect(
-        find.text('💧 ೨೫೦ Tea 2'),
+        find.text('${kn.drinks} · ೨೫೦ Tea 2'),
         findsOneWidget,
         reason: 'the volume in Kannada digits, the drink as typed',
       );

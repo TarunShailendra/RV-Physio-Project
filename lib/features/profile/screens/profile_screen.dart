@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../../l10n/app_localizations.dart';
 import '../../../core/locale/digits.dart';
 import '../../../core/locale/locale_notifier.dart';
-import '../../auth/auth_notifier.dart';
+import '../../../core/theme/patient_colors.dart';
+import '../../../core/theme/theme_preference.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../assessment/notifiers/assessment_summary_notifier.dart';
+import '../../auth/auth_notifier.dart';
 import '../../dashboard/dashboard_notifier.dart';
 import '../profile_labels.dart';
 import '../profile_notifier.dart';
@@ -40,6 +41,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     final profileNotifier = context.watch<ProfileNotifier>();
     final profile = profileNotifier.profile;
     // Nothing to show rather than nothing filled in: say so and offer a
@@ -60,65 +62,46 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final dashboard = context.watch<DashboardNotifier>().data;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F9F8),
+      backgroundColor: palette.page,
       body: CustomScrollView(
         slivers: [
-          SliverAppBar(
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back, color: Colors.white),
-              onPressed: () => context.go('/dashboard'),
-            ),
-            expandedHeight: 200,
-            pinned: true,
-            backgroundColor: const Color(0xFF00897B),
-            flexibleSpace: FlexibleSpaceBar(
-              background: Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFF00897B), Color(0xFF004D40)],
-                  ),
+          SliverAppBar(title: Text(l10n.profile), pinned: true),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: PatientColors.forest,
+                  borderRadius: BorderRadius.circular(24),
                 ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const SizedBox(height: 40),
-                    CircleAvatar(
-                      radius: 44,
-                      backgroundColor: Colors.white,
-                      child: Text(
-                        displayName.isNotEmpty
-                            ? displayName[0].toUpperCase()
-                            : 'U',
-                        style: GoogleFonts.poppins(
-                          fontSize: 32,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF00897B),
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CircleAvatar(
+                        backgroundColor: PatientColors.mint,
+                        foregroundColor: PatientColors.forest,
+                        child: Text(
+                          displayName.isEmpty
+                              ? 'U'
+                              : displayName.characters.first.toUpperCase(),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      displayName,
-                      style: GoogleFonts.poppins(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                      const SizedBox(height: 12),
+                      Text(
+                        displayName,
+                        style: Theme.of(
+                          context,
+                        ).textTheme.titleLarge?.copyWith(color: Colors.white),
                       ),
-                    ),
-                    Text(
-                      // The city sat here, under an email address standing in
-                      // for the patient's name. The name belongs on the line
-                      // above; the city is a profile detail like any other
-                      // and is listed with the rest below.
-                      displayEmail,
-                      style: GoogleFonts.poppins(
-                        fontSize: 13,
-                        color: Colors.white70,
-                      ),
-                    ),
-                  ],
+                      if (displayEmail.isNotEmpty)
+                        Text(
+                          displayEmail,
+                          style: const TextStyle(color: Colors.white70),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -353,15 +336,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   // Language
                   Text(
                     l10n.language,
-                    style: GoogleFonts.poppins(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      color: const Color(0xFF1A2E2B),
+                      color: palette.ink,
                     ),
                   ),
                   const SizedBox(height: 12),
                   const _LanguagePicker(),
                   const SizedBox(height: 24),
+                  const _AppearancePicker(),
 
                   // Edit button
                   SizedBox(
@@ -371,8 +355,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       icon: const Icon(Icons.edit_outlined),
                       label: Text(l10n.editProfile),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF00897B),
-                        side: const BorderSide(color: Color(0xFF00897B)),
+                        foregroundColor: palette.accent,
+                        side: BorderSide(color: palette.accent),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -393,8 +377,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       icon: const Icon(Icons.logout),
                       label: Text(l10n.logOut),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.red,
-                        side: const BorderSide(color: Colors.red),
+                        foregroundColor: palette.error,
+                        side: BorderSide(color: palette.error),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -410,7 +394,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       icon: const Icon(Icons.delete_forever_outlined),
                       label: Text(l10n.deleteAccount),
                       style: TextButton.styleFrom(
-                        foregroundColor: Colors.red.shade700,
+                        foregroundColor: palette.error,
                       ),
                     ),
                   ),
@@ -426,6 +410,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   /// Asks before deleting the account for good, then deletes it.
   Future<void> _confirmDeleteAccount(BuildContext context) async {
+    final palette = PatientPalette.of(context);
     final l10n = AppLocalizations.of(context)!;
     final auth = context.read<AuthNotifier>();
     final messenger = ScaffoldMessenger.of(context);
@@ -442,7 +427,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Text(l10n.cancel),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+            style: FilledButton.styleFrom(
+              backgroundColor: palette.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(l10n.deleteAccountConfirm),
           ),
@@ -519,14 +507,15 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Text(
         text,
-        style: GoogleFonts.poppins(
+        style: TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.w600,
-          color: const Color(0xFF1A2E2B),
+          color: palette.ink,
         ),
       ),
     );
@@ -542,6 +531,7 @@ class _LanguagePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     final l10n = AppLocalizations.of(context)!;
     final notifier = context.watch<LocaleNotifier>();
     final current = notifier.locale?.languageCode;
@@ -559,10 +549,51 @@ class _LanguagePicker extends StatelessWidget {
           ])
             RadioListTile<String?>(
               value: option.$1,
-              activeColor: const Color(0xFF00897B),
+              activeColor: palette.accent,
               contentPadding: EdgeInsets.zero,
-              title: Text(option.$2, style: GoogleFonts.poppins(fontSize: 13)),
+              title: Text(option.$2, style: TextStyle(fontSize: 13)),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AppearancePicker extends StatelessWidget {
+  const _AppearancePicker();
+
+  @override
+  Widget build(BuildContext context) {
+    final preference = context.watch<ThemePreference?>();
+    if (preference == null) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context)!;
+    final labels = {
+      ThemeMode.system: l10n.themeFollowDevice,
+      ThemeMode.light: l10n.themeLight,
+      ThemeMode.dark: l10n.themeDark,
+    };
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _SectionTitle(l10n.appearance),
+          RadioGroup<ThemeMode>(
+            groupValue: preference.mode,
+            onChanged: (mode) {
+              if (mode != null) preference.setMode(mode);
+            },
+            child: _InfoCard(
+              children: [
+                for (final option in labels.entries)
+                  RadioListTile<ThemeMode>(
+                    value: option.key,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(option.value),
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -576,33 +607,29 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16),
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 6),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: palette.surface,
           borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF00897B).withValues(alpha: 0.08),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          border: Border.all(color: palette.border),
         ),
         child: Column(
           children: [
             Text(
               value,
-              style: GoogleFonts.poppins(
+              style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
-                color: const Color(0xFF00897B),
+                color: palette.accent,
               ),
             ),
             Text(
               label,
-              style: GoogleFonts.poppins(fontSize: 11, color: Colors.grey),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: palette.muted),
             ),
           ],
         ),
@@ -617,18 +644,13 @@ class _InfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF00897B).withValues(alpha: 0.08),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border.all(color: palette.border),
       ),
       child: Column(children: children),
     );
@@ -647,6 +669,7 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       // The label takes the free space and the value sits against the right
@@ -657,12 +680,12 @@ class _InfoRow extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) => Row(
           children: [
-            Icon(icon, size: 20, color: const Color(0xFF00897B)),
+            Icon(icon, size: 20, color: palette.accent),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 label,
-                style: GoogleFonts.poppins(fontSize: 13, color: Colors.grey),
+                style: TextStyle(fontSize: 13, color: palette.muted),
               ),
             ),
             const SizedBox(width: 12),
@@ -672,10 +695,10 @@ class _InfoRow extends StatelessWidget {
                 value,
                 textAlign: TextAlign.end,
                 softWrap: true,
-                style: GoogleFonts.poppins(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: const Color(0xFF1A2E2B),
+                  color: palette.ink,
                 ),
               ),
             ),
@@ -702,25 +725,26 @@ class _LoadFailedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     return _InfoCard(
       children: [
         const SizedBox(height: 8),
-        const Icon(Icons.cloud_off_outlined, color: Color(0xFF00897B)),
+        Icon(Icons.cloud_off_outlined, color: palette.accent),
         const SizedBox(height: 8),
         Text(
           message,
           textAlign: TextAlign.center,
-          style: GoogleFonts.poppins(
+          style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: const Color(0xFF1A2E2B),
+            color: palette.ink,
           ),
         ),
         const SizedBox(height: 4),
         Text(
           detail,
           textAlign: TextAlign.center,
-          style: GoogleFonts.poppins(fontSize: 13, color: Colors.grey),
+          style: TextStyle(fontSize: 13, color: palette.muted),
         ),
         TextButton(onPressed: onRetry, child: Text(retryLabel)),
       ],

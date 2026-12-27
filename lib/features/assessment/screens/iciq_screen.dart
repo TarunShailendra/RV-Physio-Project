@@ -4,12 +4,16 @@ import 'package:provider/provider.dart';
 
 import '../../../core/locale/digits.dart';
 import '../../../core/theme/glass_theme.dart';
+import '../../../core/theme/patient_colors.dart';
+import '../../../core/widgets/patient_feedback.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../dashboard/dashboard_notifier.dart';
 import '../../exercise/exercise_notifier.dart';
 import '../notifiers/assessment_summary_notifier.dart';
 import '../save_feedback.dart';
 import '../notifiers/iciq_notifier.dart';
+import '../widgets/assessment_choice_question.dart';
+import '../widgets/assessment_result_card.dart';
 
 class IciqScreen extends StatefulWidget {
   const IciqScreen({super.key});
@@ -118,127 +122,119 @@ class _IciqScreenState extends State<IciqScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     final l10n = AppLocalizations.of(context)!;
     final notifier = context.watch<IciqNotifier>();
     final steps = [
-      _FrequencyStep(notifier: notifier, showError: _triedToAdvance),
-      _AmountStep(notifier: notifier, showError: _triedToAdvance),
-      _InterferenceStep(notifier: notifier, showError: _triedToAdvance),
+      for (final question in [
+        _FrequencyStep(notifier: notifier, showError: _triedToAdvance),
+        _AmountStep(notifier: notifier, showError: _triedToAdvance),
+        _InterferenceStep(notifier: notifier, showError: _triedToAdvance),
+      ])
+        SingleChildScrollView(
+          key: ValueKey(question.runtimeType),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: question,
+        ),
       _WhenLeaksStep(notifier: notifier, showError: _triedToAdvance),
       _ResultStep(notifier: notifier),
     ];
+    final questionCount = steps.length - 1;
+    final showingResult = _step == questionCount;
 
     return Scaffold(
+      backgroundColor: palette.page,
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: const Icon(Icons.arrow_back),
           // Usually entered by a redirect or a context.go(), both of
           // which replace the stack, so there is often nothing to pop.
           onPressed: () =>
               context.canPop() ? context.pop() : context.go('/assessment'),
         ),
         title: Text(l10n.iciqTitle),
-        backgroundColor: const Color(0xFF00897B),
-        foregroundColor: Colors.white,
+        backgroundColor: palette.page,
+        foregroundColor: palette.ink,
       ),
-      body: GlassBackground(
-        child: SafeArea(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: LinearProgressIndicator(
-                    value: (_step + 1) / steps.length,
-                    minHeight: 6,
-                    color: const Color(0xFF4DB6AC),
-                    backgroundColor: Colors.white.withValues(alpha: 0.2),
-                  ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: LinearProgressIndicator(
+                  value: showingResult ? 1 : (_step + 1) / questionCount,
+                  minHeight: 6,
+                  color: palette.teal,
+                  backgroundColor: palette.border,
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    l10n.assessmentStep(_step + 1, steps.length),
-                    style: Theme.of(
-                      context,
-                    ).textTheme.titleMedium?.copyWith(color: Colors.white),
-                  ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  showingResult
+                      ? l10n.assessmentResult
+                      : l10n.assessmentStep(_step + 1, questionCount),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleMedium?.copyWith(color: palette.ink),
                 ),
               ),
-              Expanded(child: steps[_step]),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    if (_step > 0)
-                      Expanded(
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            side: BorderSide(
-                              color: Colors.white.withValues(alpha: 0.5),
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                          ),
-                          onPressed: () => setState(() {
-                            _triedToAdvance = false;
-                            _step--;
-                          }),
-                          child: Text(l10n.assessmentBack),
-                        ),
-                      ),
-                    if (_step > 0) const SizedBox(width: 12),
+            ),
+            Expanded(child: steps[_step]),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  if (_step > 0)
                     Expanded(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(14),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(
-                                0xFF00897B,
-                              ).withValues(alpha: 0.5),
-                              blurRadius: 12,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFF00897B),
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            padding: const EdgeInsets.symmetric(vertical: 16),
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: palette.accent,
+                          side: BorderSide(color: palette.border),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
                           ),
-                          onPressed: _isSubmitting
-                              ? null
-                              : _step == steps.length - 1
-                              ? () => _handleIciqComplete(context, notifier)
-                              : () => _handleNext(notifier),
-                          child: Text(
-                            _step == steps.length - 1
-                                ? l10n.continueText
-                                : l10n.assessmentNext,
-                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 16),
                         ),
+                        onPressed: () => setState(() {
+                          _triedToAdvance = false;
+                          _step--;
+                        }),
+                        child: Text(l10n.assessmentBack),
                       ),
                     ),
-                  ],
-                ),
+                  if (_step > 0) const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: palette.accent,
+                        foregroundColor: palette.onAccent,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                      ),
+                      onPressed: _isSubmitting
+                          ? null
+                          : _step == steps.length - 1
+                          ? () => _handleIciqComplete(context, notifier)
+                          : () => _handleNext(notifier),
+                      child: Text(
+                        _step == steps.length - 1
+                            ? l10n.continueText
+                            : l10n.assessmentNext,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -255,33 +251,22 @@ class _FrequencyStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
-    return GlassLabeledSlider(
+    return AssessmentChoiceQuestion(
       title: l10n.iciq_q3,
-      value: notifier.model.leakFrequency,
-      min: 0,
-      max: 5,
+      choices: {
+        0: l10n.never,
+        1: l10n.onceAWeekOrLess,
+        2: l10n.twoOrThreeTimesAWeek,
+        3: l10n.onceADay,
+        4: l10n.severalTimesADay,
+        5: l10n.allTheTime,
+      },
+      value: notifier.model.hasLeakFrequency
+          ? notifier.model.leakFrequency
+          : null,
       showError: showError,
-      isRequired: true,
-      errorMessage: l10n.completeAllQuestions,
-      isAnswered: notifier.model.hasLeakFrequency,
-      currentLabel: _frequencyLabel(notifier.model.leakFrequency, l10n),
-      minLabel: l10n.never,
-      maxLabel: l10n.allTheTime,
-      onChanged: (value) => notifier.setLeakFrequency(value),
+      onChanged: notifier.setLeakFrequency,
     );
-  }
-
-  String _frequencyLabel(int value, AppLocalizations l10n) {
-    final labels = [
-      l10n.never,
-      l10n.onceAWeekOrLess,
-      l10n.twoOrThreeTimesAWeek,
-      l10n.onceADay,
-      l10n.severalTimesADay,
-      l10n.allTheTime,
-    ];
-    if (value >= 0 && value < labels.length) return '$value — ${labels[value]}';
-    return '';
   }
 }
 
@@ -295,31 +280,19 @@ class _AmountStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
-    return GlassLabeledSlider(
+    return AssessmentChoiceQuestion(
       title: l10n.iciq_q4,
-      value: notifier.model.leakAmount,
-      // ICIQ-SF Q4 is scored 0 / 2 / 4 / 6, which is what puts the total on
-      // the published 0-21 range the severity bands below are defined against.
-      min: 0,
-      max: 6,
-      divisions: 3,
+      // These scores keep the ICIQ-SF total on its published 0–21 scale.
+      choices: {
+        0: l10n.none,
+        2: l10n.smallAmount,
+        4: l10n.moderateAmount,
+        6: l10n.largeAmount,
+      },
+      value: notifier.model.hasLeakAmount ? notifier.model.leakAmount : null,
       showError: showError,
-      isRequired: true,
-      errorMessage: l10n.completeAllQuestions,
-      isAnswered: notifier.model.hasLeakAmount,
-      currentLabel: _amountLabel(notifier.model.leakAmount, l10n),
-      minLabel: l10n.none,
-      maxLabel: l10n.largeAmount,
-      onChanged: (value) => notifier.setLeakAmount(value),
+      onChanged: notifier.setLeakAmount,
     );
-  }
-
-  String _amountLabel(int value, AppLocalizations l10n) {
-    if (value == 0) return '0 — ${l10n.none}';
-    if (value == 2) return '2 — ${l10n.smallAmount}';
-    if (value == 4) return '4 — ${l10n.moderateAmount}';
-    if (value == 6) return '6 — ${l10n.largeAmount}';
-    return '';
   }
 }
 
@@ -360,6 +333,7 @@ class _WhenLeaksStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     final l10n = AppLocalizations.of(context)!;
     // Stable keys, not labels. This stored whichever translation the patient
     // happened to be reading, so two patients in different languages produced
@@ -383,45 +357,77 @@ class _WhenLeaksStep extends StatelessWidget {
           label: l10n.iciq_q6,
           style: Theme.of(
             context,
-          ).textTheme.titleLarge?.copyWith(color: Colors.white),
+          ).textTheme.titleLarge?.copyWith(color: palette.ink),
         ),
-        const SizedBox(height: 12),
-        GlassCard(
-          hasError: showError && notifier.model.whenLeaks.isEmpty,
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          opacity: 0.12,
-          child: Column(
-            children: [
-              for (final key in keys)
-                GlassCard(
-                  borderRadius: 12,
-                  padding: EdgeInsets.zero,
-                  opacity: 0.06,
-                  child: CheckboxListTile(
-                    value: notifier.model.whenLeaks.contains(key),
-                    activeColor: const Color(0xFF4DB6AC),
-                    checkboxShape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    title: Text(
-                      _whenLeakLabel(key, l10n),
-                      style: const TextStyle(color: Colors.white),
-                    ),
-                    onChanged: (_) => notifier.toggleWhenLeak(key),
-                  ),
-                ),
-            ],
+        const SizedBox(height: 6),
+        Text(
+          l10n.selectAllThatApply,
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 14),
+        for (final key in keys) ...[
+          _LeakChoice(
+            label: _whenLeakLabel(key, l10n),
+            selected: notifier.model.whenLeaks.contains(key),
+            onChanged: (_) {
+              PatientFeedback.selection();
+              notifier.toggleWhenLeak(key);
+            },
           ),
-        ),
+          const SizedBox(height: 8),
+        ],
         if (showError && notifier.model.whenLeaks.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: Text(
               l10n.completeAllQuestions,
-              style: const TextStyle(color: Colors.redAccent, fontSize: 12),
+              style: TextStyle(color: palette.error, fontSize: 12),
             ),
           ),
       ],
+    );
+  }
+}
+
+class _LeakChoice extends StatelessWidget {
+  const _LeakChoice({
+    required this.label,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final String label;
+  final bool selected;
+  final ValueChanged<bool?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
+    return Material(
+      color: selected ? palette.tint : palette.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: selected ? palette.teal : palette.border),
+      ),
+      child: CheckboxListTile(
+        value: selected,
+        activeColor: palette.accent,
+        checkColor: palette.onAccent,
+        controlAffinity: ListTileControlAffinity.leading,
+        checkboxShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(5),
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        title: Text(
+          label,
+          style: TextStyle(
+            color: palette.ink,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
+        onChanged: onChanged,
+      ),
     );
   }
 }
@@ -446,13 +452,14 @@ class _RequiredQuestionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     return Text.rich(
       TextSpan(
         text: label,
-        children: const [
+        children: [
           TextSpan(
             text: ' *',
-            style: TextStyle(color: Colors.redAccent),
+            style: TextStyle(color: palette.error),
           ),
         ],
       ),
@@ -475,51 +482,11 @@ class _ResultStep extends StatelessWidget {
       _ => l10n.severitySevere,
     };
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: GlassCard(
-          padding: const EdgeInsets.all(32),
-          opacity: 0.12,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                l10n.assessmentResult,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.copyWith(color: Colors.white70),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                localDigits(context, notifier.score),
-                style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                  color: const Color(0xFF80CBC4),
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF00897B).withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: const Color(0xFF4DB6AC).withValues(alpha: 0.4),
-                  ),
-                ),
-                child: Text(
-                  '${l10n.iciqSeverity}: $severity',
-                  style: const TextStyle(color: Colors.white),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return AssessmentResultCard(
+      icon: Icons.assignment_outlined,
+      label: l10n.iciqScore,
+      value: localDigits(context, notifier.score),
+      detail: '${l10n.iciqSeverity}: $severity',
     );
   }
 }

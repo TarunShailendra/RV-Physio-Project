@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/theme/patient_colors.dart';
 import '../../../l10n/app_localizations.dart';
 import '../auth_feedback.dart';
 import '../auth_notifier.dart';
@@ -46,6 +47,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     final l10n = AppLocalizations.of(context)!;
     final auth = context.watch<AuthNotifier>();
 
@@ -100,15 +102,14 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   FilledButton(
                     onPressed: auth.isLoading ? null : _save,
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF00897B),
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
                     child: auth.isLoading
-                        ? const SizedBox(
+                        ? SizedBox(
                             height: 20,
                             width: 20,
                             child: CircularProgressIndicator(
-                              color: Colors.white,
+                              color: palette.accent,
                               strokeWidth: 2,
                             ),
                           )

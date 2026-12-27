@@ -1,12 +1,11 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import 'package:google_fonts/google_fonts.dart';
+
+import '../../../core/theme/patient_colors.dart';
+import '../../../l10n/app_localizations.dart';
 import '../auth_feedback.dart';
 import '../auth_notifier.dart';
-import '../../../l10n/app_localizations.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -62,6 +61,7 @@ class _LoginScreenState extends State<LoginScreen> {
           }
 
           return AlertDialog(
+            scrollable: true,
             title: Text(l10n.resetPasswordTitle),
             content: Form(
               key: formKey,
@@ -107,92 +107,83 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _signIn(AuthNotifier auth, AppLocalizations l10n) async {
+    if (auth.isLoading || !_formKey.currentState!.validate()) return;
+    await auth.login(_emailController.text, _passwordController.text);
+    if (!mounted) return;
+    final user = auth.currentUser;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(authFailureMessage(auth.failure, l10n))),
+      );
+      return;
+    }
+    context.go(user.isProfileComplete ? '/dashboard' : '/profile-setup');
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthNotifier>();
     final l10n = AppLocalizations.of(context)!;
+    final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF00897B), Color(0xFF004D40)],
-          ),
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              const SizedBox(height: 48),
-              const Icon(Icons.favorite, color: Colors.white, size: 48),
-              const SizedBox(height: 12),
-              Text(
-                'RV Physio', // Brand name – can stay or be localized
-                style: GoogleFonts.poppins(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                ),
-              ),
-              Text(
-                l10n.appTitle,
-                style: GoogleFonts.poppins(fontSize: 14, color: Colors.white70),
-              ),
-              const SizedBox(height: 40),
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(32),
-                  ),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                    child: Container(
-                      padding: const EdgeInsets.all(28),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.12),
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(32),
-                        ),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.25),
-                          width: 1,
-                        ),
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 32, 20, 24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      const CircleAvatar(
+                        backgroundColor: PatientColors.mint,
+                        foregroundColor: PatientColors.forest,
+                        child: Icon(Icons.favorite_outline),
                       ),
-                      child: Form(
-                        key: _formKey,
-                        child: SingleChildScrollView(
+                      const SizedBox(width: 12),
+                      Flexible(
+                        child: Text('RV Physio', style: textTheme.titleLarge),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  Card(
+                    margin: EdgeInsets.zero,
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: AutofillGroup(
+                        child: Form(
+                          key: _formKey,
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Text(
                                 l10n.welcomeBack,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                ),
+                                style: textTheme.headlineSmall,
                               ),
+                              const SizedBox(height: 4),
                               Text(
                                 l10n.signInToContinue,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 13,
-                                  color: Colors.white70,
-                                ),
+                                style: textTheme.bodyMedium,
                               ),
-                              const SizedBox(height: 28),
-                              _glassTextField(
+                              const SizedBox(height: 24),
+                              TextFormField(
                                 controller: _emailController,
-                                labelText: l10n.email,
-                                prefixIcon: const Icon(
-                                  Icons.email_outlined,
-                                  color: Colors.white70,
+                                keyboardType: TextInputType.emailAddress,
+                                autofillHints: const [AutofillHints.email],
+                                textInputAction: TextInputAction.next,
+                                decoration: InputDecoration(
+                                  labelText: l10n.email,
+                                  prefixIcon: const Icon(Icons.email_outlined),
                                 ),
                                 validator: (value) {
                                   final email = value?.trim() ?? '';
-                                  if (email.isEmpty) {
-                                    return l10n.enterYourEmail;
-                                  }
+                                  if (email.isEmpty) return l10n.enterYourEmail;
                                   if (!email.contains('@') ||
                                       !email.contains('.')) {
                                     return l10n.enterValidEmail;
@@ -201,136 +192,54 @@ class _LoginScreenState extends State<LoginScreen> {
                                 },
                               ),
                               const SizedBox(height: 16),
-                              _glassTextField(
+                              TextFormField(
                                 controller: _passwordController,
-                                labelText: l10n.password,
-                                prefixIcon: const Icon(
-                                  Icons.lock_outlined,
-                                  color: Colors.white70,
-                                ),
                                 obscureText: _obscurePassword,
-                                suffixIcon: IconButton(
-                                  icon: Icon(
-                                    _obscurePassword
-                                        ? Icons.visibility_off
-                                        : Icons.visibility,
-                                    color: Colors.white70,
-                                  ),
-                                  onPressed: () => setState(
-                                    () => _obscurePassword = !_obscurePassword,
+                                autofillHints: const [AutofillHints.password],
+                                textInputAction: TextInputAction.done,
+                                onFieldSubmitted: (_) => _signIn(auth, l10n),
+                                validator: (value) => (value ?? '').isEmpty
+                                    ? l10n.enterPassword
+                                    : null,
+                                decoration: InputDecoration(
+                                  labelText: l10n.password,
+                                  prefixIcon: const Icon(Icons.lock_outlined),
+                                  suffixIcon: IconButton(
+                                    tooltip: _obscurePassword
+                                        ? l10n.showPassword
+                                        : l10n.hidePassword,
+                                    icon: Icon(
+                                      _obscurePassword
+                                          ? Icons.visibility_outlined
+                                          : Icons.visibility_off_outlined,
+                                    ),
+                                    onPressed: () => setState(
+                                      () =>
+                                          _obscurePassword = !_obscurePassword,
+                                    ),
                                   ),
                                 ),
-                                validator: (value) {
-                                  final password = value ?? '';
-                                  if (password.isEmpty) {
-                                    return l10n.enterPassword;
-                                  }
-                                  // Strength is enforced at signup. Re-checking
-                                  // it here would reject a password that
-                                  // predates the current rule.
-                                  return null;
-                                },
                               ),
                               Align(
-                                alignment: Alignment.centerRight,
+                                alignment: AlignmentDirectional.centerEnd,
                                 child: TextButton(
                                   onPressed: () => _showForgotPassword(context),
-                                  child: Text(
-                                    l10n.forgotPassword,
-                                    style: const TextStyle(
-                                      color: Colors.white70,
-                                    ),
-                                  ),
+                                  child: Text(l10n.forgotPassword),
                                 ),
                               ),
-                              const SizedBox(height: 12),
-                              SizedBox(
-                                width: double.infinity,
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(14),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: const Color(
-                                          0xFF00897B,
-                                        ).withValues(alpha: 0.6),
-                                        blurRadius: 16,
-                                        offset: const Offset(0, 4),
-                                      ),
-                                    ],
-                                  ),
-                                  child: ElevatedButton(
-                                    onPressed: auth.isLoading
-                                        ? null
-                                        : () async {
-                                            if (_formKey.currentState!
-                                                .validate()) {
-                                              await auth.login(
-                                                _emailController.text,
-                                                _passwordController.text,
-                                              );
-                                              if (context.mounted) {
-                                                if (auth.currentUser == null) {
-                                                  ScaffoldMessenger.of(
-                                                    context,
-                                                  ).showSnackBar(
-                                                    SnackBar(
-                                                      content: Text(
-                                                        authFailureMessage(
-                                                          auth.failure,
-                                                          l10n,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  );
-                                                  return;
-                                                }
-                                                context.go(
-                                                  auth
-                                                              .currentUser
-                                                              ?.isProfileComplete ==
-                                                          true
-                                                      ? '/dashboard'
-                                                      : '/profile-setup',
-                                                );
-                                              }
-                                            }
-                                          },
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFF00897B),
-                                      foregroundColor: Colors.white,
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 16,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(14),
-                                      ),
-                                      elevation: 0,
-                                    ),
-                                    child: auth.isLoading
-                                        ? const SizedBox(
-                                            height: 20,
-                                            width: 20,
-                                            child: CircularProgressIndicator(
-                                              color: Colors.white,
-                                              strokeWidth: 2,
-                                            ),
-                                          )
-                                        : Text(l10n.login),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              Center(
-                                child: TextButton(
-                                  onPressed: () => context.go('/signup'),
-                                  child: Text(
-                                    l10n.dontHaveAccount,
-                                    style: const TextStyle(
-                                      color: Colors.white70,
-                                    ),
-                                  ),
-                                ),
+                              const SizedBox(height: 8),
+                              ElevatedButton(
+                                onPressed: auth.isLoading
+                                    ? null
+                                    : () => _signIn(auth, l10n),
+                                child: auth.isLoading
+                                    ? const SizedBox.square(
+                                        dimension: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : Text(l10n.login),
                               ),
                             ],
                           ),
@@ -338,70 +247,16 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                   ),
-                ),
+                  const SizedBox(height: 12),
+                  TextButton(
+                    onPressed: () => context.go('/signup'),
+                    child: Text(
+                      l10n.dontHaveAccount,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _glassTextField({
-    required TextEditingController controller,
-    required String labelText,
-    Widget? prefixIcon,
-    Widget? suffixIcon,
-    bool obscureText = false,
-    String? Function(String?)? validator,
-  }) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-        child: TextFormField(
-          controller: controller,
-          obscureText: obscureText,
-          style: GoogleFonts.poppins(color: Colors.white),
-          validator: validator,
-          decoration: InputDecoration(
-            labelText: labelText,
-            labelStyle: GoogleFonts.poppins(color: Colors.white70),
-            prefixIcon: prefixIcon,
-            suffixIcon: suffixIcon,
-            filled: true,
-            fillColor: Colors.white.withValues(alpha: 0.1),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(
-                color: Colors.white.withValues(alpha: 0.3),
-              ),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(
-                color: Colors.white.withValues(alpha: 0.3),
-              ),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: Color(0xFF4DB6AC), width: 2),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: Colors.redAccent, width: 1.5),
-            ),
-            focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: Colors.redAccent, width: 1.5),
-            ),
-            errorStyle: GoogleFonts.poppins(
-              color: Colors.redAccent,
-              fontSize: 14,
-            ),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 16,
             ),
           ),
         ),

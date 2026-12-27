@@ -16,6 +16,9 @@ step. Items marked **(done)** are already in the code.
    Future migrations: `supabase db push --linked`, then check with
    `supabase migration list --linked` that every row has both a Local and a
    Remote version.
+   Apply `20261227140000_prescription_progress_and_ipaq.sql` with the updated
+   app. It changes the conflict key for exercise saves, so retire earlier
+   app builds that still write with the old key.
 2. **Paid plan.** Free projects pause after a week without use and keep few
    backups. Patient data needs the Pro plan with daily backups; add
    point-in-time recovery if you can.
@@ -24,7 +27,11 @@ step. Items marked **(done)** are already in the code.
    Settings*. Sign-up confirmation and password reset both send email.
 4. **URLs.** In *Authentication → URL Configuration*, set **Site URL** to the
    address the web app is served from, and add it to **Redirect URLs**. The
-   confirmation and password-reset links open that address.
+   confirmation and password-reset links for web open that address. Add
+   `com.example.telerehab-app://login-callback` to the redirect allowlist for
+   Android and iOS. Keep this URL in sync with `AuthNotifier` and both mobile
+   manifests if you change the callback scheme. Verify both email links on the
+   device that initiated the request.
 5. **Leaked password protection.** Turn it on in *Authentication → Policies*
    (paid plans).
 6. **Advisors.** *Advisors → Security* and *Performance* should show no

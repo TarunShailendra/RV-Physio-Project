@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:telerehab_app/core/routing/redirect_policy.dart';
+import 'package:telerehab_app/features/assessment/models/ipaq_model.dart';
 import 'package:telerehab_app/features/assessment/notifiers/assessment_summary_notifier.dart';
 import 'package:telerehab_app/features/exercise/exercise_notifier.dart';
 import 'package:telerehab_app/features/exercise/protocol_adoption.dart';
@@ -196,6 +197,31 @@ void main() {
     expect(summary.ipaq, isNull);
     expect(summary.assessmentsLoaded, isFalse);
   });
+
+  test(
+    'an IPAQ save acknowledged after session reset cannot restore answers',
+    () async {
+      final handle = backend.handler!;
+      final gate = Completer<void>();
+      backend.handler = (request) async {
+        if (request.method == 'POST' &&
+            request.url.path == '/rest/v1/ipaq_results') {
+          await gate.future;
+          return jsonResponse(request, 201, null);
+        }
+        return handle(request);
+      };
+      await signIn(emailA);
+      final summary = AssessmentSummaryNotifier();
+      final save = summary.saveIpaq(const IPAQModel(walkDays: 5, walkMins: 30));
+      await settle();
+
+      summary.reset();
+      gate.complete();
+      expect(await save, AssessmentSaveResult.notSignedIn);
+      expect(summary.ipaq, isNull);
+    },
+  );
 
   test("the next patient does not inherit the previous one's load", () async {
     final gate = Completer<void>();

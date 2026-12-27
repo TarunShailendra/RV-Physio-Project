@@ -20,7 +20,7 @@ VoidCallback adoptPatientProtocol({
   required ExerciseNotifier exercise,
 }) {
   void adopt() {
-    if (!summary.assessmentsLoaded) return;
+    if (!summary.hasExercisePrescription) return;
     final protocol = summary.protocol;
     if (protocol.id == exercise.protocol.id) return;
     exercise.applyProtocol(protocol);

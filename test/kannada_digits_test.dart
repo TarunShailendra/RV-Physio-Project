@@ -36,6 +36,7 @@ final Map<String, String Function(AppLocalizations)> _placeholderCalls = {
   'repsAndHold': (l) => l.repsAndHold(1234567890, 1234567890),
   'setsLabel': (l) => l.setsLabel(1234567890),
   'daysOfTotal': (l) => l.daysOfTotal(1234567890, 1234567890),
+  'exerciseRepProgress': (l) => l.exerciseRepProgress(1234567890, 1234567890),
   'setOfTotal': (l) => l.setOfTotal(1234567890, 1234567890),
   'iqolItemScore': (l) => l.iqolItemScore(1234567890),
 };

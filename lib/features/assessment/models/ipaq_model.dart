@@ -96,10 +96,15 @@ class IPAQModel {
   /// classify identically to one filled in live.
   IPAQActivityLevel get computedActivityLevel {
     final activeDays = walkDays + moderateDays + vigorousDays;
-    if (vigorousDays >= 3 && totalMetMinutes >= 1500) {
+    // Compare exact tenths of a MET-minute, as the SQL numeric expression does.
+    final metTenths =
+        33 * totalWalkMins * walkDays +
+        40 * totalModerateMins * moderateDays +
+        80 * totalVigorousMins * vigorousDays;
+    if (vigorousDays >= 3 && metTenths >= 15000) {
       return IPAQActivityLevel.high;
     }
-    if (activeDays >= 7 && totalMetMinutes >= 3000) {
+    if (activeDays >= 7 && metTenths >= 30000) {
       return IPAQActivityLevel.high;
     }
     if (vigorousDays >= 3 && totalVigorousMins >= 20) {
@@ -111,7 +116,7 @@ class IPAQModel {
     if (walkDays >= 5 && totalWalkMins >= 30) {
       return IPAQActivityLevel.moderate;
     }
-    if (activeDays >= 5 && totalMetMinutes >= 600) {
+    if (activeDays >= 5 && metTenths >= 6000) {
       return IPAQActivityLevel.moderate;
     }
     return IPAQActivityLevel.low;

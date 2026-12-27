@@ -19,6 +19,8 @@ void main() {
     'week_number': 1,
     'day_number': day,
     'session_number': session,
+    if (session <= items)
+      'prescription_key': weekOne.prescriptionKeyAt(session - 1),
     'completed_at': '2026-11-01T09:00:00Z',
   };
 
@@ -32,6 +34,7 @@ void main() {
             week: 1,
             days: weekOne.daysPerWeek + 2,
             itemsPerDay: items,
+            protocol: mildLow,
           ))
             if (r['day_number'] != weekOne.daysPerWeek) r,
         ],
@@ -70,7 +73,12 @@ void main() {
   group('a load that is overtaken', () {
     test('a sign-out during the load discards its rows', () async {
       final store = FakeExerciseLogStore(
-        rows: completedRows(week: 1, days: 1, itemsPerDay: items),
+        rows: completedRows(
+          week: 1,
+          days: 1,
+          itemsPerDay: items,
+          protocol: mildLow,
+        ),
       )..fetchGate = Completer<void>();
       final dashboard = DashboardNotifier(store: store);
 
@@ -85,7 +93,12 @@ void main() {
 
     test('an earlier load never lands on top of a later one', () async {
       final store = FakeExerciseLogStore(
-        rows: completedRows(week: 1, days: 1, itemsPerDay: items),
+        rows: completedRows(
+          week: 1,
+          days: 1,
+          itemsPerDay: items,
+          protocol: mildLow,
+        ),
       )..fetchGate = Completer<void>();
       final dashboard = DashboardNotifier(store: store);
 

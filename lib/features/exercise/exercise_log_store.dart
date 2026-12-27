@@ -11,7 +11,7 @@ abstract class ExerciseLogStore {
   String? get currentUserId;
 
   /// Every completed row for [userId]: week_number, day_number,
-  /// session_number and completed_at.
+  /// session_number, prescription identity, and completed_at.
   Future<List<Map<String, dynamic>>> fetchCompleted(String userId);
 
   /// Records one completed item. Throws if the write is refused.
@@ -30,12 +30,23 @@ class SupabaseExerciseLogStore extends ExerciseLogStore {
 
   @override
   Future<List<Map<String, dynamic>>> fetchCompleted(String userId) async {
-    final rows = await _client
-        .from('exercise_logs')
-        .select('week_number, day_number, session_number, completed_at')
-        .eq('user_id', userId)
-        .eq('completed', true);
-    return List<Map<String, dynamic>>.from(rows);
+    final rows = <Map<String, dynamic>>[];
+    const pageSize = 500;
+    while (true) {
+      final page = await _client
+          .from('exercise_logs')
+          .select(
+            'week_number, day_number, session_number, completed_at, '
+            'prescription_key, exercise_key, reps, hold_seconds, rest_seconds, '
+            'duration_seconds',
+          )
+          .eq('user_id', userId)
+          .eq('completed', true)
+          .order('id')
+          .range(rows.length, rows.length + pageSize - 1);
+      rows.addAll(page);
+      if (page.length < pageSize) return rows;
+    }
   }
 
   @override
@@ -44,29 +55,8 @@ class SupabaseExerciseLogStore extends ExerciseLogStore {
         .from('exercise_logs')
         .upsert(
           row,
-          onConflict: 'user_id,week_number,day_number,session_number',
+          onConflict:
+              'user_id,week_number,day_number,session_number,prescription_key',
         );
   }
-}
-
-/// Completed items as week -> day -> session numbers, from exercise_logs rows.
-///
-/// Rows outside the eight weeks, or missing any of the three numbers, are
-/// skipped rather than trusted.
-Map<int, Map<int, Set<int>>> completedFromRows(
-  Iterable<Map<String, dynamic>> rows,
-) {
-  final completed = <int, Map<int, Set<int>>>{};
-  for (final row in rows) {
-    final week = row['week_number'] as int?;
-    final day = row['day_number'] as int?;
-    final session = row['session_number'] as int?;
-    if (week == null || day == null || session == null) continue;
-    if (week < 1 || week > 8) continue;
-    completed
-        .putIfAbsent(week, () => <int, Set<int>>{})
-        .putIfAbsent(day, () => <int>{})
-        .add(session);
-  }
-  return completed;
 }

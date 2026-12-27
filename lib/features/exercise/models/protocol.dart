@@ -3,6 +3,23 @@ import '../../assessment/models/ipaq_model.dart';
 /// Body position a pelvic floor contraction is performed in.
 enum ExercisePosition { supine, sitting, standing }
 
+/// Stable identity of the prescribed movement, position and dose.
+String prescriptionKeyFor(
+  String exerciseKey,
+  ExercisePosition? position,
+  int sets,
+  int? reps,
+  int? holdSeconds,
+  int? relaxSeconds,
+) => [
+  exerciseKey,
+  position?.name,
+  sets,
+  reps,
+  holdSeconds,
+  relaxSeconds,
+].join(':');
+
 /// One line of a protocol's prescription: an exercise plus its dose.
 ///
 /// [reps] is null for exercises the document prescribes without a count, such
@@ -44,6 +61,30 @@ class ProtocolWeekBlock {
   final int daysPerWeek;
   final String progressionFocus;
   final List<PrescribedItem> items;
+
+  /// A quick squeeze uses the preceding slow squeeze's position when unset.
+  ExercisePosition? positionAt(int index) {
+    final item = items[index];
+    if (item.position != null || item.exerciseKey != 'pfmt_quick') {
+      return item.position;
+    }
+    for (var i = index - 1; i >= 0; i--) {
+      if (items[i].exerciseKey == 'pfmt_slow') return items[i].position;
+    }
+    return null;
+  }
+
+  String prescriptionKeyAt(int index) {
+    final item = items[index];
+    return prescriptionKeyFor(
+      item.exerciseKey,
+      positionAt(index),
+      item.sets,
+      item.reps,
+      item.holdSeconds,
+      item.relaxSeconds,
+    );
+  }
 
   bool covers(int week) => week >= startWeek && week <= endWeek;
 }

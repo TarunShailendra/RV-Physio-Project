@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app.dart';
 import 'core/errors/error_reporting.dart';
 import 'core/locale/locale_notifier.dart';
+import 'core/theme/theme_preference.dart';
 import 'features/assessment/notifiers/assessment_summary_notifier.dart';
 import 'features/assessment/notifiers/iciq_notifier.dart';
 import 'features/assessment/notifiers/ipaq_notifier.dart';
@@ -37,7 +38,8 @@ void main() async {
   await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
 
   final localeNotifier = LocaleNotifier();
-  await localeNotifier.load();
+  final themePreference = ThemePreference();
+  await Future.wait([localeNotifier.load(), themePreference.load()]);
 
   final profileNotifier = ProfileNotifier();
   final dashboardNotifier = DashboardNotifier();
@@ -90,6 +92,7 @@ void main() async {
   runApp(
     AppProviders(
       localeNotifier: localeNotifier,
+      themePreference: themePreference,
       authNotifier: authNotifier,
       profileNotifier: profileNotifier,
       dashboardNotifier: dashboardNotifier,
@@ -107,6 +110,7 @@ class AppProviders extends StatelessWidget {
   const AppProviders({
     required this.child,
     this.localeNotifier,
+    this.themePreference,
     this.authNotifier,
     this.profileNotifier,
     this.dashboardNotifier,
@@ -119,6 +123,7 @@ class AppProviders extends StatelessWidget {
   });
   final Widget child;
   final LocaleNotifier? localeNotifier;
+  final ThemePreference? themePreference;
   final AuthNotifier? authNotifier;
   final ProfileNotifier? profileNotifier;
   final DashboardNotifier? dashboardNotifier;
@@ -134,6 +139,9 @@ class AppProviders extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(
           create: (_) => localeNotifier ?? LocaleNotifier(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => themePreference ?? ThemePreference(),
         ),
         ChangeNotifierProvider(create: (_) => authNotifier ?? AuthNotifier()),
         ChangeNotifierProvider(

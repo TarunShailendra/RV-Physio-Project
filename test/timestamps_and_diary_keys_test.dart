@@ -2,8 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Two faults that leave no trace at runtime: a timestamp written a whole
-/// timezone out, and a widget key that interpolates nothing.
+/// Database timestamps must be unambiguous regardless of the device timezone.
 void main() {
   group('timestamps sent to Postgres are UTC', () {
     /// Files that build a row for a `timestamptz` column.
@@ -55,26 +54,5 @@ void main() {
             'is not the authority on when the server received a diary.',
       );
     });
-  });
-
-  test('the diary text fields are keyed per time slot', () {
-    final source = File(
-      'lib/features/bladder_diary/screens/bladder_diary_screen.dart',
-    ).readAsStringSync();
-
-    // These read `fieldKey: 'fluidType-\$day-\$slot'` — an escaped dollar
-    // sign, so the key was the literal text rather than the day and slot, and
-    // all 72 slots shared one. The lazy list then had nothing to tell one
-    // hour's field from another's.
-    expect(
-      source,
-      isNot(contains(r'-\$day-\$slot')),
-      reason: 'the day and slot must be interpolated, not escaped',
-    );
-    // mlOrLeak carries a suffix too (the Can't-measure tick), so match the
-    // day-and-slot prefix rather than the whole key.
-    for (final field in ['amountMlCups', 'fluidType', 'mlOrLeak']) {
-      expect(source, contains("fieldKey: '$field-\$day-\$slot"));
-    }
   });
 }

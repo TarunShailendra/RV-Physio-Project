@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../core/locale/digits.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/patient_colors.dart';
 import '../../../core/utils/calendar.dart';
 import '../../../l10n/app_localizations.dart';
 import '../auth_feedback.dart';
@@ -39,6 +39,7 @@ class _SignupScreenState extends State<SignupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     final authNotifier = context.watch<AuthNotifier>();
     final l10n = AppLocalizations.of(context)!;
     // Month names in the app's language. These were a fixed English list.
@@ -47,8 +48,6 @@ class _SignupScreenState extends State<SignupScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.signUp),
-        backgroundColor: AppTheme.primaryColor,
-        foregroundColor: Colors.white,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: authNotifier.isLoading ? null : () => context.go('/login'),
@@ -278,17 +277,17 @@ class _SignupScreenState extends State<SignupScreen> {
                     const SizedBox(height: 24),
                     FilledButton(
                       style: FilledButton.styleFrom(
-                        backgroundColor: AppTheme.primaryColor,
-                        foregroundColor: Colors.white,
+                        backgroundColor: palette.accent,
+                        foregroundColor: palette.onAccent,
                       ),
                       onPressed: authNotifier.isLoading ? null : _handleSignup,
                       child: authNotifier.isLoading
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 20,
                               height: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: palette.accent,
                               ),
                             )
                           : Text(l10n.signUp),

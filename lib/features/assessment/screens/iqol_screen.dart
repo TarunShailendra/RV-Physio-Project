@@ -1,11 +1,10 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:percent_indicator/circular_percent_indicator.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/locale/digits.dart';
 import '../../../core/theme/glass_theme.dart';
+import '../../../core/theme/patient_colors.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../dashboard/dashboard_notifier.dart';
 import '../../exercise/exercise_notifier.dart';
@@ -13,6 +12,8 @@ import '../notifiers/assessment_summary_notifier.dart';
 import '../save_feedback.dart';
 import '../models/iqol_model.dart';
 import '../notifiers/iqol_notifier.dart';
+import '../widgets/assessment_choice_question.dart';
+import '../widgets/assessment_result_card.dart';
 
 class IqolScreen extends StatefulWidget {
   const IqolScreen({super.key});
@@ -116,6 +117,7 @@ class _IqolScreenState extends State<IqolScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     final l10n = AppLocalizations.of(context)!;
     final notifier = context.watch<IqolNotifier>();
     final options = [
@@ -128,135 +130,115 @@ class _IqolScreenState extends State<IqolScreen> {
     final questions = _questions(l10n);
 
     return Scaffold(
+      backgroundColor: palette.page,
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: const Icon(Icons.arrow_back),
           // Usually entered by a redirect or a context.go(), both of
           // which replace the stack, so there is often nothing to pop.
           onPressed: () =>
               context.canPop() ? context.pop() : context.go('/assessment'),
         ),
         title: Text(l10n.iqolTitle),
-        backgroundColor: const Color(0xFF00897B),
-        foregroundColor: Colors.white,
+        backgroundColor: palette.page,
+        foregroundColor: palette.ink,
       ),
-      body: GlassBackground(
-        child: SafeArea(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: LinearProgressIndicator(
-                    value: (_page + 1) / (_resultPage + 1),
-                    minHeight: 6,
-                    color: const Color(0xFF4DB6AC),
-                    backgroundColor: Colors.white.withValues(alpha: 0.2),
-                  ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: LinearProgressIndicator(
+                  value: (_page + 1) / (_resultPage + 1),
+                  minHeight: 6,
+                  color: palette.teal,
+                  backgroundColor: palette.border,
                 ),
               ),
-              Expanded(
-                child: PageView.builder(
-                  controller: _controller,
-                  // Swiping used to move between pages without any validation,
-                  // so all 22 questions could be skipped and submitted as
-                  // zeros. Paging is driven by the Back and Next buttons,
-                  // which check the current page, matching how the ICIQ and
-                  // IPAQ screens already behave.
-                  physics: const NeverScrollableScrollPhysics(),
-                  onPageChanged: (value) => setState(() {
-                    _page = value;
-                    _triedToAdvance = false;
-                  }),
-                  itemCount: _resultPage + 1,
-                  itemBuilder: (context, index) {
-                    if (index < IQOLModel.itemCount) {
-                      return _QuestionPage(
-                        title: questions[index],
-                        value: notifier.model.items[index],
-                        showError: _triedToAdvance,
-                        options: options,
-                        onChanged: (v) => notifier.updateItem(index, v),
-                      );
-                    }
-                    if (index == _backgroundPage) {
-                      return _AboutPage(
-                        notifier: notifier,
-                        showError: _triedToAdvance,
-                        l10n: l10n,
-                      );
-                    }
-                    return _IqolResultPage(notifier: notifier);
-                  },
-                ),
+            ),
+            Expanded(
+              child: PageView.builder(
+                controller: _controller,
+                // Swiping used to move between pages without any validation,
+                // so all 22 questions could be skipped and submitted as
+                // zeros. Paging is driven by the Back and Next buttons,
+                // which check the current page, matching how the ICIQ and
+                // IPAQ screens already behave.
+                physics: const NeverScrollableScrollPhysics(),
+                onPageChanged: (value) => setState(() {
+                  _page = value;
+                  _triedToAdvance = false;
+                }),
+                itemCount: _resultPage + 1,
+                itemBuilder: (context, index) {
+                  if (index < IQOLModel.itemCount) {
+                    return _QuestionPage(
+                      title: questions[index],
+                      value: notifier.model.items[index],
+                      showError: _triedToAdvance,
+                      options: options,
+                      onChanged: (v) => notifier.updateItem(index, v),
+                    );
+                  }
+                  if (index == _backgroundPage) {
+                    return _AboutPage(
+                      notifier: notifier,
+                      showError: _triedToAdvance,
+                      l10n: l10n,
+                    );
+                  }
+                  return _IqolResultPage(notifier: notifier);
+                },
               ),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    if (_page > 0)
-                      Expanded(
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            side: BorderSide(
-                              color: Colors.white.withValues(alpha: 0.5),
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                          ),
-                          onPressed: _goBack,
-                          child: Text(l10n.assessmentBack),
-                        ),
-                      ),
-                    if (_page > 0) const SizedBox(width: 12),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  if (_page > 0)
                     Expanded(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(14),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(
-                                0xFF00897B,
-                              ).withValues(alpha: 0.5),
-                              blurRadius: 12,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFF00897B),
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            padding: const EdgeInsets.symmetric(vertical: 16),
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: palette.accent,
+                          side: BorderSide(color: palette.border),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
                           ),
-                          onPressed: _isSubmitting
-                              ? null
-                              : _page == _resultPage
-                              ? _handleSubmit
-                              : () => _handleNext(notifier),
-                          child: Text(
-                            _page == _resultPage
-                                ? l10n.submit
-                                : l10n.assessmentNext,
-                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 16),
                         ),
+                        onPressed: _goBack,
+                        child: Text(l10n.assessmentBack),
                       ),
                     ),
-                  ],
-                ),
+                  if (_page > 0) const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: palette.accent,
+                        foregroundColor: palette.onAccent,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                      ),
+                      onPressed: _isSubmitting
+                          ? null
+                          : _page == _resultPage
+                          ? _handleSubmit
+                          : () => _handleNext(notifier),
+                      child: Text(
+                        _page == _resultPage
+                            ? l10n.submit
+                            : l10n.assessmentNext,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -303,137 +285,22 @@ class _QuestionPage extends StatelessWidget {
   final List<String> options;
   final ValueChanged<int> onChanged;
 
-  int get _displayValue => value == 0 ? 1 : value;
-
-  String get _currentLabel {
-    if (value == 0) return '';
-    final index = value - 1;
-    if (index >= 0 && index < options.length) {
-      return '$value — ${options[index]}';
-    }
-    return '';
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final unanswered = value == 0;
-
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       children: [
-        _RequiredQuestionLabel(
-          label: title,
-          style: Theme.of(
-            context,
-          ).textTheme.titleLarge?.copyWith(color: Colors.white),
+        AssessmentChoiceQuestion(
+          title: title,
+          choices: {
+            for (final (index, label) in options.indexed) index + 1: label,
+          },
+          value: value == 0 ? null : value,
+          showError: showError,
+          onChanged: onChanged,
+          scoreLabel: value == 0 ? null : l10n.iqolItemScore(value),
         ),
-        const SizedBox(height: 16),
-        GlassCard(
-          hasError: showError && unanswered,
-          padding: const EdgeInsets.all(20),
-          opacity: 0.12,
-          child: Column(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: Text(
-                      _currentLabel.isEmpty
-                          ? '--'
-                          : localDigits(context, _currentLabel),
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ),
-              ),
-              if (_currentLabel.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(
-                  l10n.iqolItemScore(value),
-                  style: const TextStyle(color: Colors.white70, fontSize: 12),
-                ),
-              ],
-              const SizedBox(height: 16),
-              SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  activeTrackColor: const Color(0xFF4DB6AC),
-                  inactiveTrackColor: Colors.white.withValues(alpha: 0.2),
-                  thumbColor: Colors.white,
-                  overlayColor: const Color(0xFF00897B).withValues(alpha: 0.2),
-                  valueIndicatorColor: const Color(0xFF00897B),
-                  valueIndicatorTextStyle: const TextStyle(color: Colors.white),
-                  thumbShape: GlowingThumbShape(),
-                ),
-                child: Slider(
-                  min: 1,
-                  max: 5,
-                  divisions: 4,
-                  value: _displayValue.toDouble(),
-                  // An unanswered item rests the thumb on 1. A Slider fires
-                  // onChanged only when the value moves, so without committing
-                  // on tap-down a patient whose answer really is 1 had to drag
-                  // away and back to register it.
-                  onChangeStart: (v) => onChanged(v.round()),
-                  onChanged: (v) => onChanged(v.round()),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        options.first,
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 12,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                    Flexible(
-                      child: Text(
-                        options.last,
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 12,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (showError && unanswered)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(
-              l10n.completeAllQuestions,
-              style: const TextStyle(color: Colors.redAccent, fontSize: 12),
-            ),
-          ),
       ],
     );
   }
@@ -447,13 +314,14 @@ class _RequiredQuestionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     return Text.rich(
       TextSpan(
         text: label,
-        children: const [
+        children: [
           TextSpan(
             text: ' *',
-            style: TextStyle(color: Colors.redAccent),
+            style: TextStyle(color: palette.error),
           ),
         ],
       ),
@@ -475,6 +343,7 @@ class _AboutPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     final model = notifier.model;
     final hasDuration = model.hasDuration;
 
@@ -485,7 +354,7 @@ class _AboutPage extends StatelessWidget {
           label: l10n.iqolAboutTitle,
           style: Theme.of(
             context,
-          ).textTheme.titleLarge?.copyWith(color: Colors.white),
+          ).textTheme.titleLarge?.copyWith(color: palette.ink),
         ),
         const SizedBox(height: 8),
         GlassLabeledSlider(
@@ -536,17 +405,16 @@ class _AboutPage extends StatelessWidget {
           onChanged: (v) => notifier.updateBackground(severity: v),
         ),
         const SizedBox(height: 16),
-        GlassCard(
+        PatientFormCard(
           padding: const EdgeInsets.symmetric(horizontal: 8),
-          opacity: 0.12,
           child: Column(
             children: [
               SwitchListTile(
                 title: Text(
                   l10n.iqol_about_q4,
-                  style: const TextStyle(color: Colors.white),
+                  style: TextStyle(color: palette.ink),
                 ),
-                activeThumbColor: const Color(0xFF4DB6AC),
+                activeThumbColor: palette.teal,
                 onChanged: (value) =>
                     notifier.updateBackground(stressLeak: value),
                 value: notifier.model.stressLeak,
@@ -557,9 +425,9 @@ class _AboutPage extends StatelessWidget {
               SwitchListTile(
                 title: Text(
                   l10n.iqol_about_q5,
-                  style: const TextStyle(color: Colors.white),
+                  style: TextStyle(color: palette.ink),
                 ),
-                activeThumbColor: const Color(0xFF4DB6AC),
+                activeThumbColor: palette.teal,
                 onChanged: (value) =>
                     notifier.updateBackground(urgeLeak: value),
                 value: notifier.model.urgeLeak,
@@ -588,7 +456,7 @@ class _AboutPage extends StatelessWidget {
             padding: const EdgeInsets.only(top: 12),
             child: Text(
               l10n.completeAllQuestions,
-              style: const TextStyle(color: Colors.redAccent, fontSize: 12),
+              style: TextStyle(color: palette.error, fontSize: 12),
             ),
           ),
       ],
@@ -605,37 +473,11 @@ class _IqolResultPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final score = notifier.score.clamp(0.0, 100.0);
-    return Center(
-      child: GlassCard(
-        padding: const EdgeInsets.all(24),
-        opacity: 0.12,
-        child: CircularPercentIndicator(
-          radius: 90,
-          lineWidth: 12,
-          percent: score / 100,
-          circularStrokeCap: CircularStrokeCap.round,
-          progressColor: const Color(0xFF4DB6AC),
-          backgroundColor: Colors.white.withValues(alpha: 0.1),
-          center: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                l10n.iqolScoreOutOf100,
-                style: const TextStyle(color: Colors.white70, fontSize: 12),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                localDigits(context, score.toStringAsFixed(1)),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 32,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return AssessmentResultCard(
+      icon: Icons.favorite_outline,
+      label: l10n.iqolScoreOutOf100,
+      value: localDigits(context, score.toStringAsFixed(1)),
+      progress: score / 100,
     );
   }
 }

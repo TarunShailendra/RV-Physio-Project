@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'exercise_log_store.dart';
+import 'exercise_progress.dart';
 import 'models/exercise_model.dart';
 import 'models/protocol.dart';
 import 'protocols/protocol_lookup.dart';
@@ -34,19 +35,15 @@ class ExerciseNotifier extends ChangeNotifier {
   final ExerciseVideo? Function(String exerciseKey, ExercisePosition? position)
   videoLookup;
 
-  /// Every completed item, week -> day -> session numbers, exactly as the
-  /// log holds them. The source of truth for progress.
-  ///
-  /// The plans and completed weeks are derived from this for whichever
-  /// protocol is current, by [_rebuild]. They used to be the only record,
-  /// built once from the protocol held when progress loaded — the severe
-  /// fallback, at sign-in — and discarded by applyProtocol, so a patient on
-  /// any other protocol lost their ticks and could be locked back into week 1.
-  final Map<int, Map<int, Set<int>>> _completed = {};
+  List<Map<String, dynamic>> _loadedRows = [];
+  // Keep writes acknowledged during a concurrent fetch, whose response can
+  // predate those writes.
+  final Map<(int, int, int, String), Map<String, dynamic>> _localRows = {};
+  final Set<(int, int, int, String)> _pending = {};
+  int _session = 0;
+  int _progressRequest = 0;
 
-  /// Items ticked locally whose write has not returned yet. A load that
-  /// lands meanwhile must not untick them.
-  final Set<(int, int, int)> _pending = {};
+  Map<int, Map<int, Set<int>>> _completed = {};
 
   final Map<int, WeeklyPlan> _plans = {};
   final Set<int> _completedWeeks = {};
@@ -111,24 +108,9 @@ class ExerciseNotifier extends ChangeNotifier {
     return videoLookup(session.exerciseKey, _videoPosition(session));
   }
 
-  /// The position the current item's video should show.
-  ///
-  /// The protocol tables give quick squeezes no position of their own, and
-  /// their written steps say to do them in the same position as the slow
-  /// squeezes "depending on your plan". So they borrow the position of the
-  /// nearest slow squeeze before them in the day — the more advanced one in
-  /// the weeks that prescribe two. Without this the video stayed lying down
-  /// from week 3 on, while the plan had moved to sitting and then standing.
-  ExercisePosition? _videoPosition(ExerciseSession session) {
-    if (session.position != null || session.exerciseKey != 'pfmt_quick') {
-      return session.position;
-    }
-    final sessions = currentDay?.sessions ?? const <ExerciseSession>[];
-    for (var i = currentSessionIndex - 1; i >= 0; i--) {
-      if (sessions[i].exerciseKey == 'pfmt_slow') return sessions[i].position;
-    }
-    return null;
-  }
+  ExercisePosition? _videoPosition(ExerciseSession session) => _protocol
+      .blockForWeek(session.week)
+      .positionAt(session.sessionNumber - 1);
 
   /// Index into [ExerciseVideo.sides] for [currentRep]: 0 unless the video
   /// alternates, when the sides go A, B, A, B and restart on A each set.
@@ -191,6 +173,10 @@ class ExerciseNotifier extends ChangeNotifier {
   /// Rebuilds the plans and completed weeks from [_completed] for the current
   /// protocol. A week with nothing completed is built when it is opened.
   void _rebuild() {
+    _completed = completedFromRows([
+      ..._loadedRows,
+      ..._localRows.values,
+    ], _protocol);
     _plans.clear();
     _completedWeeks.clear();
     for (final week in _completed.keys) {
@@ -208,18 +194,6 @@ class ExerciseNotifier extends ChangeNotifier {
     week,
     completed: _completed[week] ?? const {},
   );
-
-  /// Rebuilds one week after an item in it was ticked or unticked.
-  void _refreshWeek(int week) {
-    final plan = _planFor(week);
-    _plans[week] = plan;
-    if (plan.isCompleted) {
-      _completedWeeks.add(week);
-    } else {
-      _completedWeeks.remove(week);
-    }
-    if (currentPlan?.weekNumber == week) currentPlan = plan;
-  }
 
   /// Opens [week] at its first unfinished day and item, with a fresh timer.
   void _openWeek(int week) {
@@ -307,35 +281,23 @@ class ExerciseNotifier extends ChangeNotifier {
   /// loses anything: the rows are kept, and [applyProtocol] rebuilds from
   /// them.
   Future<void> loadProgress() async {
-    final String? userId;
-    final List<Map<String, dynamic>> rows;
+    final request = ++_progressRequest;
+    final userId = _store.currentUserId;
+    if (userId == null) return;
+    List<Map<String, dynamic>> rows;
     try {
-      userId = _store.currentUserId;
-      if (userId == null) return;
       rows = await _store.fetchCompleted(userId);
     } catch (e) {
+      if (request != _progressRequest || _store.currentUserId != userId) return;
       debugPrint('loadProgress failed: $e');
-      // Keep whatever is already known rather than presenting an empty week
-      // as the truth. The screen offers a retry.
       progressLoadFailed = true;
       notifyListeners();
       return;
     }
 
-    // The patient signed out, or someone else signed in, while this was in
-    // flight. These rows are not theirs.
-    if (_store.currentUserId != userId) return;
-
+    if (request != _progressRequest || _store.currentUserId != userId) return;
     progressLoadFailed = false;
-    _completed
-      ..clear()
-      ..addAll(completedFromRows(rows));
-    for (final (week, day, session) in _pending) {
-      _completed
-          .putIfAbsent(week, () => <int, Set<int>>{})
-          .putIfAbsent(day, () => <int>{})
-          .add(session);
-    }
+    _loadedRows = rows;
     _rebuild();
 
     // Any plan on screen was replaced. Keep the week the patient was on.
@@ -537,89 +499,72 @@ class ExerciseNotifier extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Marks an item done and saves it. Returns whether the save landed.
-  ///
-  /// The tick shows straight away and is rolled back if the write fails. A
-  /// failure used to be only logged, leaving the item ticked on screen and
-  /// gone on the next launch.
-  ///
-  /// [protocolRevision] moves only once the write has landed. Moving it first
-  /// let the route guard send the patient on to the I-QOL while the detail
-  /// sheet was still waiting on the save, removing the page beneath it.
-  Future<bool> completeSession(int dayIndex, int sessionIndex) async {
+  /// Shows a tick and unlocks progress once the write is confirmed.
+  /// [expected] prevents an open sheet from saving a replacement exercise.
+  Future<bool> completeSession(
+    int dayIndex,
+    int sessionIndex, {
+    ExerciseSession? expected,
+  }) async {
     final plan = currentPlan;
-    if (plan == null) return false;
-    if (dayIndex < 0 || dayIndex >= plan.days.length) return false;
-    if (sessionIndex < 0 ||
-        sessionIndex >= plan.days[dayIndex].sessions.length) {
+    if (plan == null || dayIndex < 0 || dayIndex >= plan.days.length) {
       return false;
     }
+    final sessions = plan.days[dayIndex].sessions;
+    if (sessionIndex < 0 || sessionIndex >= sessions.length) return false;
+    final item = sessions[sessionIndex];
+    if (expected != null &&
+        (item.week != expected.week ||
+            item.day != expected.day ||
+            item.sessionNumber != expected.sessionNumber ||
+            item.prescriptionKey != expected.prescriptionKey)) {
+      return false;
+    }
+    if (item.isCompleted) return true;
 
-    final session = plan.days[dayIndex].sessions[sessionIndex];
-    if (session.isCompleted) return true;
-    final key = (session.week, session.day, session.sessionNumber);
-
-    // Nothing can be saved without a patient, so nothing is ticked.
     final userId = _store.currentUserId;
     if (userId == null) return false;
+    final session = _session;
+    final key = (item.week, item.day, item.sessionNumber, item.prescriptionKey);
+    if (!_pending.add(key)) return false;
 
-    _pending.add(key);
-    _setCompleted(key, true);
-    if (dayIndex == currentDayIndex) {
-      currentSessionIndex = _firstIncompleteSession();
-    }
-    _resetTimer();
-    notifyListeners();
-
-    var saved = true;
+    final row = <String, dynamic>{
+      'user_id': userId,
+      'week_number': item.week,
+      'day_number': item.day,
+      'session_number': item.sessionNumber,
+      'prescription_key': item.prescriptionKey,
+      'exercise_key': item.exerciseKey,
+      'exercise_name': item.exerciseName,
+      'reps': item.reps,
+      'hold_seconds': item.holdSeconds,
+      'rest_seconds': item.relaxSeconds,
+      'completed': true,
+      'duration_seconds': _durationSeconds(item),
+      'completed_at': DateTime.now().toUtc().toIso8601String(),
+    };
     try {
-      await _store.saveCompleted({
-        'user_id': userId,
-        'week_number': session.week,
-        'day_number': session.day,
-        'session_number': session.sessionNumber,
-        'exercise_key': session.exerciseKey,
-        'exercise_name': session.exerciseName,
-        'reps': session.reps,
-        'hold_seconds': session.holdSeconds,
-        'rest_seconds': session.relaxSeconds,
-        'completed': true,
-        'duration_seconds': _durationSeconds(session),
-        'completed_at': DateTime.now().toUtc().toIso8601String(),
-      });
+      await _store.saveCompleted(row);
     } catch (e) {
       debugPrint('exercise_logs upsert failed: $e');
-      saved = false;
+      return false;
+    } finally {
+      if (session == _session) _pending.remove(key);
     }
 
-    // Signed out meanwhile: reset() has already cleared everything.
-    if (!_pending.remove(key)) return saved;
-
-    if (saved) {
-      protocolRevision.value++;
-    } else {
-      _setCompleted(key, false);
-      if (currentPlan?.weekNumber == session.week &&
-          dayIndex == currentDayIndex) {
-        currentSessionIndex = sessionIndex;
-        _resetTimer();
-      }
+    if (session != _session || _store.currentUserId != userId) return false;
+    _localRows[key] = row;
+    _rebuild();
+    if (currentPlan?.weekNumber == item.week &&
+        currentDayIndex == dayIndex &&
+        currentSessionIndex == sessionIndex &&
+        currentSession?.prescriptionKey == item.prescriptionKey) {
+      currentSessionIndex = _firstIncompleteSession();
+      _resetTimer();
     }
+    protocolRevision.value++;
     notifyListeners();
-    return saved;
-  }
-
-  void _setCompleted((int, int, int) key, bool done) {
-    final (week, day, session) = key;
-    if (done) {
-      _completed
-          .putIfAbsent(week, () => <int, Set<int>>{})
-          .putIfAbsent(day, () => <int>{})
-          .add(session);
-    } else {
-      _completed[week]?[day]?.remove(session);
-    }
-    _refreshWeek(week);
+    return true;
   }
 
   int _firstIncompleteDay(WeeklyPlan plan) {
@@ -664,6 +609,10 @@ class ExerciseNotifier extends ChangeNotifier {
     _cancelTimers();
     _timer = null;
     _movement = null;
+    _session++;
+    _progressRequest++;
+    _loadedRows = [];
+    _localRows.clear();
     _completed.clear();
     _pending.clear();
     _plans.clear();

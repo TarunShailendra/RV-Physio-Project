@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/patient_colors.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../assessment/notifiers/assessment_summary_notifier.dart';
 import '../../exercise/exercise_notifier.dart';
@@ -29,6 +29,7 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     final l10n = AppLocalizations.of(context)!;
     // Watched, not read: the results usually arrive after this opens (the
     // restore at sign-in), and a read left the tiles showing what was known
@@ -37,15 +38,7 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
     final exercise = context.watch<ExerciseNotifier>();
 
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => context.go('/dashboard'),
-        ),
-        title: Text(l10n.assessmentResult),
-        backgroundColor: AppTheme.primaryColor,
-        foregroundColor: Colors.white,
-      ),
+      appBar: AppBar(title: Text(l10n.assessmentResult)),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -53,7 +46,8 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
             if (summary.assessmentsLoadFailed)
               Card(
                 child: ListTile(
-                  leading: const Icon(Icons.cloud_off, color: Colors.orange),
+                  minTileHeight: 64,
+                  leading: Icon(Icons.cloud_off, color: palette.warning),
                   title: Text(l10n.assessmentLoadFailed),
                   trailing: TextButton(
                     onPressed: summary.retryLoadIfFailed,
@@ -115,21 +109,23 @@ class _AssessmentTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     return Card(
       child: ListTile(
+        minTileHeight: 64,
         leading: CircleAvatar(
-          backgroundColor: AppTheme.primaryColor.withAlpha(24),
-          foregroundColor: AppTheme.primaryColor,
+          backgroundColor: palette.tint,
+          foregroundColor: palette.accent,
           child: Icon(icon),
         ),
         title: Text(
           title,
-          style: TextStyle(color: locked ? Colors.grey : null),
+          style: TextStyle(color: locked ? palette.muted : null),
         ),
         trailing: locked
-            ? const Icon(Icons.lock, color: Colors.grey)
+            ? Icon(Icons.lock, color: palette.muted)
             : completed
-            ? const Icon(Icons.check_circle, color: Colors.green)
+            ? Icon(Icons.check_circle, color: palette.teal)
             : const Icon(Icons.chevron_right),
         onTap: locked ? null : onTap,
       ),

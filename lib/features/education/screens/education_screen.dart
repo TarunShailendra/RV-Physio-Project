@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/app_bottom_navigation.dart';
+import '../../../core/theme/patient_colors.dart';
 import '../../../l10n/app_localizations.dart';
 
 class EducationScreen extends StatelessWidget {
@@ -43,19 +41,11 @@ class EducationScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => context.go('/dashboard'),
-        ),
-        title: Text(l10n.education),
-        backgroundColor: AppTheme.primaryColor,
-        foregroundColor: Colors.white,
-      ),
-      bottomNavigationBar: const AppBottomNavigation(),
+      appBar: AppBar(title: Text(l10n.education)),
       body: SafeArea(
         child: ListView.separated(
           padding: const EdgeInsets.all(16),
@@ -66,11 +56,10 @@ class EducationScreen extends StatelessWidget {
 
             return Card(
               child: ListTile(
+                minTileHeight: 64,
                 leading: CircleAvatar(
-                  backgroundColor: AppTheme.primaryColor.withAlpha(
-                    20,
-                  ), // 0.12 opacity
-                  foregroundColor: AppTheme.primaryColor,
+                  backgroundColor: palette.tint,
+                  foregroundColor: palette.accent,
                   child: Icon(article.icon),
                 ),
                 title: Text(_getLocalizedTitle(article.titleKey, l10n)),
@@ -79,7 +68,7 @@ class EducationScreen extends StatelessWidget {
                 ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
-                  Navigator.of(context).push(
+                  Navigator.of(context, rootNavigator: true).push(
                     MaterialPageRoute<void>(
                       builder: (_) => _EducationDetailScreen(
                         titleKey: article.titleKey,
@@ -149,6 +138,7 @@ class _EducationDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
     final l10n = AppLocalizations.of(context)!;
     final title = _getLocalizedTitle(titleKey, l10n);
     final subtitle = _getLocalizedSubtitle(subtitleKey, l10n);
@@ -157,18 +147,16 @@ class _EducationDetailScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => context.pop(),
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(title),
-        backgroundColor: AppTheme.primaryColor,
-        foregroundColor: Colors.white,
       ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            Icon(icon, size: 48, color: AppTheme.primaryColor),
+            Icon(icon, size: 48, color: palette.accent),
             const SizedBox(height: 16),
             Text(title, style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 8),
@@ -176,7 +164,7 @@ class _EducationDetailScreen extends StatelessWidget {
               subtitle,
               style: Theme.of(
                 context,
-              ).textTheme.titleMedium?.copyWith(color: AppTheme.primaryColor),
+              ).textTheme.titleMedium?.copyWith(color: palette.accent),
             ),
             const SizedBox(height: 24),
             Text(detailContent, style: Theme.of(context).textTheme.bodyLarge),

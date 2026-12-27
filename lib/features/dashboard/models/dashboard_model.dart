@@ -8,6 +8,7 @@ class DashboardModel {
     required this.iciqScorePre,
     required this.iciqScorePost,
     required this.weeklyAdherence,
+    this.hasExerciseActivity = false,
   });
 
   final int currentWeek;
@@ -18,6 +19,7 @@ class DashboardModel {
   final int iciqScorePre;
   final int iciqScorePost;
   final List<double> weeklyAdherence;
+  final bool hasExerciseActivity;
 
   DashboardModel copyWith({
     int? currentWeek,
@@ -28,6 +30,7 @@ class DashboardModel {
     int? iciqScorePre,
     int? iciqScorePost,
     List<double>? weeklyAdherence,
+    bool? hasExerciseActivity,
   }) {
     return DashboardModel(
       currentWeek: currentWeek ?? this.currentWeek,
@@ -40,6 +43,7 @@ class DashboardModel {
       iciqScorePre: iciqScorePre ?? this.iciqScorePre,
       iciqScorePost: iciqScorePost ?? this.iciqScorePost,
       weeklyAdherence: weeklyAdherence ?? this.weeklyAdherence,
+      hasExerciseActivity: hasExerciseActivity ?? this.hasExerciseActivity,
     );
   }
 
@@ -53,10 +57,14 @@ class DashboardModel {
       'iciqScorePre': iciqScorePre,
       'iciqScorePost': iciqScorePost,
       'weeklyAdherence': weeklyAdherence,
+      'hasExerciseActivity': hasExerciseActivity,
     };
   }
 
   factory DashboardModel.fromJson(Map<String, dynamic> json) {
+    final weeklyAdherence = (json['weeklyAdherence'] as List)
+        .map((value) => (value as num).toDouble())
+        .toList();
     return DashboardModel(
       currentWeek: json['currentWeek'] as int,
       totalWeeks: json['totalWeeks'] as int? ?? 8,
@@ -65,9 +73,10 @@ class DashboardModel {
       adherencePercentage: (json['adherencePercentage'] as num).toDouble(),
       iciqScorePre: json['iciqScorePre'] as int,
       iciqScorePost: json['iciqScorePost'] as int,
-      weeklyAdherence: (json['weeklyAdherence'] as List)
-          .map((value) => (value as num).toDouble())
-          .toList(),
+      weeklyAdherence: weeklyAdherence,
+      hasExerciseActivity:
+          json['hasExerciseActivity'] as bool? ??
+          weeklyAdherence.any((value) => value > 0),
     );
   }
 }

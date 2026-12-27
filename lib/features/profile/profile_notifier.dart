@@ -111,7 +111,13 @@ class ProfileNotifier extends ChangeNotifier {
 
   /// Clears the loaded profile. Called when the session ends so the next
   /// patient to sign in on this device does not see the previous one's data.
+  int _session = 0;
+
+  bool _isCurrent(int session, String userId) =>
+      session == _session && _supabase.auth.currentUser?.id == userId;
+
   void reset() {
+    _session++;
     profile = null;
     isLoading = false;
     errorMessage = null;
@@ -123,6 +129,7 @@ class ProfileNotifier extends ChangeNotifier {
   Future<void> loadProfile() async {
     final user = _supabase.auth.currentUser;
     if (user == null) return;
+    final session = _session;
 
     isLoading = true;
     errorMessage = null;
@@ -138,17 +145,23 @@ class ProfileNotifier extends ChangeNotifier {
           )
           .eq('id', user.id)
           .maybeSingle();
+      if (!_isCurrent(session, user.id)) return;
       profile = row == null ? null : ProfileModel.fromJson(row);
     } catch (e) {
+      if (!_isCurrent(session, user.id)) return;
       _fail(e);
       loadFailed = true;
     } finally {
-      isLoading = false;
-      notifyListeners();
+      if (_isCurrent(session, user.id)) {
+        isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
-  Future<void> saveProfile(ProfileModel p) async {
+  Future<bool> saveProfile(ProfileModel p) async {
+    final session = _session;
+    if (!_isCurrent(session, p.userId)) return false;
     isLoading = true;
     errorMessage = null;
     failure = ProfileFailure.none;
@@ -163,6 +176,7 @@ class ProfileNotifier extends ChangeNotifier {
       final row = buildProfileUpsertRow(p, completedAt);
 
       await _supabase.from('profiles').upsert(row, onConflict: 'id');
+      if (!_isCurrent(session, p.userId)) return false;
       profile = ProfileModel(
         userId: p.userId,
         city: p.city,
@@ -186,11 +200,15 @@ class ProfileNotifier extends ChangeNotifier {
         hasHypertension: p.hasHypertension,
         gender: p.gender,
       );
+      return true;
     } catch (e) {
-      _fail(e);
+      if (_isCurrent(session, p.userId)) _fail(e);
+      return false;
     } finally {
-      isLoading = false;
-      notifyListeners();
+      if (_isCurrent(session, p.userId)) {
+        isLoading = false;
+        notifyListeners();
+      }
     }
   }
 }

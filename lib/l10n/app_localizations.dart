@@ -98,6 +98,48 @@ abstract class AppLocalizations {
     Locale('kn'),
   ];
 
+  /// No description provided for @showPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get showPassword;
+
+  /// No description provided for @hidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get hidePassword;
+
+  /// No description provided for @navHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get navHome;
+
+  /// No description provided for @navTests.
+  ///
+  /// In en, this message translates to:
+  /// **'Tests'**
+  String get navTests;
+
+  /// No description provided for @navLearn.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn'**
+  String get navLearn;
+
+  /// No description provided for @reassessmentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reassessment'**
+  String get reassessmentTitle;
+
+  /// No description provided for @reassessmentUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Reassessment is currently unavailable.'**
+  String get reassessmentUnavailable;
+
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
@@ -281,7 +323,7 @@ abstract class AppLocalizations {
   /// No description provided for @startExercise.
   ///
   /// In en, this message translates to:
-  /// **'Start Today\'s Exercise'**
+  /// **'Continue exercise'**
   String get startExercise;
 
   /// No description provided for @weeklyAdherence.
@@ -571,6 +613,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Consult a healthcare professional if incontinence affects your quality of life, you have pain or blood in urine, symptoms worsen, or you\'re unsure about the cause. Early assessment often leads to better outcomes.'**
   String get whenToSeeDoctorDetail;
+
+  /// No description provided for @chooseExerciseWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Select week'**
+  String get chooseExerciseWeek;
+
+  /// No description provided for @exerciseCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get exerciseCompleted;
 
   /// No description provided for @weekNumber.
   ///
@@ -1340,11 +1394,23 @@ abstract class AppLocalizations {
   /// **'Could not load your dashboard. Please check your connection and try again.'**
   String get dashboardLoadFailed;
 
+  /// No description provided for @todayExerciseSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s exercise session'**
+  String get todayExerciseSession;
+
   /// No description provided for @dashboardNoData.
   ///
   /// In en, this message translates to:
-  /// **'Your progress will appear here once you start the exercises.'**
+  /// **'Finish an exercise to see your weekly progress here.'**
   String get dashboardNoData;
+
+  /// No description provided for @diaryEntryDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get diaryEntryDone;
 
   /// No description provided for @assessmentSaveFailed.
   ///
@@ -1645,6 +1711,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back'**
   String get assessmentBack;
+
+  /// No description provided for @selectedAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected answer'**
+  String get selectedAnswer;
+
+  /// No description provided for @sliderAnswerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap or drag to answer'**
+  String get sliderAnswerHint;
+
+  /// No description provided for @selectAllThatApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all that apply'**
+  String get selectAllThatApply;
 
   /// No description provided for @assessmentResult.
   ///
@@ -2168,6 +2252,30 @@ abstract class AppLocalizations {
   /// **'Kannada'**
   String get languageKannada;
 
+  /// No description provided for @appearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get appearance;
+
+  /// No description provided for @themeFollowDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow device'**
+  String get themeFollowDevice;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
   /// No description provided for @languageSystem.
   ///
   /// In en, this message translates to:
@@ -2305,6 +2413,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{done}/{total} days'**
   String daysOfTotal(int done, int total);
+
+  /// No description provided for @exerciseRepProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Rep {current} / {total}'**
+  String exerciseRepProgress(int current, int total);
 
   /// The set the patient is on, under the rep counter
   ///
