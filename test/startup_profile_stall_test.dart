@@ -57,6 +57,7 @@ void main() {
       anonKey: 'test-anon-key',
       httpClient: client,
       authOptions: const FlutterAuthClientOptions(
+        detectSessionInUri: false,
         localStorage: _StoredSessionStorage(userId: userId, email: email),
         autoRefreshToken: false,
       ),
