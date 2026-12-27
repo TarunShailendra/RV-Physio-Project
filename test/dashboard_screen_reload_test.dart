@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:telerehab_app/core/brand/rv_physio_logo.dart';
 import 'package:telerehab_app/features/assessment/models/iciq_model.dart';
 import 'package:telerehab_app/features/assessment/models/ipaq_model.dart';
 import 'package:telerehab_app/features/assessment/notifiers/assessment_summary_notifier.dart';
@@ -138,6 +139,20 @@ void main() {
       expect(find.text('Diary route'), findsOneWidget);
     },
   );
+
+  testWidgets('the app name is at the top of the dashboard', (tester) async {
+    await pumpScreen(tester);
+
+    final bar = find.byType(AppBar);
+    expect(
+      find.descendant(of: bar, matching: find.text('RV Physio')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: bar, matching: find.byType(RvPhysioLogo)),
+      findsOneWidget,
+    );
+  });
 
   testWidgets('weekly progress appears after the first logged exercise', (
     tester,

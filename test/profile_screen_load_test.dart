@@ -160,6 +160,33 @@ void main() {
     expect(find.byType(ProfileScreen), findsOneWidget);
   });
 
+  testWidgets('the language choices are English and Kannada only', (
+    tester,
+  ) async {
+    serve();
+    await pumpProfile(tester);
+
+    final options = tester.widgetList<RadioListTile<String>>(
+      find.byType(RadioListTile<String>),
+    );
+    expect(options.map((option) => option.value), ['en', 'kn']);
+    expect(find.text('Use device language'), findsNothing);
+
+    // Nothing chosen yet: the language on screen is the one marked.
+    final group = find.byType(RadioGroup<String>);
+    expect(tester.widget<RadioGroup<String>>(group).groupValue, 'en');
+
+    final kannada = find.widgetWithText(RadioListTile<String>, 'Kannada');
+    await tester.ensureVisible(kannada);
+    await tester.pumpAndSettle();
+    await tester.tap(kannada);
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<RadioGroup<String>>(group).groupValue, 'kn');
+    final profile = tester.element(find.byType(ProfileScreen));
+    expect(profile.read<LocaleNotifier>().locale, const Locale('kn'));
+  });
+
   testWidgets('a_long_value_wraps_instead_of_overflowing', (tester) async {
     tester.view.physicalSize = const Size(360, 2400);
     tester.view.devicePixelRatio = 1;

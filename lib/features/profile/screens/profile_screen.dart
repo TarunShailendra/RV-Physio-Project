@@ -526,6 +526,9 @@ class _SectionTitle extends StatelessWidget {
 ///
 /// The Kannada translation shipped complete and unreachable: MaterialApp set
 /// no locale, so it appeared only if the whole device was in Kannada.
+///
+/// Until the patient chooses, the app follows the device, and the language it
+/// is actually showing is the one marked here.
 class _LanguagePicker extends StatelessWidget {
   const _LanguagePicker();
 
@@ -534,20 +537,22 @@ class _LanguagePicker extends StatelessWidget {
     final palette = PatientPalette.of(context);
     final l10n = AppLocalizations.of(context)!;
     final notifier = context.watch<LocaleNotifier>();
-    final current = notifier.locale?.languageCode;
+    final current =
+        notifier.locale?.languageCode ??
+        Localizations.localeOf(context).languageCode;
 
-    return RadioGroup<String?>(
+    return RadioGroup<String>(
       groupValue: current,
-      onChanged: (value) =>
-          notifier.setLocale(value == null ? null : Locale(value)),
+      onChanged: (value) {
+        if (value != null) notifier.setLocale(Locale(value));
+      },
       child: _InfoCard(
         children: [
-          for (final option in <(String?, String)>[
-            (null, l10n.languageSystem),
+          for (final option in <(String, String)>[
             ('en', l10n.languageEnglish),
             ('kn', l10n.languageKannada),
           ])
-            RadioListTile<String?>(
+            RadioListTile<String>(
               value: option.$1,
               activeColor: palette.accent,
               contentPadding: EdgeInsets.zero,

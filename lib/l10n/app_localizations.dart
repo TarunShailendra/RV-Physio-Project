@@ -143,7 +143,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
-  /// **'Telerehab App'**
+  /// **'RV Physio'**
   String get appTitle;
 
   /// No description provided for @welcomeBack.
@@ -2275,12 +2275,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dark'**
   String get themeDark;
-
-  /// No description provided for @languageSystem.
-  ///
-  /// In en, this message translates to:
-  /// **'Use device language'**
-  String get languageSystem;
 
   /// Day {day}
   ///

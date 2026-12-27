@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/brand/rv_physio_logo.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/locale/digits.dart';
 import '../../../core/theme/patient_colors.dart';
 import '../../../l10n/app_localizations.dart';
@@ -85,17 +87,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Scaffold(
       backgroundColor: palette.page,
       appBar: AppBar(
-        title: Text(l10n.dashboard),
+        toolbarHeight: 72,
+        title: _DashboardTitle(section: l10n.dashboard),
         backgroundColor: palette.page,
         foregroundColor: palette.ink,
         surfaceTintColor: palette.page,
         elevation: 0,
         centerTitle: false,
-        titleTextStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
-          color: palette.ink,
-          fontSize: 23,
-          fontWeight: FontWeight.w700,
-        ),
       ),
       body: data == null
           ? Center(
@@ -132,6 +130,54 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 },
               ),
             ),
+    );
+  }
+}
+
+/// The logo and the app's name, over the name of this screen.
+class _DashboardTitle extends StatelessWidget {
+  const _DashboardTitle({required this.section});
+
+  final String section;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PatientPalette.of(context);
+    return Row(
+      children: [
+        const RvPhysioLogo(size: 42),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                AppConstants.appName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: palette.ink,
+                  fontSize: 22,
+                  height: 1.15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                section,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: palette.muted,
+                  fontSize: 13,
+                  height: 1.3,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

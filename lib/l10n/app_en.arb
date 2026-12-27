@@ -7,7 +7,7 @@
   "navLearn": "Learn",
   "reassessmentTitle": "Reassessment",
   "reassessmentUnavailable": "Reassessment is currently unavailable.",
-  "appTitle": "Telerehab App",
+  "appTitle": "RV Physio",
   "welcomeBack": "Welcome back",
   "signInToContinue": "Sign in to continue",
   "email": "Email",
@@ -363,7 +363,6 @@
   "themeFollowDevice": "Follow device",
   "themeLight": "Light",
   "themeDark": "Dark",
-  "languageSystem": "Use device language",
   "dayNumber": "Day {day}",
   "@dayNumber": {
     "description": "Day {day}",

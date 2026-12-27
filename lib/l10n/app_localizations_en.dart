@@ -31,7 +31,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Reassessment is currently unavailable.';
 
   @override
-  String get appTitle => 'Telerehab App';
+  String get appTitle => 'RV Physio';
 
   @override
   String get welcomeBack => 'Welcome back';
@@ -1174,9 +1174,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get themeDark => 'Dark';
-
-  @override
-  String get languageSystem => 'Use device language';
 
   @override
   String dayNumber(int day) {

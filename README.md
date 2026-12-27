@@ -72,6 +72,7 @@ lib/
   main.dart            Starts Supabase, creates every notifier, wires sign-in/sign-out
   app.dart             Routes (GoRouter) and theme
   core/
+    brand/             The logo and the opening animation (splash_gate.dart)
     routing/           redirect_policy.dart — who may go where
     errors/            error_reporting.dart — where uncaught errors go (crash reporting hook)
     locale/            English / Kannada switch (saved on the device)

@@ -30,7 +30,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get reassessmentUnavailable => 'ಮರುಮೌಲ್ಯಮಾಪನ ಸದ್ಯಕ್ಕೆ ಲಭ್ಯವಿಲ್ಲ.';
 
   @override
-  String get appTitle => 'ಟೆಲಿರಿಹ್ಯಾಬ್ ಅಪ್ಲಿಕೇಶನ್';
+  String get appTitle => 'RV Physio';
 
   @override
   String get welcomeBack => 'ಮರಳಿ ಸ್ವಾಗತ';
@@ -1165,9 +1165,6 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get themeDark => 'ಗಾಢ';
-
-  @override
-  String get languageSystem => 'ಸಾಧನದ ಭಾಷೆ ಬಳಸಿ';
 
   @override
   String dayNumber(int day) {
