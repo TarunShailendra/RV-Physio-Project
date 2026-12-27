@@ -35,7 +35,7 @@
   "dashboard": "Dashboard",
   "thisWeek": "This Week",
   "adherence": "Adherence",
-  "exercises": "exercises",
+  "daysDone": "Days done",
   "logBladderDiary": "Log Bladder Diary",
   "startExercise": "Continue exercise",
   "weeklyAdherence": "Weekly Adherence",
@@ -387,6 +387,18 @@
   "daysDoneOfTotal": "{done} of {total} days completed",
   "@daysDoneOfTotal": {
     "description": "{done} of {total} days completed",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "weeksDoneOfTotal": "{done} of {total} weeks completed",
+  "@weeksDoneOfTotal": {
+    "description": "{done} of {total} weeks completed",
     "placeholders": {
       "done": {
         "type": "int"

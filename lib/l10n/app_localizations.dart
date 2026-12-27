@@ -308,11 +308,11 @@ abstract class AppLocalizations {
   /// **'Adherence'**
   String get adherence;
 
-  /// No description provided for @exercises.
+  /// No description provided for @daysDone.
   ///
   /// In en, this message translates to:
-  /// **'exercises'**
-  String get exercises;
+  /// **'Days done'**
+  String get daysDone;
 
   /// No description provided for @logBladderDiary.
   ///
@@ -2293,6 +2293,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{done} of {total} days completed'**
   String daysDoneOfTotal(int done, int total);
+
+  /// {done} of {total} weeks completed
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} weeks completed'**
+  String weeksDoneOfTotal(int done, int total);
 
   /// {reps} reps
   ///

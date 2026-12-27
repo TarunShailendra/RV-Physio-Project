@@ -154,6 +154,35 @@ void main() {
     );
   });
 
+  testWidgets('a petal fills for each completed week', (tester) async {
+    await pumpScreen(tester);
+    summary.arrive(iciq: _mild, ipaq: const IPAQModel());
+    await tester.pumpAndSettle();
+    List<bool> petals() =>
+        tester.widget<WeekFlower>(find.byType(WeekFlower)).weeksDone;
+
+    // One day of week 1 is done, which is not yet a week.
+    expect(petals(), List.filled(8, false));
+    expect(find.text('0 of 8 weeks completed'), findsOneWidget);
+
+    final week = mildLow.blockForWeek(1);
+    store.rows
+      ..clear()
+      ..addAll(
+        completedRows(
+          week: 1,
+          days: week.daysPerWeek,
+          itemsPerDay: week.items.length,
+          protocol: mildLow,
+        ),
+      );
+    await dashboard.loadDashboard(protocol: mildLow);
+    await tester.pumpAndSettle();
+
+    expect(petals(), [true, ...List.filled(7, false)]);
+    expect(find.text('1 of 8 weeks completed'), findsOneWidget);
+  });
+
   testWidgets('weekly progress appears after the first logged exercise', (
     tester,
   ) async {

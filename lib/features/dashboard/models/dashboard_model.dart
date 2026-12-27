@@ -21,6 +21,12 @@ class DashboardModel {
   final List<double> weeklyAdherence;
   final bool hasExerciseActivity;
 
+  /// Whether each week is complete, week 1 first. A week's adherence reaches
+  /// 100 only when every day it prescribes is done.
+  List<bool> get weeksDone => [
+    for (final adherence in weeklyAdherence) adherence >= 100,
+  ];
+
   DashboardModel copyWith({
     int? currentWeek,
     int? totalWeeks,

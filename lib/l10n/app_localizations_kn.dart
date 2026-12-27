@@ -119,7 +119,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get adherence => 'ಅನುಸರಣೆ';
 
   @override
-  String get exercises => 'ವ್ಯಾಯಾಮಗಳು';
+  String get daysDone => 'ಮುಗಿದ ದಿನಗಳು';
 
   @override
   String get logBladderDiary => 'ಮೂತ್ರಕೋಶ ಡೈರಿ ದಾಖಲಿಸಿ';
@@ -1179,6 +1179,11 @@ class AppLocalizationsKn extends AppLocalizations {
   @override
   String daysDoneOfTotal(int done, int total) {
     return '$total ದಿನಗಳಲ್ಲಿ $done ಮುಗಿದಿದೆ';
+  }
+
+  @override
+  String weeksDoneOfTotal(int done, int total) {
+    return '$total ವಾರಗಳಲ್ಲಿ $done ಮುಗಿದಿದೆ';
   }
 
   @override

@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../theme/patient_colors.dart';
+
 /// The RV Physio mark: a flower of eight petals, one for each week of the
 /// programme. Drawn rather than shipped as an image, so it is sharp at every
 /// size and the splash can open it petal by petal.
@@ -25,6 +27,32 @@ class RvPhysioLogo extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The logo as a progress picture, for a forest card: one petal for each week
+/// of the programme, filled once that week is complete.
+///
+/// Decorative. Whoever shows it says the same thing in words beside it.
+class WeekFlower extends StatelessWidget {
+  const WeekFlower({required this.weeksDone, required this.size, super.key});
+
+  /// Whether each week is complete, week 1 first.
+  final List<bool> weeksDone;
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: CustomPaint(
+      size: Size.square(size),
+      painter: RvPhysioLogoPainter(
+        petals: [
+          for (final done in weeksDone)
+            done ? PatientColors.mint : PatientColors.progressTrack,
+        ],
+      ),
+    ),
+  );
 }
 
 /// Petal colours for a light page, clockwise from the top.

@@ -90,6 +90,10 @@ class KannadaDigitLocalizations extends AppLocalizationsKn {
       toKannadaDigits(super.daysDoneOfTotal(done, total));
 
   @override
+  String weeksDoneOfTotal(int done, int total) =>
+      toKannadaDigits(super.weeksDoneOfTotal(done, total));
+
+  @override
   String repsOnly(int reps) => toKannadaDigits(super.repsOnly(reps));
 
   @override

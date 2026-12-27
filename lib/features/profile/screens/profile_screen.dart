@@ -133,12 +133,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       const SizedBox(width: 12),
                       _StatCard(
-                        label: l10n.exercises,
+                        // Whole training days this week, not exercises.
+                        label: l10n.daysDone,
                         value: dashboard == null
                             ? '--'
                             : localDigits(
                                 context,
-                                dashboard.exercisesCompletedThisWeek,
+                                '${dashboard.exercisesCompletedThisWeek}/'
+                                '${dashboard.exercisesTargetThisWeek}',
                               ),
                       ),
                     ],

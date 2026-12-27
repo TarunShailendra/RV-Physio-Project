@@ -32,6 +32,7 @@ final Map<String, String Function(AppLocalizations)> _placeholderCalls = {
   'dayNumber': (l) => l.dayNumber(1234567890),
   'itemsDoneOfTotal': (l) => l.itemsDoneOfTotal(1234567890, 1234567890),
   'daysDoneOfTotal': (l) => l.daysDoneOfTotal(1234567890, 1234567890),
+  'weeksDoneOfTotal': (l) => l.weeksDoneOfTotal(1234567890, 1234567890),
   'repsOnly': (l) => l.repsOnly(1234567890),
   'repsAndHold': (l) => l.repsAndHold(1234567890, 1234567890),
   'setsLabel': (l) => l.setsLabel(1234567890),

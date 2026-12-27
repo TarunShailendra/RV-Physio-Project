@@ -152,6 +152,10 @@ class _ExerciseDetailState extends State<_ExerciseDetail> {
         final videoFraction = constraints.maxWidth < 600 ? 0.46 : 0.4;
         final videoHeight = constraints.maxHeight * videoFraction;
         final maxWidth = ((videoHeight - 16) * 16 / 9).clamp(0.0, 640.0);
+        // "Mark as done" stays in reach without scrolling past the
+        // instructions, unless the sheet is too short to spare the room. Then
+        // it is at the end of the list.
+        final pinned = constraints.maxHeight >= 360;
         return Column(
           children: [
             Padding(
@@ -163,7 +167,22 @@ class _ExerciseDetailState extends State<_ExerciseDetail> {
                 ),
               ),
             ),
-            Expanded(child: _content(context, l10n, notifier, text)),
+            Expanded(child: _content(context, l10n, notifier, text, pinned)),
+            if (pinned)
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(color: PatientPalette.of(context).border),
+                  ),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                    child: _markDoneButton(l10n, notifier),
+                  ),
+                ),
+              ),
           ],
         );
       },
@@ -175,6 +194,7 @@ class _ExerciseDetailState extends State<_ExerciseDetail> {
     AppLocalizations l10n,
     ExerciseNotifier notifier,
     ExerciseText? text,
+    bool pinned,
   ) {
     final palette = PatientPalette.of(context);
     return ListView(
@@ -272,18 +292,23 @@ class _ExerciseDetailState extends State<_ExerciseDetail> {
           const SizedBox(height: 24),
         ],
 
-        FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: palette.accent,
-            foregroundColor: palette.onAccent,
-            minimumSize: const Size.fromHeight(48),
-          ),
-          onPressed: _saving || _isDone(notifier)
-              ? null
-              : () => _markDone(notifier),
-          child: Text(l10n.markAsDone),
-        ),
+        if (!pinned) _markDoneButton(l10n, notifier),
       ],
+    );
+  }
+
+  Widget _markDoneButton(AppLocalizations l10n, ExerciseNotifier notifier) {
+    final palette = PatientPalette.of(context);
+    return FilledButton(
+      style: FilledButton.styleFrom(
+        backgroundColor: palette.accent,
+        foregroundColor: palette.onAccent,
+        minimumSize: const Size.fromHeight(48),
+      ),
+      onPressed: _saving || _isDone(notifier)
+          ? null
+          : () => _markDone(notifier),
+      child: Text(l10n.markAsDone),
     );
   }
 

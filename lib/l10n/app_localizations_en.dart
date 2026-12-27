@@ -116,7 +116,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adherence => 'Adherence';
 
   @override
-  String get exercises => 'exercises';
+  String get daysDone => 'Days done';
 
   @override
   String get logBladderDiary => 'Log Bladder Diary';
@@ -1188,6 +1188,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String daysDoneOfTotal(int done, int total) {
     return '$done of $total days completed';
+  }
+
+  @override
+  String weeksDoneOfTotal(int done, int total) {
+    return '$done of $total weeks completed';
   }
 
   @override

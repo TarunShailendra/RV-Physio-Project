@@ -228,6 +228,7 @@ class _TodayExerciseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final week = l10n.weekProgress(data.currentWeek, data.totalWeeks);
+    final weeksDone = data.weeksDone;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: PatientColors.forest,
@@ -250,10 +251,38 @@ class _TodayExerciseCard extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              week,
-              style: const TextStyle(color: Colors.white, fontSize: 15),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                WeekFlower(weeksDone: weeksDone, size: 76),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        week,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.weeksDoneOfTotal(
+                          weeksDone.where((done) => done).length,
+                          data.totalWeeks,
+                        ),
+                        style: const TextStyle(
+                          color: PatientColors.mint,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             FilledButton(

@@ -35,7 +35,7 @@
   "dashboard": "ಮಾಹಿತಿ ಫಲಕ",
   "thisWeek": "ಈ ವಾರ",
   "adherence": "ಅನುಸರಣೆ",
-  "exercises": "ವ್ಯಾಯಾಮಗಳು",
+  "daysDone": "ಮುಗಿದ ದಿನಗಳು",
   "logBladderDiary": "ಮೂತ್ರಕೋಶ ಡೈರಿ ದಾಖಲಿಸಿ",
   "startExercise": "ವ್ಯಾಯಾಮ ಮುಂದುವರಿಸಿ",
   "weeklyAdherence": "ಸಾಪ್ತಾಹಿಕ ಅನುಸರಣೆ",
@@ -387,6 +387,18 @@
   "daysDoneOfTotal": "{total} ದಿನಗಳಲ್ಲಿ {done} ಮುಗಿದಿದೆ",
   "@daysDoneOfTotal": {
     "description": "{done} of {total} days completed",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "weeksDoneOfTotal": "{total} ವಾರಗಳಲ್ಲಿ {done} ಮುಗಿದಿದೆ",
+  "@weeksDoneOfTotal": {
+    "description": "{done} of {total} weeks completed",
     "placeholders": {
       "done": {
         "type": "int"

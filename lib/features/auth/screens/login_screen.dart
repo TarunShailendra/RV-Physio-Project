@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/theme/patient_colors.dart';
+import '../../../core/brand/rv_physio_logo.dart';
 import '../../../l10n/app_localizations.dart';
 import '../auth_feedback.dart';
 import '../auth_notifier.dart';
@@ -140,11 +140,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   Row(
                     children: [
-                      const CircleAvatar(
-                        backgroundColor: PatientColors.mint,
-                        foregroundColor: PatientColors.forest,
-                        child: Icon(Icons.favorite_outline),
-                      ),
+                      const RvPhysioLogo(size: 44),
                       const SizedBox(width: 12),
                       Flexible(
                         child: Text('RV Physio', style: textTheme.titleLarge),
